@@ -1,0 +1,8 @@
+{
+  "name": "mealmind-tool-pnpm",
+  "private": true,
+  "description": "Pins the pnpm CLI used by scripts/bootstrap-tools.sh (installed with npm ci from package-lock.json).",
+  "dependencies": {
+    "pnpm": "12.25.1"
+  }
+}
