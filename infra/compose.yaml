@@ -1,0 +1,35 @@
+# Local development database: PostgreSQL 18 + PostGIS 3 (see infra/postgres/Dockerfile).
+# Usage (from repo root): make db-up / make db-down  (see README)
+name: mealmind
+
+services:
+  db:
+    build:
+      context: ./postgres
+    image: mealmind-postgis:18.7-postgis3.7.0
+    pull_policy: build
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?set POSTGRES_USER in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-mealmind}
+      POSTGRES_TEST_DB: ${POSTGRES_TEST_DB:-mealmind_test}
+      TZ: UTC
+      PGTZ: UTC
+    ports:
+      # Bound to 127.0.0.1 ONLY (never 0.0.0.0): the database is unreachable from the LAN.
+      # Host port configurable to avoid clashing with a local Postgres.
+      - "127.0.0.1:${POSTGRES_PORT:-5433}:5432"
+    volumes:
+      # Persistent data kept inside the repository (gitignored), per project policy.
+      - ../.data/postgres:/var/lib/postgresql
+      # Runs once on an empty data dir: enables PostGIS and creates the test database.
+      - ./postgres/initdb:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\" && psql -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\" -tAc 'SELECT postgis_lib_version()' >/dev/null"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 20s

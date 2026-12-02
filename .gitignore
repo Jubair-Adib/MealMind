@@ -1,0 +1,76 @@
+# --- Secrets / env / credentials ---
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+id_rsa*
+id_ed25519*
+secrets/
+credentials*.json
+service-account*.json
+# npm/pnpm auth tokens live in .npmrc; project pnpm settings belong in pnpm-workspace.yaml.
+.npmrc
+
+# --- Repo-local tooling, caches and state ---
+.tools/
+.cache/
+.pnpm-store/
+.tmp/
+.data/
+node_modules/
+.venv/
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+coverage.xml
+htmlcov/
+*.egg-info/
+build/
+dist/
+
+# --- Next.js / frontend ---
+apps/web/.next/
+apps/web/.next-e2e/
+apps/web/out/
+apps/web/coverage/
+apps/web/next-env.d.ts
+*.tsbuildinfo
+test-results/
+playwright-report/
+
+# --- Data and ML artifacts (keep README/.gitkeep) ---
+data/raw/*
+!data/raw/.gitkeep
+data/processed/*
+!data/processed/.gitkeep
+artifacts/models/*
+!artifacts/models/.gitkeep
+artifacts/reports/*
+!artifacts/reports/.gitkeep
+*.joblib
+*.pkl
+*.pickle
+
+# --- Database data, dumps and backups (live data is in .data/postgres) ---
+*.dump
+*.sql.gz
+*.sqlite
+*.sqlite3
+*.db
+pgdata/
+
+# --- OS / editors ---
+.DS_Store
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.log

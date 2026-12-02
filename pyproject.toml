@@ -1,0 +1,62 @@
+# uv workspace root. A single uv.lock at the repository root locks all Python members.
+[project]
+name = "mealmind-workspace"
+version = "0.1.0"
+description = "MealMind Python workspace (API + ML). Not a distributable package."
+requires-python = ">=3.13,<3.14"
+dependencies = ["mealmind-api", "mealmind-ml"]
+
+[tool.uv]
+package = false
+# Dependency security policy: 7-day release cooldown for every Python package (see CLAUDE.md).
+exclude-newer = "7 days"
+# TEMPORARY exact-time exceptions (2026-12-01) for versions already locked in Phase 1 before the
+# cooldown was enforced. Each date is just after that version's upload, so newer releases of these
+# packages stay blocked. All of them are >= 7 days old by 2026-12-08; delete this table then.
+exclude-newer-package = { coverage = "2026-11-29T21:00:00Z", httpcore2 = "2026-11-30T16:00:00Z", httpx2 = "2026-11-30T16:00:00Z", narwhals = "2026-11-30T15:00:00Z", pandas = "2026-11-30T17:30:00Z", uvicorn = "2026-11-28T13:30:00Z" }
+
+[tool.uv.sources]
+mealmind-api = { workspace = true }
+mealmind-ml = { workspace = true }
+
+[tool.uv.workspace]
+members = ["services/api", "ml"]
+
+[dependency-groups]
+dev = [
+  "pytest>=8",
+  "pytest-cov>=6",
+  "ruff>=0.11",
+  "mypy>=1.15",
+  "httpx2>=2.17.0",
+  "pandas-stubs>=3.1.0.261029",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+extend-exclude = [".tools", ".cache", "apps", "node_modules", ".venv"]
+
+[tool.ruff.lint]
+select = ["E", "W", "F", "I", "B", "UP", "N", "S", "SIM", "RUF", "PT", "C4", "DTZ", "ASYNC"]
+ignore = []
+
+[tool.ruff.lint.per-file-ignores]
+"**/tests/**" = ["S101", "S105", "S106", "PT018"]
+"services/api/migrations/**" = ["N999", "E501", "S608"]  # generated SQL; constants only
+
+[tool.ruff.lint.isort]
+known-first-party = ["mealmind_api", "mealmind_ml"]
+
+[tool.mypy]
+python_version = "3.13"
+strict = true
+warn_unreachable = true
+plugins = ["pydantic.mypy"]
+mypy_path = ["services/api/src", "ml/src"]
+explicit_package_bases = true
+files = ["services/api/src", "services/api/tests", "ml/src", "ml/tests"]
+
+[[tool.mypy.overrides]]
+module = ["sklearn.*", "joblib.*"]
+ignore_missing_imports = true

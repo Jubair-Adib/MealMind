@@ -1,0 +1,9 @@
+{
+  "name": "mealmind",
+  "private": true,
+  "description": "MealMind monorepo (pnpm workspace). Use the root Makefile for all commands.",
+  "packageManager": "pnpm@12.25.1",
+  "engines": {
+    "node": ">=22.12"
+  }
+}

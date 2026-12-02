@@ -1,0 +1,7 @@
+.next
+out
+coverage
+node_modules
+next-env.d.ts
+pnpm-lock.yaml
+.next-e2e
