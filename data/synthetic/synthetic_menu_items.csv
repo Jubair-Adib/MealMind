@@ -1,0 +1,22 @@
+place_ref,item_ref,item_name,meal_category,description,price_bdt,price_observed_at,available,is_vegetarian,dietary_notes,dietary_source,data_source,collected_at,collector_code
+DEV-FP-01,M-01,Rice and dal set,rice-meals,[DEV] synthetic,60,2026-11-01,yes,yes,[DEV] synthetic dietary note,synthetic_seed,synthetic_seed,2026-11-01,DEV
+DEV-FP-01,M-02,Egg curry meal,rice-meals,[DEV] synthetic,80,2026-11-01,yes,,,,synthetic_seed,2026-11-01,DEV
+DEV-FP-01,M-03,Chicken meal,rice-meals,[DEV] synthetic,120,2026-11-01,yes,no,,synthetic_seed,synthetic_seed,2026-11-01,DEV
+DEV-FP-01,M-04,Tea,beverages,[DEV] synthetic,10,2026-11-01,yes,,,,synthetic_seed,2026-11-01,DEV
+DEV-FP-01,M-05,Special platter,rice-meals,[DEV] synthetic: price intentionally unknown,,,yes,,,,synthetic_seed,2026-11-01,DEV
+DEV-FP-02,M-01,Hall lunch,rice-meals,[DEV] synthetic,45,2026-11-01,yes,,,,synthetic_seed,2026-11-01,DEV
+DEV-FP-02,M-02,Hall dinner,rice-meals,[DEV] synthetic,50,2026-11-01,yes,,,,synthetic_seed,2026-11-01,DEV
+DEV-FP-02,M-03,Fish meal,rice-meals,[DEV] synthetic: price intentionally unknown,,,yes,,,,synthetic_seed,2026-11-01,DEV
+DEV-FP-03,M-01,Biryani plate,rice-meals,[DEV] synthetic,150,2026-11-01,yes,,,,synthetic_seed,2026-11-01,DEV
+DEV-FP-03,M-02,Fried rice,fast-food,[DEV] synthetic,130,2026-11-01,yes,,,,synthetic_seed,2026-11-01,DEV
+DEV-FP-03,M-03,Soft drink,beverages,[DEV] synthetic: currently unavailable,25,2026-11-01,no,,,,synthetic_seed,2026-11-01,DEV
+DEV-FP-04,M-01,Coffee,beverages,[DEV] synthetic,60,2026-11-01,yes,yes,,synthetic_seed,synthetic_seed,2026-11-01,DEV
+DEV-FP-04,M-02,Sandwich,snacks,[DEV] synthetic,90,2026-11-01,yes,,,,synthetic_seed,2026-11-01,DEV
+DEV-FP-05,M-01,Milk tea,beverages,[DEV] synthetic,12,2026-11-01,yes,yes,,synthetic_seed,synthetic_seed,2026-11-01,DEV
+DEV-FP-05,M-02,Biscuit,snacks,[DEV] synthetic,5,2026-11-01,yes,,,,synthetic_seed,2026-11-01,DEV
+DEV-FP-05,M-03,Bun,snacks,[DEV] synthetic,15,2026-11-01,yes,,,,synthetic_seed,2026-11-01,DEV
+DEV-FP-06,M-01,Fuchka,snacks,[DEV] synthetic,50,2026-11-01,yes,yes,,synthetic_seed,synthetic_seed,2026-11-01,DEV
+DEV-FP-06,M-02,Chotpoti,snacks,[DEV] synthetic,40,2026-11-01,yes,,,,synthetic_seed,2026-11-01,DEV
+DEV-FP-06,M-03,Jhalmuri,snacks,[DEV] synthetic: unknown price and unavailable,,,no,,,,synthetic_seed,2026-11-01,DEV
+DEV-FP-07,M-01,Old menu item,rice-meals,[DEV] synthetic,70,2026-11-01,yes,,,,synthetic_seed,2026-11-01,DEV
+DEV-FP-08,M-01,Draft item,snacks,[DEV] synthetic,30,2026-11-01,yes,,,,synthetic_seed,2026-11-01,DEV
