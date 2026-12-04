@@ -2,7 +2,7 @@
 
 ## Identity and source of truth
 
-MealMind is a student-focused food discovery and recommendation platform for University of Dhaka (DU) students, developed for the Machine Learning Lab and Internet Programming Lab by Team 404 Not Found.
+MealMind is a student-focused food discovery and recommendation platform for University of Dhaka (DU) students, developed for the Internet Programming Lab by Team 404 Not Found.
 
 Read `MealMind_Feasibility_Report_Final.pdf` (if present in this repository) before altering product scope. Its **Survey-Validated Edition (1 October 2026)** is the product requirements baseline. This file and `AGENTS.md` translate that report into implementation rules. When requirements conflict, use: (1) explicit current user instruction, (2) feasibility report for product scope, (3) the fixed architecture in these instructions, (4) existing repository patterns. Ask before changing architecture or expanding scope. Do not claim a proposal is an implemented feature.
 
@@ -110,6 +110,28 @@ the only active one). Composite foreign keys keep related rows in one institutio
 only on their own institution's records; public queries are scoped to `INSTITUTION_SLUG`.
 Each institution can get its own verification policy. Do not build university switching or
 onboarding until requested, but keep every new table/query institution-aware.
+
+## Design system and PWA (since Phase 8)
+
+- Follow `docs/DESIGN_SYSTEM.md` (tokens, type, components) and `docs/DESIGN_DIRECTION.md` ("Tong
+  Stall"). Reuse `PriceTicket`, `CategoryMark`, `FoodPhoto`, `Toast` and the shadcn primitives;
+  do not add one-off colours, fonts or card styles.
+- **Price ticket.** Reserve the turmeric ticket for taka amounts and the match number. Use red
+  only for errors and destructive actions.
+- **Photography.** Use only licensed photos stored locally with credits in
+  `lib/food-images.ts` and `/about/credits`. Photos never represent a specific listed place.
+  Never hotlink.
+- **Service worker.** It may cache only public static assets and `offline.html`. Never cache
+  `/api/*` or HTML pages, and never auto-reload on first install (`docs/PWA.md`). Bump its
+  `VERSION` when it changes.
+- **Accessibility.**
+  - Keep WCAG 2.2 AA: text ≥ 4.5:1, control boundaries ≥ 3:1, visible focus, skip link.
+  - No horizontal overflow from 360 px to 1440 px (E2E sweep).
+  - Respect reduced motion.
+- **Visual QA.** Check redesigned pages with screenshots (`.tmp/screenshots/`, never committed)
+  and log findings in `docs/UI_REVIEW.md`.
+- **Design skill.** The vendored skill `.claude/skills/frontend-design/` is pinned (ADR 0011);
+  update it only by repeating the audit.
 
 ## Recommendation engineering contract
 

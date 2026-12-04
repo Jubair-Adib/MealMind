@@ -30,11 +30,15 @@ Legend: ✅ done · ⏳ not started
 | 4b | **Maps, location & walking distance** | Consent-gated geolocation, manual area selection and map pin; PostGIS nearby search, radius and estimated-walk filters, nearest sort; labelled straight-line estimates; optional openrouteservice walking routes with caching, quotas and fallback; Leaflet map (consent-gated OSM tiles, attribution, synthetic markers distinguished); coordinate provenance (migration 0006). Docs: `docs/MAPPING.md` | ✅ (Phase 4) — real coordinates still to be collected |
 | 5 | **Reviews, moderation & synthetic demo data** | Structured 1–5 ratings (overall, taste, quality, hygiene, environment, value), comments, visit dates; create/edit/withdraw; aggregates with counts and distributions; verified-DU badges; reporting, auto-hold, moderation queue with reasons and audit trail; anti-spam and rate limits; institutions layer (DU first); real DU reference geography (OSM); deterministic demo dataset (`make seed-demo`), demo mode, safe reset; design-system foundation and phone bottom navigation. Docs: `docs/REVIEWS.md`, `docs/SYNTHETIC_DATA.md` | ✅ (Phase 5) — data-correction requests from students still open |
 | 6 | **Explainable weighted recommendations** | `S = w_p·P + w_d·D + w_q·Q + w_h·H + w_e·E + w_r·R` with [0,1] components, hard filters before scoring, Bayesian shrinkage (no review-count bias, missing ≠ zero), confidence, six documented modes, cohort default weights + student preferences, factor breakdowns and explanations, consented runs/feedback, snapshot cache; synthetic offline evaluation vs nearest/cheapest/highest-rated. Docs: `docs/RECOMMENDATIONS.md` | ✅ (Phase 6) |
-| 7 | Evaluation & hardening | Baseline evaluation (Precision@K, Recall@K, NDCG, MRR) on held-out original data, controlled ML experiment only with sufficient consented data, PWA install/offline strategy, PNG icons, CSP, integration and accessibility testing | ⏳ |
+| 7 | **ML personalisation & learned ranking** | 10,000 simulated recommendation impressions (demo), 60 leakage-safe features shared by training and serving, RF / GB / HGB / monotone pairwise-logistic comparison, user-grouped validation/test + 5-fold CV, cold/warm-start, IPS-corrected logged evaluation, versioned integrity-checked artifacts, activation/rollback/fallback, ML For You experience and admin research dashboard. **Synthetic data only.** Docs: `docs/ML_ARCHITECTURE.md`, `docs/ML_EVALUATION.md` | ✅ (Phase 7) — real-data training waits for consented logs |
+| 8 | **Product redesign & Android PWA** | "Tong Stall" art direction and design system (tokens, self-hosted Bangla/Latin type, price ticket, category marks), redesigned home, explore, place details (with price history), For You (featured top pick and ranked rows), account (saved places), separate admin layout with live overview; licensed Bangladeshi food photography with credits; installable PWA (manifest, PNG and maskable icons, safe static-only service worker, offline page, update notice); WCAG 2.2 AA contrast and reflow checks. Docs: `DESIGN_DIRECTION.md`, `DESIGN_SYSTEM.md`, `UI_UX.md`, `PWA.md`, `UI_REVIEW.md`, ADR 0011 | ✅ (Phase 8) |
+| 9 | Evaluation & hardening | Real-data baseline evaluation on consented logs and online A/B or interleaving test, CSP, physical-device PWA testing, screen-reader study | ⏳ |
 
 ## Report Phase 2 — post-MVP features (not silently included; not started)
 
-- Learned personalised preference weights from consented interactions.
+- Learned personalised preference weights from consented interactions. *The infrastructure exists
+  (Phase 7, learned ranker using consented history), but it has only been trained and validated
+  on synthetic data; real-data use needs `make ml-real-check` to pass and an online test.*
 - Department/hall popularity patterns.
 - Healthy-food discovery.
 - Richer exploration and diversity features.
@@ -43,7 +47,7 @@ Legend: ✅ done · ⏳ not started
 
 - Real email provider (required before any deployment) and password-reset flow.
 - Organise the in-person DU-verification process (where/when admins check evidence).
-- PNG PWA icons, CSP header, offline strategy (row 7).
+- CSP header and a physical Android installation test (row 9).
 - Collect real data with the field guide: area centroids, places, menus, prices (none exist yet).
 - Survey real area centroids and place entrances (method + accuracy); until then all
   coordinates are synthetic.
@@ -52,9 +56,9 @@ Legend: ✅ done · ⏳ not started
   1.25 m/s × 1.3 assumptions.
 - Choose a tile provider with a suitable plan before any large launch (OSM tiles: pilot only).
 - Student data-correction requests for place details (report wrong price/hours) — MVP item 7.
-- Generate ~10,000 recommendation interactions from the demo world model in Phase 7.
 - Meal-level price suitability (drinks/snacks currently make places look cheaper).
-- Learned weights / ML ranking against the weighted baseline (Phase 7, consented data only).
+- Train and evaluate the learned ranker on REAL consented logs (exploration slots on), then run
+  an online interleaving/A-B test before any production activation (`docs/ML_EVALUATION.md` §7).
 - Verify current official names of recently renamed DU halls and add them; survey hall
   entrances to replace approximate OSM points.
 - University switching/onboarding for additional institutions (only when requested).

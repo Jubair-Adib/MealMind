@@ -138,13 +138,45 @@ budget-first students review cheaper places than quality seekers.
 - No seasonality, Ramadan hours, price shocks, closures or new openings.
 - Student archetypes and weights are assumptions, not survey-fitted.
 
-## 7. Recommendation interactions (~10,000) — prepared, not generated
+## 7. Recommendation interactions (~10,000) — Phase 7
 
-`Targets.interactions = 10_000` and `latent_utility()` define the ground truth that the
-recommendation/ML phases will use to simulate impressions, clicks, saves and dismissals. They
-are **not generated now**: interaction labels depend on the recommender design (Phase 6) and
-the evaluation protocol (Phase 7). Add a stage to `generator.STAGES` and bump
-`GENERATOR_VERSION` when they are implemented.
+`modules/demo/interactions.py` (version 1.0.0) simulates **1,000 logged sessions × 10 shown places
+= 10,000 impressions** for the 250 demo students. Seeded stages `interactions:traits` and
+`interactions:sessions` are separate from the base world, which is unchanged: generator 1.0.0
+keeps the same content hash. `make seed-demo` stores them. `make demo-stats` prints their summary.
+
+- **Hidden traits (never stored).** Each student has:
+  - *revealed weights:* Gamma-scattered around their stated profile weights and multiplied by an
+    assumed population gap `REVEALED_TILT` (price ×1.35, distance ×1.35, hygiene ×0.7,
+    environment ×0.75) — students state that they care about hygiene more than they act on it;
+  - *category affinity:* archetype tendency + individual noise;
+  - *price steepness:* 3–9 in a logistic on typical price / budget;
+  - *walking tolerance:* their comfortable walk × lognormal noise;
+  - *habit* and a *click threshold*.
+- **Sessions.** A per-student count (lognormal activity, at least 1). Times fall in the 12 weeks
+  before 30 November 2026. The origin is the home area 70 % of the time, otherwise a random hub;
+  the budget is the student's own 75 % of the time, otherwise ×0.75/1.25/1.5.
+- **What was shown (logging policy).** The Phase 6 `weighted-v1.0` engine, best overall mode,
+  stated weights: its top 7, plus 3 random eligible places at random positions (exploration).
+- **Behaviour.** A position is examined with probability `0.95 / position^0.6`. A click follows
+  `sigmoid(12 · (utility − 0.78 − threshold))`. After a click the student may plan a visit
+  (`visit_intent`) or save the place (a favourite, at most once), or mark it `helpful`;
+  `not_helpful` only appears without a visit intention. Non-clicked examined places sometimes get
+  `too_expensive`, `too_far` or `dismiss`. A favourite adds a habit bonus later.
+- **Graded label.** Saved 3 · visit intention or helpful 2 · click 1 · otherwise or negative 0.
+- **Observed (seed 20261201, real DU reference).**
+  - Events: 1,761 clicks (17.6 %), 840 visit intentions, 244 saves, 271 helpful, 145 not
+    helpful, 104 too far, 9 too expensive, 167 dismissals.
+  - Click-through by position falls from about 57 % (1st) to about 8 % (10th); exploration slots
+    get about 5 %.
+- **Storage.** `recommendation_runs` (`ranker='weighted'`, `filters.simulated=true`, logging
+  policy), `recommendation_run_items`, `recommendation_interactions` and `user_favorites`. All are
+  `is_synthetic=true, synthetic_dataset='demo'`, owned by demo students and only referencing demo
+  places, and deleted with them by `make demo-reset`.
+
+**Assumptions to keep in mind.** The calibration constants (click pivot, slopes, exploration
+share) and the revealed-preference tilt are engineering assumptions. They are not measured from
+DU students. The ML gain in `ML_EVALUATION.md` depends on the tilt.
 
 ## 8. Restrictions on claims
 
@@ -153,6 +185,9 @@ the evaluation protocol (Phase 7). Add a stage to `generator.STAGES` and bump
   "synthetic data" wherever shown, including reports and slides.
 - Because the generator knows the latent truth, a model can look unrealistically good on it.
   Never compare such numbers with results on real data.
+- The Phase 7 learned ranker is trained and evaluated on these interactions; its metrics are
+  reported only as synthetic experiments (`docs/ML_EVALUATION.md`), and a synthetic-trained model
+  can never serve staging/production.
 - Never mix demo rows into real-data analyses: filter `synthetic_dataset IS NULL`.
 
 ## 9. Replacing it with real data

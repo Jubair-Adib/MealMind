@@ -1,15 +1,16 @@
 # MealMind
 
 Student-focused food discovery and recommendation platform for University of Dhaka (DU)
-students — Machine Learning Lab and Internet Programming Lab, **Team 404 Not Found**.
+students — Internet Programming Lab, **Team 404 Not Found**.
 
-> **Status: Phase 6 complete** — student accounts and DU verification (Phase 2), food-place
+> **Status: Phase 8 complete** — student accounts and DU verification (Phase 2), food-place
 > discovery with budget filters and dated BDT prices, admin catalogue management and CSV
 > imports (Phase 3), maps and walking estimates (Phase 4), student reviews with moderation, an
-> institutions layer and a synthetic demonstration dataset (Phase 5), and **explainable
+> institutions layer and a synthetic demonstration dataset (Phase 5), **explainable
 > weighted recommendations** with six modes, adjustable preferences and factor-level
-> breakdowns (Phase 6). All places, students and reviews in the repository are synthetic.
-> Machine-learned ranking is not implemented yet (Phase 7).
+> breakdowns (Phase 6), a personalised learned ranking feature with weighted fallback
+> (Phase 7), and a full product redesign with an installable Android PWA (Phase 8). All
+> places, students, reviews and interactions in the repository are synthetic.
 > See [docs/ROADMAP.md](docs/ROADMAP.md) and [docs/PROGRESS.md](docs/PROGRESS.md).
 
 Project rules live in [`CLAUDE.md`](CLAUDE.md) and [`AGENTS.md`](AGENTS.md). Further docs:
@@ -19,6 +20,9 @@ Project rules live in [`CLAUDE.md`](CLAUDE.md) and [`AGENTS.md`](AGENTS.md). Fur
 [maps, location & walking distance](docs/MAPPING.md) ·
 [reviews & moderation](docs/REVIEWS.md) · [synthetic data](docs/SYNTHETIC_DATA.md) ·
 [recommendations](docs/RECOMMENDATIONS.md) ·
+[learned ranking](docs/ML_ARCHITECTURE.md) · [ranking evaluation](docs/ML_EVALUATION.md) ·
+[design direction](docs/DESIGN_DIRECTION.md) · [design system](docs/DESIGN_SYSTEM.md) ·
+[UI/UX](docs/UI_UX.md) · [PWA](docs/PWA.md) · [UI review](docs/UI_REVIEW.md) ·
 [ADRs](docs/adr/).
 
 ## Fixed technology stack
@@ -124,7 +128,10 @@ Run `make help` for the full list.
 | `make migrate-history` | Show migration history and current revision |
 | `make seed` / `make seed-test` | Idempotent `[DEV]` test fixtures into the dev / test database |
 | `make rec-eval` | Evaluate the recommendation engine vs baselines on SYNTHETIC data → `artifacts/reports/` |
-| `make seed-demo` / `make demo-reset` / `make demo-stats` | Deterministic demo dataset (80 places, 600 items, 250 students, 2,000 reviews) / remove only demo rows / print its statistics; show it with `DEMO_MODE=true` |
+| `make seed-demo` / `make demo-reset` / `make demo-stats` | Deterministic demo dataset (80 places, 600 items, 250 students, 2,000 reviews, 10,000 simulated recommendation impressions) / remove only demo rows / print its statistics; show it with `DEMO_MODE=true` |
+| `make ml-train` | Train and compare learned rankers on SYNTHETIC data → `artifacts/models/<version>/` + `artifacts/reports/ml_evaluation_synthetic.*`; activates it if it passes the gate (`reuse=1` reuses an identical version) |
+| `make ml-models` / `make ml-activate version=…` / `make ml-deactivate` / `make ml-rollback` | List versions / activate / turn learned ranking off / re-activate the previous version |
+| `make ml-real-check` | Count REAL consented interaction data vs. the minimum for a real-data experiment (never trains) |
 | `make data-validate kind=… file=…` | Offline check of a dataset CSV against its template (no DB) |
 | `make lint` | ESLint, Prettier check, Ruff lint + format check |
 | `make format` | Prettier + Ruff auto-fix/format |
@@ -212,6 +219,48 @@ in two terminals, and open http://127.0.0.1:3000.
 7. A place page shows **How it matches you** (or why it is not recommended, e.g. over budget).
 8. `make rec-eval` prints the synthetic evaluation table (see `docs/RECOMMENDATIONS.md` §9).
 
+### Manual testing (Phase 8 — redesign and PWA)
+
+1. With `DEMO_MODE=true`, open `/`. The real TSC tea-stall photo sits next to the search. Budget
+   tickets and dish photos run real searches.
+2. **Explore** (`/places`):
+   - desktop: sticky filters on the left, rows with category marks and "from Tk" tickets;
+   - phone: search plus a *Filters* toggle.
+3. Open a place:
+   - the identity band shows rating, ticket and range; *Price history* on a menu item lists the
+     dated prices;
+   - signed in, *Save place* adds it to **Account → Saved places**;
+   - on phones, *How it matches you* and *Getting there* come before the menu.
+4. **For you** shows a featured top pick, then compact ranked rows; *Why this place?* expands
+   measured factors and feedback.
+5. **Manage** (staff) opens a separate layout with side navigation and a live overview.
+6. **PWA:** `make build`, then `cd apps/web && pnpm exec next start` (or `make e2e`). In
+   Chrome DevTools → Application, the manifest shows installable icons and the service worker
+   is active. Go offline and navigate: the offline page appears, and no API response is
+   cached. See `docs/PWA.md` for installing on Android.
+7. Photo, font and map credits are on `/about/credits`.
+
+### Manual testing (Phase 7 — learned ranking)
+
+1. `make seed-demo && make ml-train` (about 1.5 min). The report prints and the new version is
+   activated. `make ml-models` lists versions.
+2. With `DEMO_MODE=true`, open **For you**. In *Best overall*, a green notice says *Ranked by a
+   learned model* (version, cold start or history, "synthetic demonstration data only"). Cards
+   show **ML-ranked**, an *ML match*, *Why it matches you* (measured factors with the stored facts)
+   and "#k by the weighted formula". **Why this place?** shows each factor's effect and share,
+   followed by the unchanged formula table.
+3. Switch to **Weighted formula**: the URL gets `ranker=weighted` and the Phase 6 order returns.
+   Rule-based modes (e.g. *Hygiene-focused*) always use their formula.
+4. Signed in with *Save my recommendations* ticked, use *I'll go here* / *Save*. After a reload the
+   notice says it uses your earlier sessions. Unticking consent returns to preferences only.
+5. `make ml-deactivate` (or **Manage → Learned ranking → Turn off**): For you shows *Personalised
+   model unavailable — showing the weighted formula instead*. `make ml-rollback` restores the
+   previous version.
+6. As an admin, open **Manage → Learned ranking (research)**. It shows versions, serving status,
+   the cross-validated ML vs. baseline table with intervals, all methods per protocol, feature
+   importance, per-student results, model selection and the training/activation history, all
+   labelled as synthetic-data experiments.
+
 ### Manual testing (Phase 5 — reviews, moderation & demo mode)
 
 1. **Demo mode:** `make seed-demo`, then start with `DEMO_MODE=true make dev` (or set it in
@@ -271,6 +320,10 @@ routes set `ROUTING_PROVIDER=openrouteservice` and `ROUTING_API_KEY` (server-sid
 `NEXT_PUBLIC_*`). `NEXT_PUBLIC_MAP_TILE_URL` / `NEXT_PUBLIC_MAP_ATTRIBUTION` optionally replace
 the OpenStreetMap tiles (public build-time values; `make web`/`dev`/`build` pass only these two
 to Next.js).
+
+Learned ranking ([docs/ML_ARCHITECTURE.md](docs/ML_ARCHITECTURE.md)): `ML_RANKING_ENABLED=true`
+(set it to `false` to always use the weighted engine) and `ML_MODELS_DIR=artifacts/models` (must stay
+inside the repository).
 
 ## Repository layout
 

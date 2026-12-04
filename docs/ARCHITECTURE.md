@@ -202,6 +202,50 @@ Full description: [`RECOMMENDATIONS.md`](RECOMMENDATIONS.md); decisions: ADR 001
   with expandable breakdown, feedback with consent), `/account/preferences`, home-page teaser,
   "How it matches you" on place pages; components in `components/recommendations/`.
 
+## 3e. Learned ranking (Phase 7)
+
+Full description: [`ML_ARCHITECTURE.md`](ML_ARCHITECTURE.md); results:
+[`ML_EVALUATION.md`](ML_EVALUATION.md).
+
+- `modules/demo/interactions.py` — deterministic simulated recommendation logs (10,000
+  impressions), seeded as `demo` rows.
+- `modules/recommendations/ml/` — `features.py` (60 features shared by training and serving),
+  `dataset.py`, `training.py` (comparison, selection, gate, user-grouped CV), `serving.py`
+  (verified loading, history/popularity, ranking, occlusion explanations, fallbacks), `admin.py` +
+  `router.py` (`/recommendations/model`, `/admin/ml/*`), `cli.py` (`make ml-*`), `models.py`
+  (`ml_model_activations`).
+- `ml/src/mealmind_ml/` — generic metrics, propensity estimation, rankers (pointwise and monotone
+  pairwise), splits, contributions and the integrity-checked artifact registry.
+- Migration `0011`: `ml_model_activations`; `recommendation_runs.ranker/model_version`; provenance
+  on runs, interactions and favourites; interaction type `visit_intent`.
+- Frontend: ML indicator, ranker switch and fallback notice on `/recommendations`
+  (`ranker-status.tsx`); measured "why it matches you" and factor effects on cards
+  (`ml-factors.tsx`); admin research dashboard `/admin/ml`.
+
+## 3f. Product redesign and PWA (Phase 8)
+
+Design: [`DESIGN_DIRECTION.md`](DESIGN_DIRECTION.md), [`DESIGN_SYSTEM.md`](DESIGN_SYSTEM.md),
+[`UI_UX.md`](UI_UX.md), [`UI_REVIEW.md`](UI_REVIEW.md); PWA: [`PWA.md`](PWA.md); skill provenance:
+ADR 0011.
+
+- **Tokens and fonts:** `globals.css` defines the "Tong Stall" palette, self-hosted Baloo Da 2 +
+  Hind Siliguri (`public/fonts`, OFL), the `.ticket` utility, safe-area and reduced-motion rules.
+- **Shell:**
+  - route-aware header (dark staff header on `/admin`) and footer, each in Suspense for
+    `cacheComponents`;
+  - phone bottom bar hidden in admin; skip link;
+  - `ToastProvider`.
+- **New components:** `brand/logo`, `catalog/price-ticket`, `catalog/category-mark`,
+  `media/food-photo` (licensed local photos, `lib/food-images.ts`), `ui/toast`,
+  `account/account-nav`, `admin/admin-nav`, `admin/admin-overview`.
+- **New routes:** `/account/saved`, `/about/credits`; admin and account layouts.
+- **API additions:** public price history and favourites (`docs/API.md`, Phase 8 section).
+- **PWA:** `app/manifest.ts`, PNG and maskable icons, `public/sw.js` (static-only caching,
+  offline fallback `public/offline.html`, update hand-off), `service-worker-registrar.tsx`
+  (update and connectivity toasts).
+- **Images:** pre-sized JPEGs served by `next/image` with `images.unoptimized`.
+- **Design skill:** `.claude/skills/frontend-design/`, vendored at an audited commit.
+
 ## 4. Database and infrastructure — `infra/`
 
 - `infra/postgres/Dockerfile`: official multi-arch `postgres:18-trixie` **pinned by digest** +
@@ -236,9 +280,12 @@ Full description: [`RECOMMENDATIONS.md`](RECOMMENDATIONS.md); decisions: ADR 001
 
 ## 5. ML — `ml/`
 
-`mealmind_ml` package (uv workspace member) with `data/`, `preprocessing/`, `features/`,
-`training/`, `evaluation/` subpackages, `paths.py` (canonical repo-local paths) and
-`reproducibility.py` (seeded RNG). No data, models or metrics exist. Data separation:
+`mealmind_ml` package (uv workspace member): `evaluation/` (ranking metrics, bootstrap CIs,
+position propensity), `training/` (rankers, user-grouped splits), `features/contributions.py`
+(occlusion, permutation importance), `registry.py` (versioned artifacts, SHA-256 verification
+before loading), `paths.py`, `reproducibility.py`. Domain features and the synthetic world live in
+the API (§3e). Trained versions go to `artifacts/models/<version>/` (gitignored); the latest
+report goes to `artifacts/reports/ml_evaluation_synthetic.*`. Data separation:
 `data/raw` (private, ignored), `data/processed` (ignored), `data/synthetic` (tracked, must be
 labelled). Artifacts go to `artifacts/models` and `artifacts/reports`.
 

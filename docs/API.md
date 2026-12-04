@@ -242,6 +242,46 @@ Errors: `location_required` (422, distance mode without a starting point), `vali
 (422: unknown mode, incomplete or all-zero importances, unknown area), `consent_required` (409,
 feedback without consent), 404 for unknown places/runs or another student's run.
 
+## Implemented endpoints (Phase 7 — learned ranking)
+
+Architecture and evaluation: [`ML_ARCHITECTURE.md`](ML_ARCHITECTURE.md),
+[`ML_EVALUATION.md`](ML_EVALUATION.md) (synthetic data only).
+
+| Method | Path | Auth | Description |
+| --- | --- | --- | --- |
+| GET | `/recommendations?ranker=auto\|ml\|weighted` | optional | `auto` (default): the active learned model orders **best overall** results, otherwise (other modes, no or failed model) the weighted engine; `weighted` forces the Phase 6 formula |
+| GET | `/recommendations/model` | – | Public model information: `available`, `ranker`, `fallback_reason` + message, `model_version`, `model_label`, `objective`, `trained_at`, `feature_version`, `feature_count`, `training_data` (kind, counts), `evaluation_kind` (`synthetic`), `headline` metrics with 95 % CIs, `notice`. No files, hashes or feature statistics (`Cache-Control: no-store`) |
+| GET | `/admin/ml/models` | admin | Serving status, active version, all versions (family, data provenance, splits, gate, metrics summary, `loadable`/`load_error` from a hash check without unpickling) and the last 50 activation decisions (own institution) |
+| GET | `/admin/ml/models/{version}` | admin | Summary, feature specs, training configuration, runtime versions, full evaluation JSON and markdown report |
+| POST | `/admin/ml/activation` | admin + CSRF | `{model_version: string\|null, reason}` — activate a verified, gate-passing, feature-compatible version (422 otherwise, 404 unknown) or `null` = learned ranking off; audit-logged |
+| POST | `/admin/ml/rollback` | admin + CSRF | `{reason}` — re-activate the most recent different version (409 if none) |
+
+Additions to `RecommendationResponse`:
+- `algorithm_version` is `learned-v1` when the model ordered the list.
+- `ranker` = `{kind: ml|weighted, requested, model_version, model_label, trained_on, fallback_reason, fallback_message, personalization: history|preferences|none, history_sessions, notice}`.
+- Each item gets `ml` (null for the weighted engine): `score` (raw), `match` (0–1 percentile), `confidence` + label (rating evidence × in-training-range share), `in_distribution`, `weighted_rank`, `personalized`, `summary`, and `factors[]` (`key`, `label`, `effect` = measured occlusion effect, `share`, `direction` up/down, `detail` with the stored facts).
+- `score`, `components` and `explanation` remain the exact Phase 6 breakdown.
+
+Feedback now also accepts `interaction: visit_intent`. `save` also adds the place to the student's
+favourites. History is used for personalisation only while the recommendation-history consent is
+active.
+
+Fallback reasons: `requested_weighted`, `mode_uses_rules`, `disabled_by_configuration`,
+`no_active_model`, `deactivated`, `synthetic_model_not_allowed`, `artifact_missing`,
+`integrity_failed`, `manifest_invalid`, `incompatible_features`, `invalid_version`, `unsafe_path`,
+`unknown_model_type`, `prediction_error`.
+
+## Implemented endpoints (Phase 8 — product redesign support)
+
+| Method | Path | Auth | Description |
+| --- | --- | --- | --- |
+| GET | `/places/{slug}/menu/{item_id}/prices` | – | Dated price observations of one current menu item of a published place, newest first (max 24): `price_bdt`, `observed_at`, `verification_status`, `is_current`. No notes, recorder or internal fields; 404 for unknown or archived items, other places' items and unpublished places |
+| GET | `/me/favorites` | signed in | Your saved places that are still published and visible (list items, newest saved first; `Cache-Control: private, no-store`) |
+| PUT | `/me/favorites/{slug}` | signed in + CSRF | Save a published place (idempotent, 204; 404 if not public). Rows carry the user's provenance |
+| DELETE | `/me/favorites/{slug}` | signed in + CSRF | Remove a saved place (204; 404 if not saved) |
+
+`save` feedback on a recommendation (Phase 7) also adds the place to the saved places.
+
 ## Planned contracts (documented only — NOT implemented yet)
 
 These follow the same conventions and will be specified in OpenAPI when built. The database

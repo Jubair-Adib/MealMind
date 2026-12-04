@@ -164,6 +164,13 @@ non-overlapping, e.g. cohort defaults [0.923, 0.939] vs highest-rated [0.839, 0.
 - No user study, no real interactions, no temporal split (ratings are not time-ordered in a
   meaningful way in the demo world).
 
+## 9a. Learned re-ranking (Phase 7)
+
+In **best overall** mode, an active learned ranker can re-order the places this engine finds
+eligible. The hard filters, components and breakdown on this page stay authoritative and are
+returned unchanged. Every other mode, `ranker=weighted`, and any model failure use this weighted
+engine. See [`ML_ARCHITECTURE.md`](ML_ARCHITECTURE.md) and [`ML_EVALUATION.md`](ML_EVALUATION.md).
+
 ## 10. Known limitations
 
 - Price uses all confirmed items, so cheap drinks or snacks make a place look affordable even

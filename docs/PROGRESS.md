@@ -502,3 +502,201 @@ None (manifests and lockfiles unchanged).
 - Price suitability counts drinks/snacks, which can make places look cheaper than their meals.
 - Mode parameters (α, thresholds, k) are documented assumptions, not fitted.
 - Snapshot cache is per API process; each process rebuilds after changes (cheap at this scale).
+
+## 2026-12-03 — Phase 7: ML personalisation and learned recommendation ranking ✅ (synthetic data)
+
+Roadmap row 7. All results come from **synthetic** data and are not evidence of real-world
+accuracy. Design: `docs/ML_ARCHITECTURE.md`; results: `docs/ML_EVALUATION.md`.
+
+### Delivered
+
+- **Interactions.** `demo/interactions.py` (v1.0.0, seeded):
+  - 1,000 sessions / 10,000 impressions by all 250 demo students, logged by the Phase 6 engine
+    with 3/10 random exploration slots and position bias;
+  - events: 1,761 clicks, 840 visit intentions, 244 saves (favourites), 271 helpful, 145 not
+    helpful, 104 too far, 9 too expensive, 167 dismissals;
+  - hidden traits (revealed weights with a documented stated-vs-revealed tilt, category affinity,
+    non-linear price/distance sensitivity, habit);
+  - stored by `make seed-demo` as `demo` rows; hidden traits are never stored.
+- **Migration `0011`.**
+  - `ml_model_activations` (institution-scoped, pinned SHA-256, append-only);
+  - `recommendation_runs.ranker` / `model_version`;
+  - `is_synthetic` / `synthetic_dataset` on runs, interactions and favourites (backfilled);
+  - interaction type `visit_intent`.
+  - Earlier migrations untouched; downgrade tested.
+- **Features.** 60 columns in 13 explanation groups plus preferences, one function shared by
+  training and serving, with documented normalisation, missing data and monotone direction.
+  Leakage controls: prefix-only history, leave-one-student-out reviews and popularity,
+  user-grouped splits, warm-start candidates exclude previously shown places.
+- **Models.**
+  - Families: Random Forest, Gradient Boosting, HistGradientBoosting (pointwise) and a pairwise
+    logistic (RankNet-style) ranker.
+  - Monotonic domain constraints (L-BFGS-B sign bounds / `monotonic_cst`); GB is unconstrained
+    and comparison-only.
+  - Selection on validation students; refit on train + validation; single test evaluation plus
+    5-fold user-grouped CV.
+  - Position propensity estimated from the exploration slots, used for IPS-corrected logged
+    metrics.
+  - **Selected: monotone pairwise logistic (C = 0.1).**
+- **Model management.**
+  - `artifacts/models/<version>/` (model, manifest with provenance/config/seed/metrics/timestamp/
+    hash, evaluation JSON/markdown);
+  - `make ml-train / ml-models / ml-activate / ml-deactivate / ml-rollback / ml-real-check`;
+  - trusted loading (path confinement + hash = manifest = database pin), rollback, kill switch
+    `ML_RANKING_ENABLED`;
+  - synthetic models are refused in staging/production.
+- **API.**
+  - `ranker=auto|ml|weighted` on `/recommendations` (best overall only) with `ranker` info and
+    per-item `ml` output: ML match, confidence, measured occlusion factor effects with stored
+    facts, formula rank;
+  - `GET /recommendations/model`, `/admin/ml/models[/{version}]`, `POST /admin/ml/activation`,
+    `POST /admin/ml/rollback`;
+  - feedback `visit_intent`; `save` creates a favourite;
+  - consented history only; 14 explicit fallback reasons.
+- **Frontend.**
+  - For You: ML indicator with a synthetic notice, Personalised/Formula switch, clear fallback
+    notice;
+  - cards: ML match, "Why it matches you", factor-effect panel plus the unchanged formula table,
+    *I'll go here* / *Save*;
+  - admin `/admin/ml` research dashboard: versions, serving status, CV comparison with CIs, all
+    methods per protocol, feature importance, per-student results, selection trials, history,
+    activate/turn off/roll back with a required reason; all labelled synthetic.
+
+### Results (synthetic, 5-fold user-grouped CV, 250 students; NDCG@10, ML vs. weighted baseline)
+
+| Protocol | ML | Baseline | Difference [95 % CI] |
+| --- | --- | --- | --- |
+| Cold start | 0.902 | 0.903 | −0.001 [−0.008, +0.008] (no difference) |
+| Warm start | 0.831 | 0.811 | **+0.020 [+0.009, +0.031]** |
+| Logged slates judged by hidden utility | 0.911 | 0.895 | **+0.016 [+0.011, +0.021]** |
+| Logged clicks, IPS-corrected | 0.682 | 0.690 | −0.008 [−0.021, +0.004] (no difference) |
+
+On the single test split, the trees (HGB 0.821, RF 0.751, GB 0.710 cold-start NDCG@10) are worse
+than both the baseline (0.892) and the pairwise model (0.894). Rejected variants:
+- position as a feature;
+- IPS-weighted training;
+- the unconstrained linear model (wrong-signed hygiene/distance/value weights).
+
+### Dependency and lockfile changes
+
+None. `uv.lock`, `pnpm-lock.yaml` and all package manifests are unchanged; scikit-learn 1.9.1,
+SciPy, NumPy and joblib were already locked. Root `pyproject.toml`: Ruff naming ignores for
+scikit-learn-style `X` matrices in ML code and tests; mypy `scipy.*` without stubs.
+
+### Verification (2026-12-03)
+
+| Command | Result |
+| --- | --- |
+| `make lint` | ESLint, Prettier, Ruff check/format clean |
+| `make typecheck` | tsc strict + mypy strict (144 files) clean |
+| `make test` | API 168 passed (171 DB tests skipped), ML 27 passed, Vitest 73 passed (12 files) |
+| `make test-db` | 171 passed (incl. migration cycle to `0011` + `alembic check`) |
+| `make migrate` / `alembic check` | head `0011`, no drift |
+| `make seed-demo` (twice) | generated, then unchanged (idempotent) |
+| `make ml-train` | `ranker-20261203-104057-pairlr`, gate passed, about 85 s |
+| `make build` | succeeded (`/admin/ml` included) |
+| `make e2e` | 67 passed, 1 skipped (phone-only test on desktop, by design), desktop Chrome + Pixel 7, incl. 6 new ML tests |
+| `make audit` | lockfile policy OK; 0 npm / 0 Python vulnerabilities (60 packages); git hygiene OK (369 files) |
+| `make ml-real-check` | not enough real consented data (expected; never trains) |
+| Screenshots | desktop 1280 px + Pixel 7: For You, expanded card, formula switch, admin dashboard (`.tmp/screenshots/phase7/`) |
+
+### Remaining risks / follow-ups
+
+- **The gain is a synthetic result** and depends on the simulator's assumed stated-vs-revealed
+  gap. Real gains could be smaller, absent or different.
+- **Logged-click offline metrics favour the incumbent policy**; IPS reduces this but needs more
+  exploration data. Promoting a real-data model needs an online test.
+- **Little personal history** (about 4 sessions per student): history features contribute
+  almost nothing. Cold start shows no improvement over the formula.
+- **Popularity on dev/E2E data**: features sit at their priors there (no logs).
+- **One incident**: during screenshot capture, a URL-encoding bug wrote 8 PNGs to a stray
+  directory outside the repository (`/Users/farhanaalam/Code/IP%20Project/`). It was fixed and the
+  screenshots were regenerated inside `.tmp/`. The stray directory was left for the user to
+  remove.
+
+## 2026-12-04 — Phase 8: Product redesign and Android PWA ✅
+
+Design docs:
+- `docs/DESIGN_DIRECTION.md` — three directions compared; "Tong Stall" selected;
+- `docs/DESIGN_SYSTEM.md`, `docs/UI_UX.md`, `docs/UI_REVIEW.md` (visual review log);
+- `docs/PWA.md`;
+- ADR 0011 (design skill provenance).
+
+### Delivered
+
+- **Design skill.** Anthropic `frontend-design` vendored to `.claude/skills/frontend-design/`:
+  - source `github.com/anthropics/skills`, commit `6e83444f…` (GitHub-verified signature,
+    verified anthropic.com organisation), Apache-2.0;
+  - two plain-text files with no scripts, network instructions or credential access;
+  - its plan → review → build → critique process was followed.
+- **Design system.**
+  - Tokens: ink indigo, white/canvas, turmeric, teal, leaf, rickshaw red.
+  - Type: self-hosted Bangla + Latin Baloo Da 2 and Hind Siliguri (OFL).
+  - The price ticket.
+  - Restyled shadcn primitives (6 px radius, 40 px controls, AA borders).
+  - New components: category marks, logo mark, licensed photo component, toasts.
+- **Student experience.**
+  - Home: task beside the real TSC tea-stall photo, dish search rail, live top-3 with tickets,
+    honest rules.
+  - Explore: sticky filter panel, scannable rows.
+  - Place details:
+    - identity band;
+    - decision aids in a side column, first on phones;
+    - per-item **price history** (new public API);
+    - **Save place**.
+  - For You: featured top pick plus compact ranked rows, ranker switch, fallback notice.
+  - Account: tabs and the new **Saved places** page (new favourites API).
+  - `/about/credits`.
+- **Admin experience.** Separate dark staff header and side navigation (student footer and
+  bottom bar hidden); role-aware; live overview from real paged totals; existing workflows at
+  full width.
+- **Imagery.** Eleven licensed Wikimedia Commons photos of Bangladeshi dishes and campus tea
+  stalls (CC BY / BY-SA), resized locally with `sips`, alt text, per-photo credits, never used
+  as a specific place's photo.
+- **PWA.**
+  - Manifest: id, `start_url`, standalone + `minimal-ui`, colours, shortcuts.
+  - Icons: PNG 192/512, maskable 512, Apple touch icon, favicon.
+  - Safe areas and `viewport-fit=cover`.
+  - Service worker: versioned, static-only caching, `/api/*` and HTML never cached;
+    self-contained `offline.html`.
+  - Update toast with user-initiated reload; offline/online toasts.
+- **Accessibility.** Skip link; AA text contrast (lowest 5.0:1); control borders 3.4:1;
+  reflow at 360–1440 px; reduced motion.
+
+### API additions (no migration)
+
+- `GET /places/{slug}/menu/{item_id}/prices` — public price history, no internal notes.
+- `GET/PUT/DELETE /me/favorites[/{slug}]` — saved places; private, CSRF, provenance.
+
+### Dependency and lockfile changes
+
+None. `pnpm-lock.yaml`, `uv.lock` and all package manifests are unchanged; no `npx`/`dlx`.
+
+New committed binary assets:
+- fonts (384 KB, OFL licences included);
+- photos (4.6 MB, each < 600 KB);
+- icons.
+
+### Verification (2026-12-04)
+
+| Command | Result |
+| --- | --- |
+| `make lint` / `make typecheck` | clean / tsc strict + mypy strict (145 files) clean |
+| `make test` | API 168 passed (174 DB tests skipped), ML 27, Vitest 82 (13 files; +9 Phase 8: service-worker rules, manifest, ticket, toasts, admin nav roles, saved places, credits) |
+| `make test-db` | 174 passed (+3: price history scope and privacy, favourites flow, favourites privacy) |
+| `make migrate` / `alembic check` | head `0011`, no drift |
+| `make build` | succeeded |
+| `make e2e` | 74 passed, 2 skipped by design, twice in a row; +4 new (PWA manifest/icons, service-worker control and safe offline caching, skip link, overflow sweep at 6 widths); all Phase 1–7 E2E unchanged and passing |
+| `make audit` | lockfile policy OK, 0 npm / 0 Python vulnerabilities, git hygiene OK (439 files) |
+| Visual QA | 54 final screenshots (1440, 1280, 768, 412, 390, 360 px) in `.tmp/screenshots/phase8/`; 14 iterations logged in `UI_REVIEW.md` |
+
+### Remaining issues
+
+- **No physical-device test.** PWA installation was verified by automated checks in desktop
+  Chrome and Pixel 7 emulation only.
+- **Admin tables on phones.** They scroll horizontally rather than stacking.
+- **Dark mode.** Tokens exist; no toggle.
+- **Photos.** Each is illustrative and CC BY-SA. Any redistribution of resized copies must
+  keep the attribution.
+- **Real data.** Real place names and real data may reveal wrapping or density issues not seen
+  with synthetic names.
