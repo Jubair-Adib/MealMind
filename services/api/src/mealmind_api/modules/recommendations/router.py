@@ -10,7 +10,8 @@ from sqlalchemy import select
 
 from mealmind_api.modules.catalog.models import CampusArea
 from mealmind_api.modules.catalog.router import PublicScope, resolve_origin
-from mealmind_api.modules.catalog.service import PlaceFilters
+from mealmind_api.modules.catalog.schemas import PlaceListItem
+from mealmind_api.modules.catalog.service import PlaceFilters, list_favorite_places
 from mealmind_api.modules.identity.deps import (
     CsrfProtected,
     CurrentAuth,
@@ -22,6 +23,7 @@ from mealmind_api.modules.identity.rate_limit import enforce_rate_limit
 from mealmind_api.modules.recommendations import schemas as s
 from mealmind_api.modules.recommendations import scoring as sc
 from mealmind_api.modules.recommendations import service
+from mealmind_api.modules.recommendations.ml import admin as ml_admin
 from mealmind_api.schemas.errors import error_responses
 
 router = APIRouter(tags=["recommendations"])
@@ -54,6 +56,13 @@ class QueryParams:
         imp_environment: Imp = None,
         imp_rating: Imp = None,
         limit: Annotated[int, Query(ge=1, le=20)] = 10,
+        ranker: Annotated[
+            s.RankerKey,
+            Query(
+                description="auto = learned ranker when available (best overall mode), else the "
+                "weighted engine; ml = prefer the learned ranker; weighted = Phase 6 formula."
+            ),
+        ] = "auto",
     ) -> None:
         self.mode = mode
         self.near_lat, self.near_lon, self.near_area = near_lat, near_lon, near_area
@@ -74,6 +83,7 @@ class QueryParams:
             else None
         )
         self.limit = limit
+        self.ranker = ranker
 
 
 Q = Annotated[QueryParams, Depends()]
@@ -106,6 +116,7 @@ def _params(
         include_unknown_prices=q.include_unknown_prices,
         importance=q.importance,
         limit=q.limit,
+        ranker=q.ranker,
     )
 
 
@@ -148,6 +159,24 @@ def recommendations(
     db.commit()
     response.headers["Cache-Control"] = PRIVATE
     return result
+
+
+@router.get(
+    "/recommendations/model",
+    response_model=s.ModelInfoOut,
+    summary="Which ranker serves recommendations (learned model version or weighted fallback)",
+    description=(
+        "Public, non-sensitive model information: availability, version, model family, "
+        "training-data kind (synthetic or real), feature count and headline evaluation numbers "
+        "with confidence intervals. Never exposes files, hashes, feature statistics or training "
+        "records."
+    ),
+)
+def model_info(
+    response: Response, db: DbDep, settings: SettingsDep, scope: PublicScope
+) -> s.ModelInfoOut:
+    response.headers["Cache-Control"] = "no-store"
+    return ml_admin.model_info(db, settings, scope.institution_id or 1)
 
 
 @router.get(
@@ -263,3 +292,45 @@ def put_consent(body: s.ConsentInput, db: DbDep, ctx: CurrentAuth) -> s.ConsentO
     consent = service.set_consent(db, ctx.user, body.granted)
     db.commit()
     return service.consent_out(consent)
+
+
+# ---- Saved places (favourites) ------------------------------------------------------------
+
+
+@router.get(
+    "/me/favorites",
+    response_model=list[PlaceListItem],
+    responses=error_responses(401),
+    summary="Your saved places that are still published (newest first)",
+)
+def list_favorites(
+    response: Response, db: DbDep, scope: PublicScope, ctx: CurrentAuth
+) -> list[PlaceListItem]:
+    response.headers["Cache-Control"] = PRIVATE
+    return list_favorite_places(db, ctx.user.id, scope)
+
+
+@router.put(
+    "/me/favorites/{slug}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    responses=error_responses(401, 404),
+    dependencies=[CsrfProtected],
+    summary="Save a place (idempotent)",
+)
+def put_favorite(slug: str, db: DbDep, scope: PublicScope, ctx: CurrentAuth) -> Response:
+    service.save_favorite(db, ctx.user, slug, scope)
+    db.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.delete(
+    "/me/favorites/{slug}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    responses=error_responses(401, 404),
+    dependencies=[CsrfProtected],
+    summary="Remove a saved place",
+)
+def delete_favorite(slug: str, db: DbDep, ctx: CurrentAuth) -> Response:
+    service.remove_favorite(db, ctx.user, slug)
+    db.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)

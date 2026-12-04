@@ -27,6 +27,7 @@ export API_PORT WEB_PORT API_INTERNAL_URL
 	db-up db-down db-logs db-psql db-status db-reset \
 	migrate migrate-test migration migrate-history seed seed-test data-validate \
 	seed-demo demo-reset demo-stats rec-eval \
+	ml-train ml-train-test ml-models ml-activate ml-deactivate ml-rollback ml-real-check \
 	dev api web stop \
 	lint format typecheck test test-api test-ml test-web test-db e2e build check \
 	audit audit-deps audit-git
@@ -107,6 +108,30 @@ demo-stats: ## Print the demo dataset's distribution statistics (no writes)
 rec-eval: ## Evaluate the recommendation engine vs baselines on SYNTHETIC data -> artifacts/reports/
 	@cd services/api && $(ENV) uv run python -m mealmind_api.modules.recommendations.evaluate $(if $(seed),--seed $(seed),)
 
+ML_CLI := uv run python -m mealmind_api.modules.recommendations.ml.cli
+
+ml-train: ## Train + compare rankers on SYNTHETIC data -> artifacts/models/<version>; activate if it passes the gate
+	@cd services/api && $(ENV) $(ML_CLI) train --activate $(if $(reuse),--reuse,)
+
+ml-train-test: ## Same against the TEST database, reusing an identical existing version (used by `make e2e`)
+	@cd services/api && $(ENV) DATABASE_URL="$(TEST_DATABASE_URL)" $(ML_CLI) train --activate --reuse
+
+ml-models: ## List model versions and the active one
+	@cd services/api && $(ENV) $(ML_CLI) list
+
+ml-activate: ## Activate a model version: make ml-activate version=ranker-...
+	@if [ -z "$${version:-}" ]; then echo 'Usage: make ml-activate version=<version>'; exit 2; fi
+	@cd services/api && $(ENV) $(ML_CLI) activate "$$version"
+
+ml-deactivate: ## Turn learned ranking off (the weighted engine serves)
+	@cd services/api && $(ENV) $(ML_CLI) deactivate
+
+ml-rollback: ## Re-activate the previously active model version
+	@cd services/api && $(ENV) $(ML_CLI) rollback
+
+ml-real-check: ## Count REAL consented interaction data vs. the minimum for a real-data experiment (never trains)
+	@cd services/api && $(ENV) $(ML_CLI) real-data-check
+
 migrate-history: ## Show migration history and current revision
 	@cd services/api && $(ENV) uv run alembic history && $(ENV) uv run alembic current
 
@@ -158,7 +183,7 @@ test-db: ## Database smoke tests (needs `make db-up`)
 E2E_API_PORT ?= 8100
 E2E_WEB_PORT ?= 3100
 
-e2e: db-up migrate-test seed-test ## Self-contained Playwright E2E on the TEST database (ports 8100/3100)
+e2e: db-up migrate-test seed-test ml-train-test ## Self-contained Playwright E2E on the TEST database (ports 8100/3100)
 	@$(ENV) NEXT_DIST_DIR=.next-e2e API_INTERNAL_URL=http://127.0.0.1:$(E2E_API_PORT) \
 	  pnpm --filter @mealmind/web build
 	@$(ENV) NEXT_DIST_DIR=.next-e2e E2E_API_PORT=$(E2E_API_PORT) WEB_PORT=$(E2E_WEB_PORT) \

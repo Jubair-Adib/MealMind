@@ -34,6 +34,7 @@ from mealmind_api.modules.organization.models import (
     ResidentialHall,
     StudentProfile,
 )
+from mealmind_api.modules.recommendations.ml.models import MLModelActivation
 from mealmind_api.modules.recommendations.models import (
     RecommendationInteraction,
     RecommendationRun,
@@ -51,6 +52,7 @@ __all__ = [
     "FoodPlace",
     "ImportBatch",
     "Institution",
+    "MLModelActivation",
     "MealCategory",
     "MenuItem",
     "MenuItemPriceHistory",

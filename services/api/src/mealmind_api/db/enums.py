@@ -181,3 +181,4 @@ class RecommendationInteractionType(enum.StrEnum):
     NOT_HELPFUL = "not_helpful"
     TOO_EXPENSIVE = "too_expensive"
     TOO_FAR = "too_far"
+    VISIT_INTENT = "visit_intent"  # "I plan to go here" (Phase 7)

@@ -16,9 +16,14 @@ from mealmind_api.modules.catalog.models import CampusArea, FoodPlace, PlaceCate
 from mealmind_api.modules.catalog.service import PlaceFilters, list_public_places
 from mealmind_api.modules.demo import seeding
 from mealmind_api.modules.demo.models import SyntheticDatasetRun
-from mealmind_api.modules.engagement.models import Review, UserPreferenceProfile
+from mealmind_api.modules.engagement.models import Review, UserFavorite, UserPreferenceProfile
 from mealmind_api.modules.identity.models import User
 from mealmind_api.modules.identity.security import verify_password
+from mealmind_api.modules.recommendations.models import (
+    RecommendationInteraction,
+    RecommendationRun,
+    RecommendationRunItem,
+)
 
 from .conftest import Api, UserFactory
 
@@ -100,6 +105,39 @@ def test_seed_counts_provenance_and_constraints(
     assert run.content_sha256 == seeded.content_sha256 and run.counts["reviews"] == 2000
 
 
+def test_seeded_interactions_carry_provenance(db: Session, seeded: seeding.SeedResult) -> None:
+    """Phase 7: ~10,000 simulated impressions stored as demo rows of demo students only."""
+    assert count(db, RecommendationRun, RecommendationRun.synthetic_dataset == DEMO) == 1000
+    demo_runs = select(RecommendationRun.id).where(RecommendationRun.synthetic_dataset == DEMO)
+    assert count(db, RecommendationRunItem, RecommendationRunItem.run_id.in_(demo_runs)) == 10_000
+    assert seeded.counts["impressions"] == 10_000 and seeded.counts["interactions"] == 10_000
+    demo_users = select(User.id).where(User.synthetic_dataset == DEMO)
+    demo_places = select(FoodPlace.id).where(FoodPlace.synthetic_dataset == DEMO)
+    for model in (RecommendationRun, RecommendationInteraction, UserFavorite):
+        assert count(db, model, model.synthetic_dataset == DEMO, ~model.is_synthetic) == 0
+        assert (
+            count(db, model, model.synthetic_dataset == DEMO, model.user_id.not_in(demo_users)) == 0
+        )
+    assert (
+        count(db, RecommendationInteraction, RecommendationInteraction.synthetic_dataset == DEMO)
+        > 2000
+    )
+    assert (
+        count(db, UserFavorite, UserFavorite.synthetic_dataset == DEMO)
+        == seeded.counts["favorites"]
+    )
+    assert (
+        count(db, RecommendationRunItem, RecommendationRunItem.run_id.in_(demo_runs),
+              RecommendationRunItem.place_id.not_in(demo_places))
+        == 0
+    )  # fmt: skip
+    assert count(db, RecommendationRun, RecommendationRun.synthetic_dataset == DEMO,
+                 RecommendationRun.ranker != "weighted") == 0  # fmt: skip
+    # Hidden simulator traits are never stored anywhere.
+    run = db.execute(select(SyntheticDatasetRun)).scalar_one()
+    assert "true_weights" not in str(run.parameters) and "category_affinity" not in str(run.counts)
+
+
 def test_seeding_is_idempotent_and_deterministic(
     db: Session, seeded: seeding.SeedResult, auth_settings: Settings
 ) -> None:
@@ -124,6 +162,8 @@ def test_reset_removes_only_demo_rows(
     assert db.get(FoodPlace, fixture.id) is not None
     assert db.get(User, real_user.id) is not None
     assert count(db, CampusArea, CampusArea.slug == "tsc") == 1  # reference data kept
+    assert count(db, RecommendationRun, RecommendationRun.synthetic_dataset == DEMO) == 0
+    assert count(db, UserFavorite, UserFavorite.synthetic_dataset == DEMO) == 0
 
 
 def test_reset_refuses_when_real_records_depend_on_demo_data(

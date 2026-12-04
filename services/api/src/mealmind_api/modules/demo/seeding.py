@@ -5,6 +5,10 @@
   is inserted -- in ONE transaction (all or nothing).
 * Isolation: every row carries ``is_synthetic = true`` and ``synthetic_dataset = 'demo'``; the
   ``make seed`` dev fixtures (``dev_fixture``) and real data are never touched.
+* Phase 7: the simulated recommendation logs (``interactions.py``: ~1,000 sessions / 10,000
+  impressions, clicks, visit intentions, favourites, feedback) are stored as demo
+  ``recommendation_runs`` / ``recommendation_run_items`` / ``recommendation_interactions`` /
+  ``user_favorites`` rows of the demo students; they disappear with them on reset.
 * The reset refuses to run if real accounts interacted with demo content (reviews, reports,
   moderation, favourites, visits, recommendation records): deleting the demo rows would then
   delete or orphan real records.
@@ -13,13 +17,14 @@
 
 from __future__ import annotations
 
+import hashlib
 import uuid
 from dataclasses import dataclass
 from datetime import UTC, datetime, time, timedelta
 from decimal import Decimal
 from typing import Any
 
-from sqlalchemy import Select, delete, func, or_, select
+from sqlalchemy import Select, delete, func, insert, or_, select
 from sqlalchemy.orm import Session
 
 from mealmind_api.core.config import Settings
@@ -30,6 +35,7 @@ from mealmind_api.db.enums import (
     ModerationActionType,
     ModerationTargetType,
     PlaceStatus,
+    RecommendationInteractionType,
     RecordVerificationStatus,
     ReportReason,
     ReportStatus,
@@ -49,6 +55,7 @@ from mealmind_api.modules.catalog.models import (
 )
 from mealmind_api.modules.catalog.service import lat_of, lon_of, point, slugify, unique_slug
 from mealmind_api.modules.demo import generator as g
+from mealmind_api.modules.demo import interactions as gi
 from mealmind_api.modules.demo.models import SyntheticDatasetRun
 from mealmind_api.modules.engagement.models import (
     ModerationAction,
@@ -260,7 +267,13 @@ def _local_noon(day: Any) -> datetime:
     return datetime.combine(day, time(6, 0), UTC)  # 12:00 Asia/Dhaka
 
 
-def _insert(db: Session, settings: Settings, world: g.DemoWorld, institution_id: int) -> None:
+def _insert(
+    db: Session,
+    settings: Settings,
+    world: g.DemoWorld,
+    institution_id: int,
+    interactions: gi.InteractionSet | None = None,
+) -> None:
     categories = {c.slug: c.id for c in db.execute(select(PlaceCategory)).scalars()}
     meals = {c.slug: c.id for c in db.execute(select(MealCategory)).scalars()}
     areas = {
@@ -507,6 +520,102 @@ def _insert(db: Session, settings: Settings, world: g.DemoWorld, institution_id:
     db.flush()
     for place_id in place_ids.values():
         recalculate_summary(db, place_id)
+    if interactions is not None:
+        _insert_interactions(db, world, interactions, place_ids, user_ids, areas, institution_id)
+
+
+def _insert_interactions(
+    db: Session,
+    world: g.DemoWorld,
+    inter: gi.InteractionSet,
+    place_ids: dict[str, uuid.UUID],
+    user_ids: dict[str, uuid.UUID],
+    areas: dict[str, int],
+    institution_id: int,
+) -> None:
+    """Simulated recommendation logs as demo rows (bulk inserts; provenance on every row)."""
+    students = {s.ref: s for s in world.students}
+    runs: list[dict[str, Any]] = []
+    items: list[dict[str, Any]] = []
+    events: list[dict[str, Any]] = []
+    for session in inter.sessions:
+        st = students[session.student_ref]
+        ctx = session.context
+        run_id = uuid.uuid4()
+        runs.append(
+            {
+                "id": run_id,
+                "user_id": user_ids[st.ref],
+                "institution_id": institution_id,
+                "mode": "best_overall",
+                "origin_kind": "area",
+                "algorithm_version": "weighted-v1.0",
+                "budget_bdt": ctx.budget_bdt,
+                "campus_area_id": areas.get(ctx.origin_slug),
+                "weights": dict(st.weights),
+                "filters": {
+                    "flexibility_pct": 20,
+                    "max_walk_minutes": ctx.max_walk_minutes,
+                    "strict_walk_limit": False,
+                    "vegetarian_only": ctx.vegetarian_only,
+                    "include_unknown_prices": False,
+                    "logging_policy": inter.logging_policy,
+                    "simulated": True,
+                },
+                "ranker": "weighted",
+                "model_version": None,
+                "is_synthetic": True,
+                "synthetic_dataset": DEMO,
+                "created_at": session.created_at,
+            }
+        )
+        for imp in session.impressions:
+            items.append(
+                {
+                    "run_id": run_id,
+                    "rank": imp.position,
+                    "place_id": place_ids[imp.place_ref],
+                    "score": Decimal(str(round(imp.engine_score, 5))),
+                    "components": {
+                        "simulated": True,
+                        "policy_source": imp.source,
+                        "place_ref": imp.place_ref,
+                    },
+                }
+            )
+            for k, kind in enumerate(imp.events):
+                events.append(
+                    {
+                        "user_id": user_ids[st.ref],
+                        "run_id": run_id,
+                        "place_id": place_ids[imp.place_ref],
+                        "interaction": RecommendationInteractionType(kind),
+                        "is_synthetic": True,
+                        "synthetic_dataset": DEMO,
+                        "created_at": session.created_at
+                        + timedelta(minutes=imp.position, seconds=k),
+                    }
+                )
+    if runs:
+        db.execute(insert(RecommendationRun), runs)
+        db.execute(insert(RecommendationRunItem), items)
+    if events:
+        db.execute(insert(RecommendationInteraction), events)
+    if inter.favorites:
+        db.execute(
+            insert(UserFavorite),
+            [
+                {
+                    "user_id": user_ids[f.student_ref],
+                    "place_id": place_ids[f.place_ref],
+                    "created_at": f.created_at,
+                    "is_synthetic": True,
+                    "synthetic_dataset": DEMO,
+                }
+                for f in inter.favorites
+            ],
+        )
+    db.flush()
 
 
 def _present_counts(db: Session) -> dict[str, int]:
@@ -524,6 +633,19 @@ def _present_counts(db: Session) -> dict[str, int]:
                 )
             ).scalar_one()
         ),
+        "sessions": int(
+            db.execute(
+                select(func.count()).where(RecommendationRun.synthetic_dataset == DEMO)
+            ).scalar_one()
+        ),
+        "impressions": int(
+            db.execute(
+                select(func.count())
+                .select_from(RecommendationRunItem)
+                .join(RecommendationRun, RecommendationRun.id == RecommendationRunItem.run_id)
+                .where(RecommendationRun.synthetic_dataset == DEMO)
+            ).scalar_one()
+        ),
     }
 
 
@@ -533,9 +655,14 @@ def seed_demo(
     """Generate and store the demo dataset (idempotent; one transaction). Commits."""
     _guard(settings)
     institution_id = active_institution_id(db, settings)
-    world = g.generate(load_reference(db, institution_id), seed=seed)
-    digest = world.content_hash()
-    counts = world.counts()
+    reference = load_reference(db, institution_id)
+    world = g.generate(reference, seed=seed)
+    interactions = gi.generate_interactions(world, reference)
+    digest = hashlib.sha256(
+        f"{world.content_hash()}:{interactions.content_hash()}".encode()
+    ).hexdigest()
+    counts = {**world.counts(), **interactions.counts()}
+    counts["interactions"] = counts["impressions"]
     latest = db.execute(
         select(SyntheticDatasetRun)
         .where(SyntheticDatasetRun.dataset == DEMO)
@@ -548,7 +675,7 @@ def seed_demo(
         return SeedResult("unchanged", counts, digest, {})
     try:
         removed = reset_demo(db, settings)
-        _insert(db, settings, world, institution_id)
+        _insert(db, settings, world, institution_id, interactions)
         db.add(
             SyntheticDatasetRun(
                 dataset=DEMO,
@@ -557,7 +684,11 @@ def seed_demo(
                 parameters={
                     "as_of": world.as_of.isoformat(),
                     "targets": g.Targets().__dict__,
-                    "stages": list(g.STAGES),
+                    "stages": [*g.STAGES, "interactions"],
+                    "interactions_version": interactions.version,
+                    "logging_policy": interactions.logging_policy,
+                    "world_sha256": world.content_hash(),
+                    "interactions_sha256": interactions.content_hash(),
                 },
                 counts=counts,
                 content_sha256=digest,

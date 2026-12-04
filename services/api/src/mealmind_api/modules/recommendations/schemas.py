@@ -1,4 +1,4 @@
-"""Recommendation, preference, consent and feedback contracts (Phase 6)."""
+"""Recommendation, preference, consent and feedback contracts (Phase 6; learned ranking Phase 7)."""
 
 from __future__ import annotations
 
@@ -28,6 +28,7 @@ ModeKey = Literal[
     "hygiene_focused",
 ]
 FactorKey = Literal["price", "distance", "quality", "hygiene", "environment", "rating"]
+RankerKey = Literal["auto", "ml", "weighted"]
 Importance = Annotated[int, Field(ge=0, le=5)]
 Weight = Annotated[float, Field(ge=0, le=1)]
 
@@ -130,6 +131,35 @@ class RecommendedPlace(BaseModel):
     synthetic_dataset: SyntheticDataset | None
 
 
+class MLFactorOut(BaseModel):
+    key: str
+    label: str
+    effect: float = Field(
+        description="Measured change in the model score if this factor group had typical "
+        "(training-average) values instead of this place's values (occlusion)."
+    )
+    share: float = Field(description="|effect| / sum of |effects| for this place.")
+    direction: Literal["up", "down"]
+    detail: str = Field(description="The stored facts behind the factor (counts, prices, ...).")
+
+
+class MLItemOut(BaseModel):
+    """Learned-ranker output for one place (only when the ML ranker ordered the list)."""
+
+    score: float = Field(description="Raw model score; only the order within a request matters.")
+    match: float = Field(description="Percentile of the score among validation predictions.")
+    confidence: float = Field(
+        description="Rating evidence (Phase 6 confidence) x share of inputs inside the range "
+        "seen in training."
+    )
+    confidence_label: Literal["high", "medium", "low"]
+    in_distribution: float
+    weighted_rank: int = Field(description="Rank this place has under the Phase 6 formula.")
+    personalized: bool = Field(description="True when your own history was used.")
+    summary: str
+    factors: list[MLFactorOut]
+
+
 class RecommendationItem(BaseModel):
     rank: int
     place: RecommendedPlace
@@ -138,6 +168,7 @@ class RecommendationItem(BaseModel):
     confidence_label: Literal["high", "medium", "low"]
     components: list[ComponentOut]
     explanation: Explanation
+    ml: MLItemOut | None = None
 
 
 class OriginOut(BaseModel):
@@ -160,11 +191,25 @@ class RecommendationContext(BaseModel):
     distance_method: Literal["straight_line_estimate", "none"]
 
 
+class RankerOut(BaseModel):
+    kind: Literal["ml", "weighted"]
+    requested: RankerKey
+    model_version: str | None = None
+    model_label: str | None = None
+    trained_on: Literal["synthetic", "real", "unknown"] | None = None
+    fallback_reason: str | None = None
+    fallback_message: str | None = None
+    personalization: Literal["history", "preferences", "none"] = "none"
+    history_sessions: int = 0
+    notice: str | None = None
+
+
 class RecommendationResponse(BaseModel):
     run_id: uuid.UUID | None = Field(
         description="Set only when the student allowed recommendation history to be saved."
     )
     algorithm_version: str
+    ranker: RankerOut
     mode: ModeOut
     context: RecommendationContext
     candidates: int
@@ -200,7 +245,14 @@ class ConsentInput(StrictModel):
 class FeedbackInput(StrictModel):
     place_slug: Annotated[str, Field(max_length=180)]
     interaction: Literal[
-        "click", "save", "dismiss", "helpful", "not_helpful", "too_expensive", "too_far"
+        "click",
+        "save",
+        "dismiss",
+        "helpful",
+        "not_helpful",
+        "too_expensive",
+        "too_far",
+        "visit_intent",
     ]
     comment: Annotated[str, Field(max_length=500), CleanText] | None = None
 
@@ -221,3 +273,94 @@ class RunOut(BaseModel):
     weights: dict[str, Any]
     filters: dict[str, Any]
     items: list[dict[str, Any]]
+
+
+# ---- Learned ranker information (Phase 7) ------------------------------------------------
+
+
+class MetricCell(BaseModel):
+    mean: float
+    ci95: list[float]
+    n: int | None = None
+
+
+class HeadlineMetric(BaseModel):
+    ml: MetricCell
+    weighted_baseline: MetricCell
+    difference: dict[str, float]
+
+
+class ModelInfoOut(BaseModel):
+    """Public description of the ranker serving this deployment (no files, no training data)."""
+
+    available: bool
+    ranker: Literal["ml", "weighted"]
+    fallback_reason: str | None
+    fallback_message: str | None
+    model_version: str | None = None
+    model_label: str | None = None
+    objective: str | None = None
+    trained_at: datetime | None = None
+    feature_version: str | None = None
+    feature_count: int | None = None
+    training_data: dict[str, Any] | None = None
+    evaluation_kind: Literal["synthetic", "real"] | None = None
+    headline: dict[str, dict[str, HeadlineMetric]] | None = None
+    notice: str | None = None
+
+
+class ActivationOut(BaseModel):
+    id: uuid.UUID
+    model_version: str | None
+    action: str
+    reason: str
+    actor_display: str | None
+    created_at: datetime
+
+
+class ModelSummaryOut(BaseModel):
+    version: str
+    trained_at: datetime
+    model_family: str
+    model_label: str
+    objective: str
+    feature_version: str
+    feature_count: int
+    trained_on: str
+    dataset: dict[str, Any]
+    splits: dict[str, Any]
+    promotion_gate: dict[str, Any]
+    metrics_summary: dict[str, Any]
+    config_sha256: str
+    active: bool
+    loadable: bool
+    load_error: str | None
+
+
+class ModelListOut(BaseModel):
+    institution_id: int
+    active_version: str | None
+    serving: ModelInfoOut
+    models: list[ModelSummaryOut]
+    activations: list[ActivationOut]
+
+
+class ModelDetailOut(BaseModel):
+    summary: ModelSummaryOut
+    features: list[dict[str, str]]
+    training_config: dict[str, Any]
+    runtime: dict[str, str]
+    evaluation: dict[str, Any]
+    report_markdown: str
+
+
+class ActivationInput(StrictModel):
+    model_version: (
+        Annotated[str, Field(min_length=3, max_length=64, pattern=r"^[a-z0-9][a-z0-9-]{2,63}$")]
+        | None
+    ) = Field(description="Version to activate; null turns learned ranking off.")
+    reason: Annotated[str, Field(min_length=3, max_length=500), CleanText]
+
+
+class RollbackInput(StrictModel):
+    reason: Annotated[str, Field(min_length=3, max_length=500), CleanText]

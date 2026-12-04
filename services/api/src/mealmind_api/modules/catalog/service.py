@@ -394,6 +394,21 @@ def list_public_places(
     return [_list_item(r, filters.has_price_filter, settings) for r in rows], int(total)
 
 
+def list_favorite_places(
+    db: Session, user_id: uuid.UUID, filters: PlaceFilters
+) -> list[s.PlaceListItem]:
+    """A student's saved places that are still public and visible in this deployment
+    (newest saved first). Saved places that were archived or are hidden simply drop out."""
+    from mealmind_api.modules.engagement.models import UserFavorite
+
+    stmt, _, _ = _place_select(filters)
+    stmt = stmt.join(
+        UserFavorite,
+        (UserFavorite.place_id == FoodPlace.id) & (UserFavorite.user_id == user_id),
+    ).order_by(UserFavorite.created_at.desc(), FoodPlace.id)
+    return [_list_item(r, False) for r in db.execute(stmt.limit(200)).all()]
+
+
 def count_places_without_location(db: Session, filters: PlaceFilters) -> int:
     """Published places matching every non-location filter but lacking coordinates."""
     plain = PlaceFilters(**{**filters.__dict__, "origin": None, "radius_m": None, "sort": "name"})
@@ -534,6 +549,30 @@ def get_public_menu(db: Session, slug: str, scope: PlaceFilters) -> s.MenuRespon
     rows = _menu_rows(db, place.id, include_archived=False)
     return s.MenuResponse(
         place_slug=slug, items=[s.MenuItemOut(**_menu_item_fields(r)) for r in rows]
+    )
+
+
+def get_public_price_history(
+    db: Session, slug: str, item_id: uuid.UUID, scope: PlaceFilters
+) -> s.PublicPriceHistory:
+    """Dated price observations of one current menu item of a published place."""
+    place = public_place_by_slug(db, slug, scope)
+    item = db.get(MenuItem, item_id)
+    if place is None or item is None or item.place_id != place.id or item.archived_at is not None:
+        raise NotFoundError("Menu item not found.")
+    history = price_history(db, item)
+    return s.PublicPriceHistory(
+        item_id=item.id,
+        item_name=item.name,
+        prices=[
+            s.PublicPriceOut(
+                price_bdt=h.price_bdt,
+                observed_at=h.observed_at,
+                verification_status=h.verification_status,
+                is_current=h.is_current,
+            )
+            for h in history[:24]
+        ],
     )
 
 

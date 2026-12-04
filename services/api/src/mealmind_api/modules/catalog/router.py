@@ -246,6 +246,18 @@ def place_menu(slug: str, db: DbDep, scope: PublicScope) -> s.MenuResponse:
     return service.get_public_menu(db, slug, scope)
 
 
+@public_router.get(
+    "/places/{slug}/menu/{item_id}/prices",
+    response_model=s.PublicPriceHistory,
+    responses=PUBLIC_ERRORS,
+    summary="Dated price history of one menu item (newest first, at most 24)",
+)
+def place_menu_item_prices(
+    slug: str, item_id: uuid.UUID, db: DbDep, scope: PublicScope
+) -> s.PublicPriceHistory:
+    return service.get_public_price_history(db, slug, item_id, scope)
+
+
 @public_router.get("/areas", response_model=list[s.AreaDetailOut], summary="Campus areas")
 def areas(db: DbDep, scope: PublicScope) -> list[s.AreaDetailOut]:
     return service.list_areas(db, scope)

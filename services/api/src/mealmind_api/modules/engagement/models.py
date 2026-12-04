@@ -273,7 +273,10 @@ class UserPreferenceProfile(TimestampMixin, Base):
 
 class UserFavorite(Base):
     __tablename__ = "user_favorites"
-    __table_args__ = (PrimaryKeyConstraint("user_id", "place_id"),)
+    __table_args__ = (
+        PrimaryKeyConstraint("user_id", "place_id"),
+        CheckConstraint(SYNTHETIC_DATASET_CHECK, name="synthetic_dataset_consistent"),
+    )
 
     user_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("users.id", ondelete="CASCADE"), nullable=False
@@ -284,6 +287,10 @@ class UserFavorite(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )
+    is_synthetic: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
+    synthetic_dataset: Mapped[SyntheticDataset | None] = synthetic_dataset_column("user_favorite")
 
 
 class PlaceVisit(CreatedAtMixin, Base):

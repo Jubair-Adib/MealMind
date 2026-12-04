@@ -8,6 +8,7 @@ stores runs/feedback only with the ``interaction_logging`` consent.
 
 from __future__ import annotations
 
+import logging
 import threading
 import uuid
 from dataclasses import dataclass
@@ -32,16 +33,20 @@ from mealmind_api.modules.catalog.models import (
     PlaceRatingSummary,
 )
 from mealmind_api.modules.catalog.service import is_public, lat_of, lon_of
-from mealmind_api.modules.engagement.models import UserPreferenceProfile
+from mealmind_api.modules.engagement.models import UserFavorite, UserPreferenceProfile
 from mealmind_api.modules.geo.distance import estimate_walk, haversine_m, minutes_label
 from mealmind_api.modules.identity.models import User, UserConsent
 from mealmind_api.modules.recommendations import schemas as s
 from mealmind_api.modules.recommendations import scoring as sc
+from mealmind_api.modules.recommendations.ml import features as mlf
+from mealmind_api.modules.recommendations.ml import serving
 from mealmind_api.modules.recommendations.models import (
     RecommendationInteraction,
     RecommendationRun,
     RecommendationRunItem,
 )
+
+log = logging.getLogger(__name__)
 
 CONSENT_POLICY_VERSION = "recommendations-v1"
 CONSENT_DESCRIPTION = (
@@ -440,6 +445,7 @@ class Params:
     include_unknown_prices: bool = False
     importance: dict[str, int] | None = None
     limit: int = 10
+    ranker: str = "auto"  # auto | ml | weighted (Phase 7)
 
 
 def build_request(
@@ -527,7 +533,11 @@ def _context(
 
 
 def _item(
-    rank: int, scored: sc.Scored, meta: PlaceMeta, settings: Settings
+    rank: int,
+    scored: sc.Scored,
+    meta: PlaceMeta,
+    settings: Settings,
+    ml: s.MLItemOut | None = None,
 ) -> s.RecommendationItem:
     dist = scored.components["distance"]
     distance = None
@@ -568,6 +578,124 @@ def _item(
             for c in scored.components.values()
         ],
         explanation=s.Explanation(**scored.explanation),
+        ml=ml,
+    )
+
+
+# ---- Learned ranking (Phase 7) -------------------------------------------------------------------
+
+
+def snapshot_view(snap: Snapshot) -> serving.SnapshotView:
+    return serving.SnapshotView(
+        features={f.key: f for f in snap.features},
+        slugs={m.id: slug for slug, m in snap.meta.items()},
+        categories={slug: m.category.slug for slug, m in snap.meta.items()},
+        priors=snap.priors,
+    )
+
+
+@dataclass
+class _MLResult:
+    ordered: list[tuple[sc.Scored, s.MLItemOut | None]]
+    ranker: s.RankerOut
+
+
+def _apply_ranker(
+    db: Session,
+    settings: Settings,
+    user: User | None,
+    institution_id: int,
+    snap: Snapshot,
+    req: sc.Request,
+    mode: sc.Mode,
+    ranking: sc.Ranking,
+    params: Params,
+) -> _MLResult:
+    """Order with the learned ranker when it is usable, else keep the weighted order."""
+    weighted = _MLResult(
+        [(x, None) for x in ranking.items[: params.limit]],
+        s.RankerOut(kind="weighted", requested=params.ranker),
+    )
+    if params.ranker == "weighted":
+        reason: str | None = "requested_weighted"
+    elif mode.key not in serving.SUPPORTED_MODES:
+        reason = "mode_uses_rules" if params.ranker == "ml" else None
+    else:
+        reason = None
+    state = None
+    if reason is None and mode.key in serving.SUPPORTED_MODES:
+        state = serving.resolve_model(db, settings, institution_id)
+        reason = state.fallback_reason
+    if state is None or state.model is None:
+        weighted.ranker.fallback_reason = reason
+        weighted.ranker.fallback_message = serving.FALLBACK_MESSAGES.get(reason or "")
+        return weighted
+    model = state.model
+    view = snapshot_view(snap)
+    history = mlf.History()
+    own: dict[str, list[int]] = {}
+    user_key = str(user.id) if user is not None else None
+    if user is not None and active_consent(db, user) is not None:
+        history, own = serving.load_history(db, settings, user, view)
+    pop = serving.popularity(
+        db, institution_id, settings.visible_synthetic_datasets, view, user_key, own
+    )
+    candidates = [
+        mlf.Candidate(x.place, view.categories.get(x.place.key), x) for x in ranking.items
+    ]
+    try:
+        ranked = serving.rank(
+            model,
+            candidates,
+            mlf.user_context(req),
+            history,
+            pop,
+            snap.priors,
+            user_key=user_key,
+            limit=params.limit,
+        )
+    except Exception:
+        log.exception("ml_prediction_failed")
+        weighted.ranker.fallback_reason = "prediction_error"
+        weighted.ranker.fallback_message = serving.FALLBACK_MESSAGES["prediction_error"]
+        return weighted
+    personalized = history.sessions > 0
+    ordered: list[tuple[sc.Scored, s.MLItemOut | None]] = []
+    for item in ranked:
+        ordered.append(
+            (
+                item.candidate.scored,
+                s.MLItemOut(
+                    score=round(item.score, 5),
+                    match=round(item.match, 4),
+                    confidence=item.confidence,
+                    confidence_label=sc.confidence_label(item.confidence),
+                    in_distribution=item.in_distribution,
+                    weighted_rank=item.weighted_rank,
+                    personalized=personalized,
+                    summary=serving.summary_text(item, personalized),
+                    factors=[s.MLFactorOut(**f) for f in item.factors],
+                ),
+            )
+        )
+    trained_on = model.trained_on if model.trained_on in ("synthetic", "real") else "unknown"
+    return _MLResult(
+        ordered,
+        s.RankerOut(
+            kind="ml",
+            requested=params.ranker,
+            model_version=model.version,
+            model_label=str(model.manifest.get("model_label", "")),
+            trained_on=trained_on,
+            personalization="history" if personalized else "preferences",
+            history_sessions=history.sessions,
+            notice=(
+                "Personalised model trained on SYNTHETIC demonstration data; its measured "
+                "improvement is a synthetic-data result, not real-world accuracy."
+                if trained_on != "real"
+                else None
+            ),
+        ),
     )
 
 
@@ -589,18 +717,33 @@ def recommend(
     req, source = build_request(settings, prefs, params)
     snap = snapshot(db, institution_id, settings.visible_synthetic_datasets)
     ranking = sc.rank(list(snap.features), req, mode, snap.priors, _distances(snap, params.origin))
-    top = ranking.items[: params.limit]
+    applied = _apply_ranker(db, settings, user, institution_id, snap, req, mode, ranking, params)
+    top = [scored for scored, _ml in applied.ordered]
     items = [
-        _item(i, scored, snap.meta[scored.place.key], settings) for i, scored in enumerate(top, 1)
+        _item(i, scored, snap.meta[scored.place.key], settings, ml)
+        for i, (scored, ml) in enumerate(applied.ordered, 1)
     ]
     effective = top[0].weights if top else _effective_weights(req, mode)
     notes = _notes(req, mode, ranking)
+    if applied.ranker.kind == "ml":
+        notes.insert(
+            0,
+            "Ordered by a learned ranking model that re-ranks the places passing your hard "
+            "filters, using the same stored facts plus your preferences"
+            + (" and earlier choices" if applied.ranker.personalization == "history" else "")
+            + ". Factor effects are measured model behaviour, not certainties.",
+        )
     run_id = None
     if user is not None and active_consent(db, user) is not None and items:
-        run_id = _persist(db, user, institution_id, mode, req, params, items, ranking)
+        run_id = _persist(
+            db, user, institution_id, mode, req, params, items, ranking, applied.ranker
+        )
     return s.RecommendationResponse(
         run_id=run_id,
-        algorithm_version=sc.ALGORITHM_VERSION,
+        algorithm_version=serving.ML_ALGORITHM_VERSION
+        if applied.ranker.kind == "ml"
+        else sc.ALGORITHM_VERSION,
+        ranker=applied.ranker,
         mode=mode_out(mode),
         context=_context(req, mode, params.origin, source, effective),
         candidates=ranking.candidates,
@@ -651,6 +794,7 @@ def _persist(
     params: Params,
     items: list[s.RecommendationItem],
     ranking: sc.Ranking,
+    ranker: s.RankerOut,
 ) -> uuid.UUID:
     origin = params.origin
     run = RecommendationRun(
@@ -658,7 +802,13 @@ def _persist(
         institution_id=institution_id,
         mode=mode.key,
         origin_kind=origin.source if origin else "none",
-        algorithm_version=sc.ALGORITHM_VERSION,
+        algorithm_version=serving.ML_ALGORITHM_VERSION
+        if ranker.kind == "ml"
+        else sc.ALGORITHM_VERSION,
+        ranker=ranker.kind,
+        model_version=ranker.model_version if ranker.kind == "ml" else None,
+        is_synthetic=user.is_synthetic,
+        synthetic_dataset=user.synthetic_dataset,
         budget_bdt=req.budget_bdt,
         campus_area_id=origin.area_id if origin and origin.source == "area" else None,
         weights=req.weights,
@@ -686,6 +836,7 @@ def _persist(
                 components={
                     "components": [c.model_dump() for c in item.components],
                     "explanation": item.explanation.model_dump(),
+                    "ml": item.ml.model_dump() if item.ml else None,
                     "confidence": item.confidence,
                     "place_slug": item.place.slug,
                     "place_name": item.place.name,
@@ -785,7 +936,50 @@ def add_feedback(
         place_id=item.place_id,
         interaction=RecommendationInteractionType(data.interaction),
         comment=data.comment,
+        is_synthetic=user.is_synthetic,
+        synthetic_dataset=user.synthetic_dataset,
     )
     db.add(interaction)
+    if interaction.interaction == RecommendationInteractionType.SAVE and (
+        db.get(UserFavorite, (user.id, item.place_id)) is None
+    ):
+        db.add(
+            UserFavorite(
+                user_id=user.id,
+                place_id=item.place_id,
+                is_synthetic=user.is_synthetic,
+                synthetic_dataset=user.synthetic_dataset,
+            )
+        )
     db.flush()
     return interaction
+
+
+# ---- Favourites (Phase 8 account page) --------------------------------------------------------
+
+
+def save_favorite(db: Session, user: User, slug: str, scope: Any) -> None:
+    from mealmind_api.modules.catalog.service import public_place_by_slug
+
+    place = public_place_by_slug(db, slug, scope)
+    if place is None:
+        raise NotFoundError("Food place not found.")
+    if db.get(UserFavorite, (user.id, place.id)) is None:
+        db.add(
+            UserFavorite(
+                user_id=user.id,
+                place_id=place.id,
+                is_synthetic=user.is_synthetic,
+                synthetic_dataset=user.synthetic_dataset,
+            )
+        )
+        db.flush()
+
+
+def remove_favorite(db: Session, user: User, slug: str) -> None:
+    place_id = db.execute(select(FoodPlace.id).where(FoodPlace.slug == slug)).scalar_one_or_none()
+    favorite = db.get(UserFavorite, (user.id, place_id)) if place_id else None
+    if favorite is None:
+        raise NotFoundError("That place is not in your saved places.")
+    db.delete(favorite)
+    db.flush()

@@ -379,6 +379,21 @@ class PriceHistoryOut(BaseModel):
     is_current: bool
 
 
+class PublicPriceOut(BaseModel):
+    """One dated price observation as shown to students (no internal notes or recorder)."""
+
+    price_bdt: int
+    observed_at: datetime
+    verification_status: RecordVerificationStatus
+    is_current: bool
+
+
+class PublicPriceHistory(BaseModel):
+    item_id: uuid.UUID
+    item_name: str
+    prices: list[PublicPriceOut]
+
+
 class AdminMenuItemOut(MenuItemOut):
     place_id: uuid.UUID
     external_ref: str | None

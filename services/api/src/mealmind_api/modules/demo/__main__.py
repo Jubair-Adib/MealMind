@@ -15,6 +15,7 @@ import mealmind_api.db.models  # noqa: F401  (register every ORM model)
 from mealmind_api.core.config import get_settings
 from mealmind_api.db.session import get_sessionmaker
 from mealmind_api.modules.demo import generator as g
+from mealmind_api.modules.demo import interactions as gi
 from mealmind_api.modules.demo import seeding
 from mealmind_api.modules.institutions.service import active_institution_id
 
@@ -49,7 +50,9 @@ def main(argv: list[str] | None = None) -> int:
             else:
                 reference = seeding.load_reference(db, active_institution_id(db, settings))
                 world = g.generate(reference, seed=args.seed)
-                print(json.dumps(g.summary_statistics(world), indent=2))
+                stats = g.summary_statistics(world)
+                stats["interactions"] = gi.summary(gi.generate_interactions(world, reference))
+                print(json.dumps(stats, indent=2))
         except seeding.DemoSeedError as exc:
             print(str(exc), file=sys.stderr)
             return 1

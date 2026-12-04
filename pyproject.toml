@@ -44,6 +44,10 @@ ignore = []
 [tool.ruff.lint.per-file-ignores]
 "**/tests/**" = ["S101", "S105", "S106", "PT018"]
 "services/api/migrations/**" = ["N999", "E501", "S608"]  # generated SQL; constants only
+# scikit-learn conventions in ML code: X / Xs matrices and short module aliases (F, D, M).
+"ml/**" = ["N803", "N806", "N812"]
+"services/api/src/mealmind_api/modules/recommendations/ml/**" = ["N803", "N806", "N812"]
+"services/api/tests/{test_ml_pipeline,ml_artifacts}.py" = ["N803", "N806", "N812"]
 
 [tool.ruff.lint.isort]
 known-first-party = ["mealmind_api", "mealmind_ml"]
@@ -58,5 +62,5 @@ explicit_package_bases = true
 files = ["services/api/src", "services/api/tests", "ml/src", "ml/tests"]
 
 [[tool.mypy.overrides]]
-module = ["sklearn.*", "joblib.*"]
+module = ["sklearn.*", "joblib.*", "scipy.*"]
 ignore_missing_imports = true

@@ -11,6 +11,7 @@ from decimal import Decimal
 from typing import Any
 
 from sqlalchemy import (
+    Boolean,
     CheckConstraint,
     ForeignKey,
     ForeignKeyConstraint,
@@ -28,8 +29,15 @@ from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from mealmind_api.db.base import Base
-from mealmind_api.db.enums import RecommendationInteractionType
-from mealmind_api.db.types import CreatedAtMixin, institution_fk, str_enum, uuid_pk
+from mealmind_api.db.enums import RecommendationInteractionType, SyntheticDataset
+from mealmind_api.db.types import (
+    SYNTHETIC_DATASET_CHECK,
+    CreatedAtMixin,
+    institution_fk,
+    str_enum,
+    synthetic_dataset_column,
+    uuid_pk,
+)
 
 
 class RecommendationRun(CreatedAtMixin, Base):
@@ -47,6 +55,11 @@ class RecommendationRun(CreatedAtMixin, Base):
             name="mode_known",
         ),
         CheckConstraint("origin_kind IN ('none', 'area', 'coordinates')", name="origin_kind"),
+        CheckConstraint("ranker IN ('weighted', 'ml')", name="ranker_known"),
+        CheckConstraint(
+            "(ranker = 'ml') = (model_version IS NOT NULL)", name="model_version_iff_ml"
+        ),
+        CheckConstraint(SYNTHETIC_DATASET_CHECK, name="synthetic_dataset_consistent"),
     )
 
     id: Mapped[uuid.UUID] = uuid_pk()
@@ -69,6 +82,17 @@ class RecommendationRun(CreatedAtMixin, Base):
     weights: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
     filters: Mapped[dict[str, Any]] = mapped_column(
         JSONB, nullable=False, server_default=text("'{}'::jsonb")
+    )
+    # Which ranker ordered the results (Phase 7) and, for 'ml', the exact model version.
+    ranker: Mapped[str] = mapped_column(
+        String(16), nullable=False, default="weighted", server_default="weighted"
+    )
+    model_version: Mapped[str | None] = mapped_column(String(64))
+    is_synthetic: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
+    synthetic_dataset: Mapped[SyntheticDataset | None] = synthetic_dataset_column(
+        "recommendation_run"
     )
 
 
@@ -107,6 +131,7 @@ class RecommendationInteraction(CreatedAtMixin, Base):
             name="fk_recommendation_interactions_run_item",
         ),
         CheckConstraint("comment IS NULL OR char_length(comment) <= 500", name="comment_length"),
+        CheckConstraint(SYNTHETIC_DATASET_CHECK, name="synthetic_dataset_consistent"),
         Index("ix_recommendation_interactions_user_created", "user_id", "created_at"),
     )
 
@@ -125,3 +150,9 @@ class RecommendationInteraction(CreatedAtMixin, Base):
         nullable=False,
     )
     comment: Mapped[str | None] = mapped_column(Text)
+    is_synthetic: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
+    synthetic_dataset: Mapped[SyntheticDataset | None] = synthetic_dataset_column(
+        "recommendation_interaction"
+    )

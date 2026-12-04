@@ -166,6 +166,26 @@ class Settings(BaseSettings):
             return ()
         return ("demo",) if self.demo_mode else ("dev_fixture",)
 
+    # ---- Learned ranking (Phase 7, docs/ML_ARCHITECTURE.md) ----
+    # Kill switch: false = always use the weighted engine (fallback is always available).
+    ml_ranking_enabled: bool = True
+    # Where versioned model artifacts live; must stay inside the repository.
+    ml_models_dir: str = "artifacts/models"
+
+    @property
+    def ml_models_path(self) -> Path:
+        path = (REPO_ROOT / self.ml_models_dir).resolve()
+        if not path.is_relative_to(REPO_ROOT):
+            raise ValueError("ML_MODELS_DIR must be inside the repository")
+        return path
+
+    @field_validator("ml_models_dir")
+    @classmethod
+    def _models_dir_inside_repo(cls, value: str) -> str:
+        if not (REPO_ROOT / value).resolve().is_relative_to(REPO_ROOT):
+            raise ValueError("ML_MODELS_DIR must be inside the repository")
+        return value
+
     # Hard cap on any request body (413 above it); must exceed the import size + JSON overhead.
     max_request_body_bytes: int = Field(default=2_500_000, ge=10_000, le=50_000_000)
 
