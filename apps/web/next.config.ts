@@ -13,6 +13,9 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   poweredByHeader: false,
+  // Photos are pre-sized locally (public/images, docs/DESIGN_SYSTEM.md §6); no runtime optimiser
+  // (sharp stays a denied build dependency).
+  images: { unoptimized: true },
   turbopack: {
     rules: {
       "*.css": {

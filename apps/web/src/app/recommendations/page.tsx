@@ -10,9 +10,9 @@ export const metadata: Metadata = {
 
 export default function RecommendationsPage() {
   return (
-    <div className="mx-auto w-full max-w-3xl flex-1 px-4 py-8 sm:py-12">
-      <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Recommended for you</h1>
-      <p className="mt-2 text-muted-foreground">
+    <div className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:py-10">
+      <h1 className="text-3xl font-bold sm:text-4xl">Recommended for you</h1>
+      <p className="mt-1 max-w-2xl text-muted-foreground">
         Ranked by your budget, distance and what matters to you — with the reasons behind every
         place.
       </p>

@@ -48,12 +48,13 @@ export function MobileNav() {
     },
   ];
   const items = candidates.filter((i): i is Item => i !== null);
+  if (pathname.startsWith("/admin")) return null; // staff use the admin navigation
   return (
     <nav
       aria-label="Quick navigation"
-      className="fixed inset-x-0 bottom-0 z-[1100] border-t bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur sm:hidden"
+      className="pb-safe fixed inset-x-0 bottom-0 z-[1100] border-t bg-card/95 backdrop-blur sm:hidden"
     >
-      <div className="mx-auto flex max-w-md">
+      <div className="mx-auto flex max-w-md px-1">
         {items.map(({ href, label, icon: Icon, match }) => {
           const active = match(pathname);
           return (
@@ -62,11 +63,18 @@ export function MobileNav() {
               href={href}
               aria-current={active ? "page" : undefined}
               className={cn(
-                "flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-[11px] transition-colors focus-visible:bg-muted focus-visible:outline-none",
-                active ? "font-medium text-primary" : "text-muted-foreground",
+                "group flex min-h-15 flex-1 flex-col items-center justify-center gap-1 text-xs transition-colors focus-visible:outline-none",
+                active ? "font-semibold text-foreground" : "text-muted-foreground",
               )}
             >
-              <Icon className="size-5" />
+              <span
+                className={cn(
+                  "flex h-7 w-12 items-center justify-center rounded-full transition-colors duration-200 group-focus-visible:ring-2 group-focus-visible:ring-ring",
+                  active ? "bg-ticket text-ticket-foreground" : "group-hover:bg-muted",
+                )}
+              >
+                <Icon className="size-5" aria-hidden="true" />
+              </span>
               {label}
             </Link>
           );

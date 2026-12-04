@@ -25,16 +25,19 @@ export function DemoBanner() {
     <div
       role="note"
       aria-label="Synthetic demonstration data"
-      className="border-b bg-accent text-accent-foreground"
+      className="border-b border-ticket/60 bg-[color-mix(in_srgb,var(--ticket),white_78%)] text-ink"
       data-testid="demo-banner"
     >
-      <p className="mx-auto flex w-full max-w-5xl items-center gap-2 px-4 py-1.5 text-xs">
+      <p className="mx-auto flex w-full max-w-6xl items-center gap-2 px-4 py-1.5 text-xs">
         <FlaskConical className="size-3.5 shrink-0" aria-hidden="true" />
         <span>
           <strong className="font-medium">Synthetic demonstration data.</strong> Places, students,
           menus and reviews are fictional; DU halls and neighbourhoods are real reference points.
         </span>
-        <Link href="/about/data" className="ml-auto shrink-0 underline underline-offset-4">
+        <Link
+          href="/about/data"
+          className="ml-auto shrink-0 font-semibold underline underline-offset-4"
+        >
           Learn more
         </Link>
       </p>

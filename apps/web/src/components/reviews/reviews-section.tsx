@@ -86,7 +86,7 @@ export function ReviewsSection({ slug, placeName }: { slug: string; placeName: s
   return (
     <section aria-labelledby="reviews-heading" className="space-y-5" id="reviews">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 id="reviews-heading" className="text-lg font-semibold">
+        <h2 id="reviews-heading" className="text-2xl font-bold">
           Student reviews
         </h2>
         {signedIn &&

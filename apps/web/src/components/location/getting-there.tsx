@@ -111,7 +111,7 @@ export function GettingThere({ place }: { place: PlaceDetail }) {
   if (place.latitude === null || place.longitude === null) {
     return (
       <section aria-labelledby="route-heading" className="space-y-2">
-        <h2 id="route-heading" className="text-lg font-semibold">
+        <h2 id="route-heading" className="text-xl font-bold">
           Getting there
         </h2>
         <p className="text-sm text-muted-foreground">
@@ -147,11 +147,11 @@ export function GettingThere({ place }: { place: PlaceDetail }) {
 
   return (
     <section aria-labelledby="route-heading" className="space-y-4">
-      <h2 id="route-heading" className="text-lg font-semibold">
+      <h2 id="route-heading" className="text-xl font-bold">
         Getting there
       </h2>
       <p className="text-sm text-muted-foreground">{provenanceLine(place)}</p>
-      <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
+      <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] lg:grid-cols-1">
         <div className="space-y-4">
           <LocationSelector
             areas={areas}

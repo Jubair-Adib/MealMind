@@ -7,7 +7,7 @@ export const metadata: Metadata = { title: "Food place" };
 
 export default function PlacePage() {
   return (
-    <div className="mx-auto w-full max-w-3xl flex-1 px-4 py-8 sm:py-12">
+    <div className="flex w-full flex-1 flex-col">
       <Suspense fallback={<Skeleton className="h-40 w-full" />}>
         <PlaceDetailView />
       </Suspense>

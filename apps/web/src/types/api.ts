@@ -610,6 +610,122 @@ export interface RecommendationItem {
   confidence_label: "high" | "medium" | "low";
   components: ScoreComponent[];
   explanation: RecommendationExplanation;
+  /** Present only when the learned ranker ordered the list (Phase 7). */
+  ml?: MLItem | null;
+}
+
+// ---- Learned ranking (Phase 7) -----------------------------------------------------------
+
+export type RankerKey = "auto" | "ml" | "weighted";
+
+export interface MLFactor {
+  key: string;
+  label: string;
+  /** Measured change in the model score if this factor group had typical values. */
+  effect: number;
+  share: number;
+  direction: "up" | "down";
+  detail: string;
+}
+
+export interface MLItem {
+  score: number;
+  /** Percentile of the score among validation predictions (0-1). */
+  match: number;
+  confidence: number;
+  confidence_label: "high" | "medium" | "low";
+  in_distribution: number;
+  weighted_rank: number;
+  personalized: boolean;
+  summary: string;
+  factors: MLFactor[];
+}
+
+export interface RankerInfo {
+  kind: "ml" | "weighted";
+  requested: RankerKey;
+  model_version: string | null;
+  model_label: string | null;
+  trained_on: "synthetic" | "real" | "unknown" | null;
+  fallback_reason: string | null;
+  fallback_message: string | null;
+  personalization: "history" | "preferences" | "none";
+  history_sessions: number;
+  notice: string | null;
+}
+
+export interface MetricCell {
+  mean: number;
+  ci95: [number, number];
+  n?: number | null;
+}
+
+export interface HeadlineMetric {
+  ml: MetricCell;
+  weighted_baseline: MetricCell;
+  difference: { mean_diff: number; ci_low: number; ci_high: number; p_not_better?: number };
+}
+
+export interface ModelInfo {
+  available: boolean;
+  ranker: "ml" | "weighted";
+  fallback_reason: string | null;
+  fallback_message: string | null;
+  model_version?: string | null;
+  model_label?: string | null;
+  objective?: string | null;
+  trained_at?: string | null;
+  feature_version?: string | null;
+  feature_count?: number | null;
+  training_data?: Record<string, unknown> | null;
+  evaluation_kind?: "synthetic" | "real" | null;
+  headline?: Record<string, Record<string, HeadlineMetric>> | null;
+  notice?: string | null;
+}
+
+export interface ModelActivation {
+  id: string;
+  model_version: string | null;
+  action: "activate" | "deactivate" | "rollback";
+  reason: string;
+  actor_display: string | null;
+  created_at: string;
+}
+
+export interface ModelSummary {
+  version: string;
+  trained_at: string;
+  model_family: string;
+  model_label: string;
+  objective: string;
+  feature_version: string;
+  feature_count: number;
+  trained_on: string;
+  dataset: Record<string, unknown> & { counts?: Record<string, number> };
+  splits: Record<string, unknown>;
+  promotion_gate: { passed?: boolean; rule?: string } & Record<string, unknown>;
+  metrics_summary: Record<string, unknown>;
+  config_sha256: string;
+  active: boolean;
+  loadable: boolean;
+  load_error: string | null;
+}
+
+export interface ModelList {
+  institution_id: number;
+  active_version: string | null;
+  serving: ModelInfo;
+  models: ModelSummary[];
+  activations: ModelActivation[];
+}
+
+export interface ModelDetail {
+  summary: ModelSummary;
+  features: Record<string, string>[];
+  training_config: Record<string, unknown>;
+  runtime: Record<string, string>;
+  evaluation: Record<string, unknown>;
+  report_markdown: string;
 }
 
 export interface RecommendationContext {
@@ -630,6 +746,7 @@ export interface RecommendationContext {
 export interface RecommendationResponse {
   run_id: string | null;
   algorithm_version: string;
+  ranker: RankerInfo;
   mode: RecommendationMode;
   context: RecommendationContext;
   candidates: number;
@@ -681,4 +798,11 @@ export interface RecommendationConsent {
 }
 
 export type FeedbackKind =
-  "click" | "save" | "dismiss" | "helpful" | "not_helpful" | "too_expensive" | "too_far";
+  | "click"
+  | "save"
+  | "dismiss"
+  | "helpful"
+  | "not_helpful"
+  | "too_expensive"
+  | "too_far"
+  | "visit_intent";

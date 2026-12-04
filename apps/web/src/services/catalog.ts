@@ -5,6 +5,7 @@ import type {
   Category,
   MenuItem,
   PlaceDetail,
+  PlaceListItem,
   PlaceListResponse,
   PlaceSort,
   PlaceStatus,
@@ -81,3 +82,26 @@ export const getWalkingRoute = (slug: string, origin: Origin) =>
   );
 
 export const getRoutingStatus = () => apiFetch<RoutingStatus>("/routing/status");
+
+export interface PublicPrice {
+  price_bdt: number;
+  observed_at: string;
+  verification_status: "verified" | "unverified" | "disputed" | string;
+  is_current: boolean;
+}
+
+export const getPriceHistory = (slug: string, itemId: string, signal?: AbortSignal) =>
+  apiFetch<{ item_id: string; item_name: string; prices: PublicPrice[] }>(
+    `/places/${encodeURIComponent(slug)}/menu/${encodeURIComponent(itemId)}/prices`,
+    { signal },
+  );
+
+/** Saved places (favourites) of the signed-in student. */
+export const listFavorites = (signal?: AbortSignal) =>
+  apiFetch<PlaceListItem[]>("/me/favorites", { signal });
+
+export const saveFavorite = (slug: string) =>
+  apiFetch<void>(`/me/favorites/${encodeURIComponent(slug)}`, { method: "PUT" });
+
+export const removeFavorite = (slug: string) =>
+  apiFetch<void>(`/me/favorites/${encodeURIComponent(slug)}`, { method: "DELETE" });

@@ -5,6 +5,8 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { DevDataBadge, PlaceStatusBadge, RatingChip } from "@/components/catalog/badges";
+import { CategoryMark } from "@/components/catalog/category-mark";
+import { PriceTicket } from "@/components/catalog/price-ticket";
 import { EmptyState, ErrorState } from "@/components/catalog/states";
 import { useLocation } from "@/components/location/location-provider";
 import { LocationSelector } from "@/components/location/location-selector";
@@ -195,8 +197,13 @@ export function PlacesExplorer() {
   const defaultSort: PlaceSort = origin ? "nearest" : "name";
 
   return (
-    <div className="space-y-6">
-      <form role="search" onSubmit={onSearch} className="space-y-3" aria-label="Search food places">
+    <div className="grid gap-6 lg:grid-cols-[20rem_minmax(0,1fr)] lg:items-start lg:gap-8">
+      <form
+        role="search"
+        onSubmit={onSearch}
+        className="space-y-4 lg:sticky lg:top-[calc(var(--header-h)+1rem)] lg:max-h-[calc(100dvh-var(--header-h)-2rem)] lg:overflow-y-auto lg:rounded-md lg:border lg:bg-card lg:p-4"
+        aria-label="Search food places"
+      >
         <div className="flex gap-2">
           <div className="relative flex-1">
             <Label htmlFor="q" className="sr-only">
@@ -235,7 +242,7 @@ export function PlacesExplorer() {
         </Button>
         <div
           id="filters"
-          className={`${filtersOpen ? "grid" : "hidden"} gap-3 rounded-lg border p-3 sm:grid sm:grid-cols-2 sm:border-0 sm:p-0 lg:grid-cols-4`}
+          className={`${filtersOpen ? "grid" : "hidden"} gap-4 rounded-md border bg-card p-3 sm:grid sm:grid-cols-2 sm:border-0 sm:bg-transparent sm:p-0 lg:grid-cols-1`}
         >
           <div className="space-y-1.5">
             <Label htmlFor="budget">Budget (Tk per item)</Label>
@@ -331,7 +338,7 @@ export function PlacesExplorer() {
             </label>
           </div>
         </div>
-        <div className="grid gap-4 rounded-lg border p-3 md:grid-cols-2">
+        <div className="grid gap-4 rounded-md border bg-card p-3 md:grid-cols-2 lg:grid-cols-1 lg:rounded-none lg:border-0 lg:border-t lg:bg-transparent lg:p-0 lg:pt-4">
           <LocationSelector
             areas={areas}
             onRequestPin={requestPin}
@@ -522,27 +529,35 @@ function ResultList({
           included while results are limited by distance. Clear the location to see every place.
         </p>
       ) : null}
-      <ul className="divide-y rounded-lg border">
+      <ul className="divide-y overflow-hidden rounded-md border bg-card">
         {data.items.map((place) => (
           <li key={place.id}>
             <Link
               href={`/places/${place.slug}`}
-              className="block p-4 outline-none hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50"
+              className="group grid grid-cols-[2.75rem_minmax(0,1fr)_auto] gap-x-3 p-4 transition-colors outline-none hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:ring-inset sm:gap-x-4"
             >
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="font-medium">{place.name}</span>
+              <CategoryMark slug={place.category.slug} className="row-span-3" />
+              <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+                <span className="font-display text-lg leading-tight font-bold group-hover:text-teal">
+                  {place.name}
+                </span>
                 <PlaceStatusBadge status={place.status} />
                 {place.is_synthetic ? <DevDataBadge dataset={place.synthetic_dataset} /> : null}
               </div>
-              <p className="mt-0.5 text-sm text-muted-foreground">
-                {place.category.name}
-                {place.area ? ` · ${place.area.name}` : ""}
+              <PriceTicket
+                amount={place.prices.min_bdt}
+                prefix="from"
+                className="row-span-2 self-start"
+              />
+              <p className="mt-0.5 flex flex-wrap gap-x-3 text-sm text-muted-foreground">
+                <span>{place.category.name}</span>
+                {place.area ? <span>{place.area.name}</span> : null}
               </p>
-              <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">
+              <div className="col-span-2 mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">
                 <RatingChip rating={place.rating} />
                 <span className="font-medium">{priceRangeLabel(place.prices)}</span>
                 {place.within_budget_items !== null ? (
-                  <span className="text-emerald-700 dark:text-emerald-400">
+                  <span className="font-medium text-leaf">
                     {place.within_budget_items} {place.within_budget_items === 1 ? "item" : "items"}{" "}
                     within budget
                   </span>
@@ -556,7 +571,11 @@ function ResultList({
                   {verificationLine(place.verification_status, place.last_verified_at)}
                 </span>
               </div>
-              {data.location ? <DistanceLine distance={place.distance} /> : null}
+              {data.location ? (
+                <div className="col-span-2 col-start-2">
+                  <DistanceLine distance={place.distance} />
+                </div>
+              ) : null}
             </Link>
           </li>
         ))}

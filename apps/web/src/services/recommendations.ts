@@ -3,6 +3,7 @@ import { apiFetch } from "@/services/api-client";
 import type {
   FactorValues,
   FeedbackKind,
+  ModelInfo,
   PlaceScore,
   Preferences,
   PreferencesInput,
@@ -10,6 +11,7 @@ import type {
   RecommendationMode,
   RecommendationModeKey,
   RecommendationResponse,
+  RankerKey,
 } from "@/types/api";
 
 export const FACTORS = [
@@ -30,6 +32,8 @@ export interface RecommendationQuery {
   includeUnknownPrices?: boolean;
   importance?: FactorValues | null;
   limit?: number;
+  /** "auto" (default) lets the server use the learned ranker when one is active. */
+  ranker?: RankerKey;
 }
 
 /** Only rounded coordinates or an area slug leave the browser. */
@@ -47,6 +51,7 @@ export function recommendationQueryString(q: RecommendationQuery): string {
   if (q.vegetarianOnly !== undefined) p.set("vegetarian_only", String(q.vegetarianOnly));
   if (q.includeUnknownPrices) p.set("include_unknown_prices", "true");
   if (q.importance) for (const f of FACTORS) p.set(`imp_${f}`, String(q.importance[f]));
+  if (q.ranker && q.ranker !== "auto") p.set("ranker", q.ranker);
   return p.toString();
 }
 
@@ -54,6 +59,9 @@ export const listModes = () => apiFetch<RecommendationMode[]>("/recommendation-m
 
 export const getRecommendations = (q: RecommendationQuery, signal?: AbortSignal) =>
   apiFetch<RecommendationResponse>(`/recommendations?${recommendationQueryString(q)}`, { signal });
+
+export const getModelInfo = (signal?: AbortSignal) =>
+  apiFetch<ModelInfo>("/recommendations/model", { signal });
 
 export const getPlaceScore = (slug: string, q: RecommendationQuery, signal?: AbortSignal) =>
   apiFetch<PlaceScore>(
