@@ -700,3 +700,447 @@ New committed binary assets:
   keep the attribution.
 - **Real data.** Real place names and real data may reveal wrapping or density issues not seen
   with synthetic names.
+
+## 2026-12-05 — Feature 01: Canteen demand prediction (ML) ✅
+
+This is a new requirement that the team approved on 2026-12-05. It is outside the report's MVP and
+Phase 2 lists. Decision record: [ADR 0012](adr/0012-canteen-demand-prediction.md).
+
+### Delivered
+
+- **Data:** migration `0012` adds the tables `academic_calendar_days`, `canteen_sales_records`
+  and `canteen_pre_orders`, plus the `meal_time` enum.
+  - Composite foreign keys keep each item in its place and each place in its institution.
+  - CHECK constraints enforce the quantity rules.
+  - Records inherit provenance from their place.
+- **ML (`mealmind_ml.demand`):** point and quantile models (gradient boosting), with leak-free
+  lag, rolling, price, pre-order, calendar and leftover features.
+  - **Preparation rule:** the newsvendor rule sets the quantity to prepare.
+  - **Fallbacks:** a seasonal baseline when history is short, and no forecast when there is too
+    little history.
+  - **Evaluation:** a chronological hold-out against two baselines.
+- **API:** four admin endpoints under `/admin/canteen-demand`: places, read day, save day and
+  forecast. Models are fitted in-process and cached by a data fingerprint, and no artifacts are
+  stored.
+- **Web:** the admin page **Canteen demand** has two tabs.
+  - **Forecast:** expected meals, a range, the recommended quantity to prepare, pre-orders, totals
+    per meal, an item table, hold-out metrics, and an actual-vs-predicted chart with a keyboard
+    tooltip and a table view.
+  - **Record a day:** calendar flags, plus prepared, sold, leftover, sold-out and pre-orders per
+    item.
+- **Demo data:** `make seed-demo` adds 300 days of synthetic canteen history (71,742 sales
+  records, 66,203 pre-orders, 63 calendar days), and `make demo-reset` removes it.
+- **Design:** the chart tokens `--chart-actual` and `--chart-forecast` were validated with the
+  palette validator. `UI_REVIEW.md` records the review as C1–C6.
+- **Prototype:** `sara/` is the standalone prototype written before the integration. It is not
+  used by the app.
+
+### Synthetic demo result (pipeline check, not validation)
+
+| Method | MAE (meals per item) | WAPE |
+| --- | --- | --- |
+| Model | 3.4 | 14.9 % |
+| Same-weekday baseline | 5.3 | 23.4 % |
+| Last-7-days baseline | 6.9 | 30.8 % |
+
+Range coverage was 80 %. The first forecast takes about 5 s and cached forecasts about 0.2 s.
+
+### Dependencies
+
+None changed. `pnpm-lock.yaml` and `uv.lock` are unchanged.
+
+### Verification (2026-12-05)
+
+| Command | Result |
+| --- | --- |
+| ML pytest | 35 passed (+8 demand forecasting) |
+| API pytest with DB (`MEALMIND_RUN_DB_TESTS=1`) | 362 passed (+16 canteen integration, +4 demo generator) |
+| ruff / mypy strict | clean / no issues (156 files) |
+| tsc strict / Vitest | clean / 87 passed (14 files, +1 canteen page) |
+| Migration | upgrade, downgrade and re-upgrade of `0012` verified on the test DB; dev DB at `0012` |
+| Visual QA | 1280 and 360 px with no horizontal overflow; save flow and keyboard tooltip checked |
+
+### Remaining issues
+
+- **Roles:** there is no canteen-manager role scoped to one place yet, and there is no student
+  pre-order UI.
+- **Censored data:** sales on sold-out days understate real demand.
+- **Synthetic metrics:** all metrics come from synthetic data. Real accuracy is unknown until
+  about 8 weeks of real records exist.
+- **Untested here:** no Playwright E2E spec was added, and `make e2e` and `make audit` were not
+  re-run for this feature.
+
+## 2026-12-05 — Feature 03: Student meal intentions ✅
+
+A **new requirement** approved by the team, outside the report's MVP and Phase 2 (ADR 0013).
+Students plan what they will probably eat at a canteen; the canteen demand forecast counts the
+plans as pre-orders.
+
+### What was built
+
+- **Database:** migration `0013` adds `meal_intentions` (one plan per student, day and meal
+  time; composite keys keep student, canteen and item in one institution; provenance follows
+  the account).
+- **API:** module `meal_plans`, with `GET /meal-plans/options`, `GET /me/meal-intentions`, and
+  `PUT`/`DELETE /me/meal-intentions/{day}/{meal_time}` (signed-in, CSRF, today to 7 days
+  ahead; demonstration accounts cannot plan at real canteens).
+- **Forecast link:** `pre_orders` = admin-entered pre-orders + student plans; forecast items,
+  totals and day-sheet rows report `student_plans`; plans are part of the model cache
+  fingerprint. `make demo-reset` refuses while real accounts have plans at demo canteens.
+- **Web:** `/plan` ("Plan your next meal": day, canteen, meal time, food choice with taka price,
+  submit/update, upcoming plans with withdraw). "Plan a meal" in the header and "Plan" in the
+  phone bottom navigation for signed-in users. The admin forecast shows plans next to
+  pre-orders; the day sheet says to enter only pre-orders collected outside the app.
+
+### Verification (2026-12-05)
+
+| Command | Result |
+| --- | --- |
+| `make check` (ESLint, Prettier, ruff, tsc, mypy, API unit, ML, build) | passed; mypy no issues (161 files) |
+| Vitest (`make test-web`, run alone) | 90 passed (15 files, +3 meal planner) |
+| DB tests: meal plans, canteen demand, database, schema constraints | 40 passed (+6 meal plans) |
+| Migration | dev and test DBs upgraded to `0013` |
+
+The first `make check` run had a Vitest worker timeout because the DB tests were running at the
+same time; `make test-web` alone passed.
+
+Follow-up checks (same day, run one at a time):
+
+| Command | Result |
+| --- | --- |
+| `make test-db` (full DB suite) | 196 passed |
+| `make e2e` | 74 passed, 2 skipped (viewport-specific by design) |
+| `make audit` | **failed** on 1 low advisory: `minimatch` 11.0.6–11.0.9 (GHSA-3924-r96c-gp9w), dev-only via ESLint/shadcn tooling; fix is >= 11.0.10 and needs approval for a lockfile change. Lockfiles unchanged since 2026-12-02. `uv lock --check`, `uv audit` (no known vulnerabilities) and git hygiene passed when run separately. |
+| Screenshot QA | `/plan` at 1280 and 360 px, no overflow; submit and withdraw work; see `UI_REVIEW.md` P1–P5 |
+
+**Hydration fix (same day).** Signed in, the home page logged a React hydration mismatch in
+the header and bottom navigation: the session check could finish before those streamed Suspense
+boundaries hydrated. `hooks/use-auth.ts` now reports `loading` (what the server rendered) while
+a component hydrates, then the real state. Checked: 6 pages signed in and out show no errors;
+lint, tsc, Vitest 90 passed; `make e2e` 74 passed (one earlier run had 4 register timeouts while
+the machine's swap was full; the rerun passed).
+
+### Not done
+
+- The `minimatch` advisory: the fixed version 11.0.10 (published 2026-11-30) meets the 7-day
+  cooldown only from 2026-12-08 (Dhaka). The user chose to update it then, without an exception.
+- No canteen-manager role yet (only admins see the counts).
+- No cut-off time for same-day changes; no rate limit (at most four plans per student per day).
+
+## 2026-12-05 — Feature 02: Canteen manager dashboard ✅
+
+A **new requirement** approved by the team, outside the report's MVP and Phase 2 (ADR 0014).
+
+### What was built
+
+- **Role and data:** role `canteen_manager`; migration `0014` widens `ck_users_user_role` and
+  adds `canteen_manager_assignments` (account ↔ canteen, one institution, provenance from the
+  account).
+- **Access:** canteen demand routes accept admins and managers. Managers see only their assigned
+  canteens; any other canteen returns 404, and the rest of Manage stays closed to them.
+- **Dashboard API:** `GET …/places/{id}/dashboard` returns meals sold, estimated revenue,
+  leftovers, the student rating with its count, the same weekday last week, tomorrow's student
+  plans and sales per item.
+- **Assignment (admins):** list, add by email (a student becomes a manager) and remove (the last
+  canteen makes them a student again). Role changes end sessions; both actions are audit-logged.
+- **Web:** the Manage page is now "Canteen dashboard", with a **Dashboard** tab as the default
+  (4 tiles and a sales-by-food bar chart with a table) and a "Canteen managers" panel for admins.
+  The navigation is filtered by role. "Manage" takes managers straight to their dashboard, and
+  `/admin` redirects them there.
+- **Fixtures and docs:** `make seed` creates `dev-manager@mealmind.test` for `[DEV] Synthetic
+  Canteen Alpha`; `make demo-reset` refuses while real accounts manage demo canteens. README
+  has a manual-testing section; ADR 0014 and API.md are updated.
+
+### Verification (2026-12-05)
+
+| Command | Result |
+| --- | --- |
+| `make check` | passed: ruff, ESLint, Prettier, mypy (163 files), tsc, API unit 172, ML 35, Vitest 92 (16 files, +2 dashboard), build |
+| `make test-db` | 200 passed (+4 canteen managers) |
+| `make e2e` | 76 passed, 2 skipped (+1 manager spec × 2 viewports) |
+| Screenshot QA | `UI_REVIEW.md` M1–M6; dev DB seeded with `dev-manager` (`make seed`), migrated to `0014` |
+
+Fixes made during the work: an E2E selector matched "Manage" inside the manager's account name
+(exact match); the canteen tab bar wrapped on phones; revenue lacked a thousands separator
+(`PriceTicket` now groups digits); "1 days" plural.
+
+### Remaining
+
+- `make audit` still fails on the low `minimatch` advisory until the update after 2026-12-08.
+- Revenue is an estimate (sold × recorded or current price), not a till total.
+
+## 2026-12-05 — Feature 04: Smart meal combo generator ✅
+
+A **new requirement** approved by the team, outside the report's MVP and Phase 2 (ADR 0015).
+
+### What was built
+
+- **Algorithm** (`modules/meal_combos/combos.py`): food groups (rice, meat/fish/egg, vegetables,
+  dal) read from item names in English and Bangla transliterations; an exact 0/1 knapsack-style
+  dynamic programme per place. The budget is a hard limit; the objective is most groups covered,
+  then lowest total, then fewer items.
+- **API:** public `GET /meal-combos?budget_bdt=&groups=&limit=`. It returns the best combo per
+  place (items with prices and check dates, total, money saved, covered and missing groups),
+  ranked by coverage, total and rating. Only published places and priced, available items take
+  part. No migration.
+- **Web:** `/combo` "Build a meal within your budget": budget slider (Tk 40–150, default 100),
+  four food checkboxes, the best combo card (item prices, total cost, money saved, covered
+  groups) and other places. Links: home page chip "Build a meal for Tk 100" and the desktop
+  header "Build a meal".
+- **Not built: "Est. protein".** There is no measured nutrition data, and inventing it is not
+  allowed. The page says so. It can be added from a cited source (e.g. the Bangladesh Food
+  Composition Table).
+
+### Verification (2026-12-05)
+
+| Command | Result |
+| --- | --- |
+| `make check` | passed: ruff, ESLint, Prettier, mypy (170 files), tsc, API unit 189 (+17 combo), ML 35, Vitest 95 (17 files, +3 combo), build |
+| `make test-db` | 202 passed (+2 combo endpoint) |
+| `make e2e` | 76 passed, 2 failed, 2 skipped. The failures were `admin.spec.ts` timeouts while swap was full; it passed when rerun alone, and so did the new combo spec (both viewports) after the wording fix |
+| Screenshot QA | `UI_REVIEW.md` C1–C5 |
+
+### Remaining
+
+- Food groups depend on item names; a badly named item can be missed. A structured food-group
+  field would remove the guesswork.
+- `make audit` still fails on the low `minimatch` advisory until the update after 2026-12-08.
+
+## 2026-12-05 — Feature 05: Side-by-side food place comparison ✅
+
+A **new requirement** approved by the team, outside the report's MVP and Phase 2 (ADR 0016).
+
+### What was built
+
+- **API:** `GET /recommendations/compare?places=…` (2–3 places). Each place gets the same score
+  and breakdown as the recommendations, with one budget and starting point. `best` names the
+  best place per row (price, walk, taste, hygiene, environment, reviews, match), only where at
+  least two places have evidence. No migration.
+- **Web:** `/compare?places=a,b,c`: pick places by search, starting point and budget, a table
+  with the best cell marked by a "✓ Best" label (not colour alone), and a summary sentence
+  ("X has the best match score, but Y is cheaper and closer. A Tk 80 budget excludes Z").
+  On phones the factor name sits above each row so three columns fit at 360 px. Links:
+  "Compare" on every place page, "Compare places" on the home page.
+- **Not built: photos per place.** MealMind only uses licensed photos that never represent a
+  specific listed place, so each column shows the category mark.
+
+### Verification (2026-12-05)
+
+| Command | Result |
+| --- | --- |
+| `make check` | passed: ruff, ESLint, Prettier, mypy (173 files), tsc, API unit 191 (+2 compare), ML 35, Vitest 98 (18 files, +3 compare), build |
+| `make test-db` | 204 passed (+2 compare endpoint) |
+| `make e2e` | 80 passed, 2 skipped (+1 compare spec × 2 viewports). After the UI fixes below, the compare and catalog specs were re-run: 12 passed |
+| Screenshot QA | `UI_REVIEW.md` X1–X6 |
+
+Fixes found during QA: see `UI_REVIEW.md` X2–X5. The most important was an intermittent crash:
+an aborted request can resolve with no body, so the page now ignores such results; the
+combo page (Feature 04) got the same guard.
+
+## 2026-12-05 — Feature 06: Healthy food and nutrition mode ✅
+
+Report FR-20 (healthy-food discovery, a **Phase 2** item) built early at the team's request
+(ADR 0017).
+
+### What was built
+
+- **Data:** migration `0015`, table `menu_item_nutrition` (per-serving kcal, protein,
+  carbohydrate, fat, serving, `basis` estimate/verified, required `source`, provenance from the
+  place).
+- **Rules:** six filters with fixed, documented thresholds (`modules/nutrition/rules.py`).
+  Unknown is never healthy.
+- **API:** public `GET /healthy-items` (AND filters, budget, verified only, four sorts) and
+  admin `PUT/DELETE /admin/menu-items/{id}/nutrition` (plausibility check, audit). The public
+  menu includes nutrition; meal combos show "Est. protein" when every item has values.
+- **Web:** `/healthy` (six filter cards with their rules, budget, sort, verified-only, cards
+  with calories/protein/carbs/fat, basis badge and source), a nutrition line on place menus,
+  a **Nutrition** form in the admin menu manager, "Est. protein" on `/combo`, and a home link.
+- **Data for development:** `make seed` adds labelled synthetic values to 11 `[DEV]` items;
+  `make seed-demo` adds them to most demo dishes. Real places get values only from admins.
+
+### Verification (2026-12-05)
+
+| Command | Result |
+| --- | --- |
+| `make check` | passed: ruff, ESLint, Prettier, mypy (183 files), tsc, API unit 197 (+6 nutrition rules), ML 35, Vitest 102 (19 files, +3 healthy/admin form, +1 combo protein), build |
+| `make test-db` | 207 passed (+3 nutrition; table count 37, revision `0015`) |
+| `make e2e` | 82 passed, 2 skipped (+1 healthy spec × 2 viewports; combo spec now checks "Est. protein 40 g") |
+| Screenshot QA | `UI_REVIEW.md` N1–N5 |
+
+### Remaining
+
+- Real places have no nutrition until the team records it with a cited source.
+- `make audit` still fails on the low `minimatch` advisory until the update after 2026-12-08.
+
+## 2026-12-05 — Feature 07: Live crowd and waiting time ✅
+
+A new team request, outside the report's MVP and Phase 2 lists (ADR 0018).
+
+### What was built
+
+- **Data:** migration `0016`, table `crowd_reports` (place, account, staff/student source,
+  level, waiting-time band, time, provenance from the account).
+- **Rules:** `modules/crowd/status.py`. Only reports from the last 30 minutes are live. A staff
+  update decides on its own; otherwise the median of each student's latest report (ties to the
+  busier side), with a confidence level. Older reports are only ever "not live".
+- **API:**
+  - public `GET /crowd`
+  - `GET /places/{slug}/crowd` (with `you`)
+  - `POST /places/{slug}/crowd-reports`, which is protected by:
+    - CSRF
+    - a 10-minute per-place student cooldown
+    - a cap of 20 reports per account per hour
+    - a synthetic-account guard
+    - an audit log for staff updates
+  - The demo reset is guarded against real reports on demo places.
+- **Web:**
+  - `/crowd` "Campus crowd monitor" (quietest first, refreshes every minute, plus a "not live" list)
+  - a "Crowd right now" section with a report form on place pages
+  - a home link "Crowd now"
+- **No seeded crowd data.** A seeded live status would be fabricated, so the empty state asks
+  people to report.
+
+### Verification (2026-12-05)
+
+| Command | Result |
+| --- | --- |
+| `make check` | passed: ruff, ESLint, Prettier, mypy (191 files), tsc, API unit 200 (+3 crowd status), ML 35, Vitest 107 (20 files, +5 crowd), build |
+| `make test-db` | 210 passed (+3 crowd; table count 38, revision `0016`) |
+| `make e2e` | 84 passed, 2 skipped (+1 crowd spec × 2 viewports; `/crowd` added to the 360–1440 px overflow sweep) |
+| Screenshot QA | not done: dev server stopped (`UI_REVIEW.md` C1) |
+
+### Remaining
+
+- Status quality depends on people reporting. Thresholds (30 / 10 minutes) are assumptions to
+  tune with real use.
+
+## 2026-12-05 — Feature 08: Hall and department picks ✅
+
+Report FR-19, department/hall popularity patterns, a **Phase 2** item, built early at the team's
+request (ADR 0019).
+
+### What was built
+
+- **Rules** (`modules/recommendations/cohorts.py`): a "like" is a published review of 4★ or
+  more. A group needs at least 3 students before a place counts as popular with it. Popularity
+  = likes / (likes + 5), and final = 0.7 × score + 0.3 × popularity. Trending compares the last
+  30 days with the 90 days before; hidden gems are well rated but little reviewed.
+- **Service and API** (`campus.py`): `GET /recommendations/campus` returns five sections:
+  - your department
+  - your hall
+  - near your department (from a campus area linked to it)
+  - trending near your start
+  - hidden gems
+
+  Budget and walking limit are hard filters before popularity. The viewer's own and private
+  activity is never counted.
+- **Web:** `/campus` "Campus picks" with a start and budget panel, cards showing the signal,
+  match number and walking estimate from the section's anchor, and profile and location
+  prompts. Linked from the home page and **For you**.
+- **Dev fixtures:** five `[DEV]` peers with seven reviews, a `[DEV]` department area for
+  DEV-DA, and DEV-DA/DEV-HA on the dev student's profile. No new tables, so no migration.
+
+### Verification (2026-12-05)
+
+| Command | Result |
+| --- | --- |
+| `make check` | passed: mypy (195 files), API unit 205 (+5 cohort rules), ML 35, Vitest 110 (21 files, +3 campus picks), build |
+| `make test-db` | 212 passed (+2 campus picks) |
+| `make e2e` | 86 passed, 2 skipped (+1 campus spec × 2 viewports: sections, gem, walking limit from Azimpur) |
+| Screenshot QA | not done: dev server stopped (`UI_REVIEW.md` P1) |
+
+### Remaining
+
+- Real departments have no campus area yet. Staff must add one (with a recorded location
+  method) before "near your department" works for real students.
+- With little real review data, most groups stay under the 3-student floor.
+
+## 2026-12-05 — Feature 09: Meal budget planner ✅
+
+A new team request that extends MVP item 2, budget in taka (ADR 0020).
+
+### What was built
+
+- **Rules** (`modules/budget_planner/rules.py`): per day is total ÷ days in whole taka, split
+  over breakfast, lunch, evening snacks and dinner by percentage shares. Largest-remainder
+  rounding makes the four meals add up exactly to the day. The example 25/40/10/25 % turns
+  Tk 1,400 over 7 days into 50/80/20/50.
+- **Data:** migration `0017`, table `meal_budget_plans`, one plan per account (CHECKs: 1–31
+  days, Tk 20–2,000 a day, shares add up to 100).
+- **API:**
+  - `GET/PUT/DELETE /me/budget-plan`
+  - public `GET /budget-plan/options`: the allocation, plus per meal the items within its
+    amount and up to 3 best-rated places, or the shortfall when nothing fits
+- **Web:** `/budget` "Meal budget planner": a total slider, days (just today, 5, 7, 10), the
+  amount per day, a row per meal with a share slider, amount and single-colour bar,
+  save/forget/reset, and "What each meal's budget buys". Linked from the home page.
+
+### Verification (2026-12-05)
+
+| Command | Result |
+| --- | --- |
+| `make check` | passed: mypy (203 files), API unit 208 (+3 planner rules), ML 35, Vitest 114 (22 files, +4 planner), build |
+| `make test-db` | 214 passed (+2 planner; table count 39, revision `0017`) |
+| `make e2e` | 88 passed, 2 skipped (+1 budget planner spec × 2 viewports). Earlier runs had unrelated failures while another session used the same ports and test database at the same time. |
+| Screenshot QA | not done: dev server stopped (`UI_REVIEW.md` B1) |
+
+### Remaining
+
+- The `[DEV]` fixtures have no breakfast-category items, so breakfast shows "No menu item is
+  recorded" until real menus are entered.
+
+## 2026-12-05 — Feature 10: AI Food Assistant ✅
+
+A new team request (ADR 0021). It adds natural-language search on top of MVP items 1, 2, 3
+and 5. Learned personalisation is not involved; it stays Phase 2.
+
+### What was built
+
+- **Rule parser** (`modules/assistant/parser.py`, pure and deterministic). It reads Bangla,
+  English and Banglish, including Bangla digits and case endings (টিএসসির, nilkhete):
+  - budget: "৮০ takar moddhe", "Tk 120", "under 150", "৳70";
+  - walking limit: "৫ minuter moddhe", "pach minute";
+  - start area, hall or department: from the database, plus written aliases for real reference
+    names; "amar department" uses the profile department;
+  - dish: a synonym table (খিচুড়ি → khichuri, cha/tea, dim → egg …) and words of visible menu
+    items;
+  - healthy-food tags, vegetarian, and a priority (sasta, porishkar, sobcheye kache …) that maps
+    to a recommendation mode.
+- **Optional Claude parser** (`modules/assistant/llm.py`): used only with
+  `ASSISTANT_LLM_PROVIDER=anthropic`, `ANTHROPIC_API_KEY` and the `anthropic` package (not
+  installed: needs approval under the dependency policy).
+  - It uses structured outputs, with enums for areas, departments and dishes taken from the
+    database, at effort `low` and with no retries. It also uses server-side refusal fallbacks.
+  - Every value is re-validated against the vocabulary. Any failure falls back to the rules,
+    with `fallback_reason`.
+- **Answers only from existing services** (`modules/assistant/service.py`):
+  - a dish goes to a whole-word menu-item search (open places, available items);
+  - health tags go to the healthy-food list;
+  - everything else goes to the recommendation engine.
+
+  The budget and walking limit are hard filters. Walking times are labelled estimates.
+- **API:** `POST /assistant/search` (CSRF, rate-limited per IP; the question goes in the body,
+  is never stored or logged).
+- **Web:** `/assistant` "Ask MealMind" has:
+  - a question box and the four example questions;
+  - "What I understood" chips, each showing the words it came from, plus notes;
+  - result lists and an optional start point;
+  - a home-page link.
+
+### Verification (2026-12-05)
+
+| Command | Result |
+| --- | --- |
+| `make check` | passed: mypy (211 files), API unit 252 (+44 parser/LLM fallback), ML 35, Vitest 117 (23 files, +3 assistant), build |
+| `make test-db` | 218 passed (+4 assistant: dish filters, recommendation path, department and protein, validation/CSRF) |
+| `make e2e` | 90 passed, 2 skipped (+1 assistant spec × 2 viewports; `/assistant` added to the overflow sweep) |
+| Live Claude call | not run: the `anthropic` package is not installed (needs approval) and no key is configured; the LLM path is covered with a fake client |
+| Screenshot QA | not done: dev server stopped (`UI_REVIEW.md` A1) |
+
+### Remaining
+
+- Approve and add the `anthropic` package (exact version, 7-day cooldown, `make audit`) before
+  turning on `ASSISTANT_LLM_PROVIDER=anthropic`.
+- The rule parser does not understand negation ("cha na") and knows only the dish spellings in
+  `DISH_SYNONYMS` plus menu words.
+- Real departments still need a campus area for "near my department" distances.

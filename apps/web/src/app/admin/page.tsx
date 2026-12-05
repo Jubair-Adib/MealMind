@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { RequireAuth } from "@/components/auth/require-auth";
 import { AdminOverview } from "./admin-overview";
+import { ManagerRedirect } from "./manager-redirect";
 
 export const metadata: Metadata = { title: "Manage" };
 
@@ -12,6 +13,7 @@ export default function AdminHomePage() {
         What needs attention for your institution. Every number comes from the live records; nothing
         here is estimated.
       </p>
+      <ManagerRedirect />
       <div className="mt-6">
         <RequireAuth roles={["moderator", "admin"]}>
           <AdminOverview />

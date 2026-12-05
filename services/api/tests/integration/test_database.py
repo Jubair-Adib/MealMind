@@ -72,7 +72,7 @@ def test_migrations_upgrade_to_head(database_url: str, engine: Engine) -> None:
         extension = connection.execute(
             text("SELECT extname FROM pg_extension WHERE extname = 'postgis'")
         ).scalar_one()
-    assert revision == "0011"
+    assert revision == "0017"
     assert extension == "postgis"
 
 

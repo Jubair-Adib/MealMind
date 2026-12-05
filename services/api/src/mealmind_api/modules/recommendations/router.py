@@ -20,9 +20,9 @@ from mealmind_api.modules.identity.deps import (
     SettingsDep,
 )
 from mealmind_api.modules.identity.rate_limit import enforce_rate_limit
+from mealmind_api.modules.recommendations import campus, service
 from mealmind_api.modules.recommendations import schemas as s
 from mealmind_api.modules.recommendations import scoring as sc
-from mealmind_api.modules.recommendations import service
 from mealmind_api.modules.recommendations.ml import admin as ml_admin
 from mealmind_api.schemas.errors import error_responses
 
@@ -162,6 +162,31 @@ def recommendations(
 
 
 @router.get(
+    "/recommendations/campus",
+    response_model=s.CampusPicksResponse,
+    responses=ERRORS,
+    summary="Hall and department picks: popular with your department, hall and area",
+    description=(
+        "Five sections (department, hall, near your department, trending near your start, "
+        "hidden gems near your department). Hard filters (budget, walking limit from each "
+        "section's anchor) come first; popularity, from published reviews of 4★ or more by at "
+        "least 3 other students of the group, is then an extra 30 % factor on the usual score."
+    ),
+)
+def campus_picks(
+    q: Q,
+    response: Response,
+    db: DbDep,
+    settings: SettingsDep,
+    scope: PublicScope,
+    ctx: CurrentAuth,
+) -> s.CampusPicksResponse:
+    params = _params(db, settings, q, scope, ctx)
+    response.headers["Cache-Control"] = PRIVATE
+    return campus.campus_picks(db, settings, ctx.user, scope.institution_id or 1, params)
+
+
+@router.get(
     "/recommendations/model",
     response_model=s.ModelInfoOut,
     summary="Which ranker serves recommendations (learned model version or weighted fallback)",
@@ -198,6 +223,39 @@ def place_score(
     response.headers["Cache-Control"] = PRIVATE
     return service.place_score(
         db, settings, ctx.user if ctx else None, scope.institution_id or 1, slug, params
+    )
+
+
+@router.get(
+    "/recommendations/compare",
+    response_model=s.CompareResponse,
+    responses=ERRORS,
+    summary="Compare two or three places side by side (same preferences, budget and start)",
+    description=(
+        "Each place gets the same score and breakdown as `/recommendations/places/{slug}`; "
+        "`best` names the best place per row (price, walk, quality, hygiene, environment, "
+        "reviews, match) when at least two places have evidence for it."
+    ),
+)
+def compare_places(
+    q: Q,
+    response: Response,
+    db: DbDep,
+    settings: SettingsDep,
+    scope: PublicScope,
+    ctx: OptionalAuth,
+    places: Annotated[
+        list[str],
+        Query(min_length=2, max_length=3, description="Two or three place slugs, in order."),
+    ],
+) -> s.CompareResponse:
+    for slug in places:
+        if len(slug) > 180:
+            raise service.RecommendationError("Unknown place.")
+    params = _params(db, settings, q, scope, ctx)
+    response.headers["Cache-Control"] = PRIVATE
+    return service.compare(
+        db, settings, ctx.user if ctx else None, scope.institution_id or 1, places, params
     )
 
 

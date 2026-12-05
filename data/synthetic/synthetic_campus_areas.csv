@@ -1,3 +1,4 @@
 area_slug,name,kind,latitude,longitude,coordinate_method,coordinate_accuracy_m,description,academic_unit,residential_hall,data_source,collected_at,collector_code
 dev-area-north,[DEV] Synthetic Area North,other,23.7335,90.3925,synthetic,,SYNTHETIC development area with a synthetic centroid. Not a real place.,,,synthetic_seed,2026-11-01,DEV
 dev-area-south,[DEV] Synthetic Area South,other,23.7290,90.3950,synthetic,,SYNTHETIC development area with a synthetic centroid. Not a real place.,,,synthetic_seed,2026-11-01,DEV
+dev-area-dept-a,[DEV] Synthetic Department A building,department,23.7330,90.3930,synthetic,,SYNTHETIC location of [DEV] Synthetic Department A. Not a real place.,DEV-DA,,synthetic_seed,2026-11-01,DEV

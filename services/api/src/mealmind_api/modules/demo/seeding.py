@@ -9,6 +9,9 @@
   impressions, clicks, visit intentions, favourites, feedback) are stored as demo
   ``recommendation_runs`` / ``recommendation_run_items`` / ``recommendation_interactions`` /
   ``user_favorites`` rows of the demo students; they disappear with them on reset.
+* Canteen demand (``canteen_demand/demo.py``): ~300 days of simulated sales, pre-orders and a
+  synthetic academic calendar for the demo canteens and hall dining rooms; sales/pre-orders go
+  with their places on reset, the demo calendar is deleted explicitly.
 * The reset refuses to run if real accounts interacted with demo content (reviews, reports,
   moderation, favourites, visits, recommendation records): deleting the demo rows would then
   delete or orphan real records.
@@ -44,6 +47,14 @@ from mealmind_api.db.enums import (
     SyntheticDataset,
     UserRole,
 )
+from mealmind_api.modules.canteen_demand import demo as canteen_demo
+from mealmind_api.modules.canteen_demand.models import (
+    AcademicCalendarDay,
+    CanteenManagerAssignment,
+    CanteenPreOrder,
+    CanteenSalesRecord,
+    MealIntention,
+)
 from mealmind_api.modules.catalog.models import (
     CampusArea,
     FieldObservation,
@@ -54,6 +65,7 @@ from mealmind_api.modules.catalog.models import (
     PlaceCategory,
 )
 from mealmind_api.modules.catalog.service import lat_of, lon_of, point, slugify, unique_slug
+from mealmind_api.modules.crowd.models import CrowdReport
 from mealmind_api.modules.demo import generator as g
 from mealmind_api.modules.demo import interactions as gi
 from mealmind_api.modules.demo.models import SyntheticDatasetRun
@@ -68,6 +80,7 @@ from mealmind_api.modules.engagement.models import (
 from mealmind_api.modules.engagement.service import recalculate_summary
 from mealmind_api.modules.identity.models import User
 from mealmind_api.modules.institutions.service import active_institution_id
+from mealmind_api.modules.nutrition.synthetic import synthetic_nutrition
 from mealmind_api.modules.organization.models import (
     AcademicUnit,
     ResidentialHall,
@@ -212,6 +225,36 @@ def _real_dependencies(db: Session) -> dict[str, int]:
         .select_from(RecommendationInteraction)
         .join(User, User.id == RecommendationInteraction.user_id)
         .where(RecommendationInteraction.place_id.in_(_demo_places()), real),
+        "real canteen sales on demo places": select(func.count())
+        .select_from(CanteenSalesRecord)
+        .where(
+            CanteenSalesRecord.place_id.in_(_demo_places()),
+            CanteenSalesRecord.synthetic_dataset.is_distinct_from(DEMO),
+        ),
+        "real pre-orders on demo places": select(func.count())
+        .select_from(CanteenPreOrder)
+        .where(
+            CanteenPreOrder.place_id.in_(_demo_places()),
+            CanteenPreOrder.synthetic_dataset.is_distinct_from(DEMO),
+        ),
+        "real canteen managers of demo canteens": select(func.count())
+        .select_from(CanteenManagerAssignment)
+        .where(
+            CanteenManagerAssignment.place_id.in_(_demo_places()),
+            CanteenManagerAssignment.synthetic_dataset.is_distinct_from(DEMO),
+        ),
+        "real meal plans at demo canteens": select(func.count())
+        .select_from(MealIntention)
+        .where(
+            MealIntention.place_id.in_(_demo_places()),
+            MealIntention.synthetic_dataset.is_distinct_from(DEMO),
+        ),
+        "real crowd reports on demo places": select(func.count())
+        .select_from(CrowdReport)
+        .where(
+            CrowdReport.place_id.in_(_demo_places()),
+            CrowdReport.synthetic_dataset.is_distinct_from(DEMO),
+        ),
         "demo accounts that reviewed real places": select(func.count())
         .select_from(Review)
         .where(Review.author_id.in_(_demo_users()), Review.place_id.not_in(_demo_places())),
@@ -247,6 +290,18 @@ def reset_demo(db: Session, settings: Settings) -> dict[str, int]:
         ),
     )
     removed["reviews"] = _rows(db, delete(Review).where(Review.synthetic_dataset == DEMO))
+    removed["crowd_reports"] = _rows(
+        db, delete(CrowdReport).where(CrowdReport.synthetic_dataset == DEMO)
+    )
+    removed["canteen_sales_records"] = _rows(
+        db, delete(CanteenSalesRecord).where(CanteenSalesRecord.synthetic_dataset == DEMO)
+    )
+    removed["canteen_pre_orders"] = _rows(
+        db, delete(CanteenPreOrder).where(CanteenPreOrder.synthetic_dataset == DEMO)
+    )
+    removed["canteen_calendar_days"] = _rows(
+        db, delete(AcademicCalendarDay).where(AcademicCalendarDay.synthetic_dataset == DEMO)
+    )
     removed["food_places"] = _rows(
         db, delete(FoodPlace).where(FoodPlace.synthetic_dataset == DEMO, FoodPlace.is_synthetic)
     )  # cascades: menu items, prices, observations, summaries, reports
@@ -374,6 +429,11 @@ def _insert(
         )
         db.add(menu_item)
         db.flush()
+        nutrition = synthetic_nutrition(
+            menu_item.id, menu_item.place_id, item.name, SyntheticDataset.DEMO
+        )
+        if nutrition is not None:
+            db.add(nutrition)
         for price in item.history:
             db.add(
                 MenuItemPriceHistory(
@@ -646,6 +706,11 @@ def _present_counts(db: Session) -> dict[str, int]:
                 .where(RecommendationRun.synthetic_dataset == DEMO)
             ).scalar_one()
         ),
+        "canteen_sales_records": int(
+            db.execute(
+                select(func.count()).where(CanteenSalesRecord.synthetic_dataset == DEMO)
+            ).scalar_one()
+        ),
     }
 
 
@@ -658,10 +723,11 @@ def seed_demo(
     reference = load_reference(db, institution_id)
     world = g.generate(reference, seed=seed)
     interactions = gi.generate_interactions(world, reference)
+    demand = canteen_demo.generate(world, seed)
     digest = hashlib.sha256(
-        f"{world.content_hash()}:{interactions.content_hash()}".encode()
+        f"{world.content_hash()}:{interactions.content_hash()}:{demand.content_hash()}".encode()
     ).hexdigest()
-    counts = {**world.counts(), **interactions.counts()}
+    counts = {**world.counts(), **interactions.counts(), **demand.counts()}
     counts["interactions"] = counts["impressions"]
     latest = db.execute(
         select(SyntheticDatasetRun)
@@ -676,6 +742,7 @@ def seed_demo(
     try:
         removed = reset_demo(db, settings)
         _insert(db, settings, world, institution_id, interactions)
+        canteen_demo.insert_world(db, demand, institution_id)
         db.add(
             SyntheticDatasetRun(
                 dataset=DEMO,
@@ -684,11 +751,13 @@ def seed_demo(
                 parameters={
                     "as_of": world.as_of.isoformat(),
                     "targets": g.Targets().__dict__,
-                    "stages": [*g.STAGES, "interactions"],
+                    "stages": [*g.STAGES, "interactions", "canteen_demand"],
                     "interactions_version": interactions.version,
                     "logging_policy": interactions.logging_policy,
                     "world_sha256": world.content_hash(),
                     "interactions_sha256": interactions.content_hash(),
+                    "canteen_demand_version": demand.version,
+                    "canteen_demand_sha256": demand.content_hash(),
                 },
                 counts=counts,
                 content_sha256=digest,

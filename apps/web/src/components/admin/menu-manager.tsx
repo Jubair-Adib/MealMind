@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { FormError, SelectField, SubmitButton, TextField } from "@/components/forms/fields";
+import { NutritionForm } from "@/components/admin/nutrition-form";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -171,7 +172,9 @@ function ItemRow({
   categories: Category[];
   onChange: () => void;
 }) {
-  const [panel, setPanel] = useState<"none" | "price" | "history" | "edit" | "clear">("none");
+  const [panel, setPanel] = useState<"none" | "price" | "history" | "edit" | "clear" | "nutrition">(
+    "none",
+  );
   const [error, setError] = useState<string | null>(null);
   const [reason, setReason] = useState("");
   const [edit, setEdit] = useState({
@@ -209,6 +212,9 @@ function ItemRow({
               : "Price unknown"}{" "}
             · {item.price_history_count} price{" "}
             {item.price_history_count === 1 ? "record" : "records"}
+            {item.nutrition
+              ? ` · ${item.nutrition.calories_kcal} kcal (${item.nutrition.basis})`
+              : " · no nutrition"}
           </p>
         </div>
         <div className="flex flex-wrap gap-1.5">
@@ -229,6 +235,14 @@ function ItemRow({
                 onClick={() => toggle("edit")}
               >
                 Edit
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                aria-expanded={panel === "nutrition"}
+                onClick={() => toggle("nutrition")}
+              >
+                Nutrition
               </Button>
             </>
           ) : null}
@@ -270,6 +284,15 @@ function ItemRow({
         />
       ) : null}
       {panel === "history" ? <History itemId={item.id} /> : null}
+      {panel === "nutrition" ? (
+        <NutritionForm
+          item={item}
+          onDone={() => {
+            setPanel("none");
+            onChange();
+          }}
+        />
+      ) : null}
       {panel === "clear" ? (
         <form
           className="flex flex-col gap-2 sm:flex-row sm:items-end"

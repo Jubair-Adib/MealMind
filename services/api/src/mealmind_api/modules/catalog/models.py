@@ -187,6 +187,8 @@ class FoodPlace(TimestampMixin, Base):
             ["campus_areas.id", "campus_areas.institution_id"],
             name="fk_food_places_area_institution",
         ),
+        # Target of composite keys that keep dependent rows in the place's institution.
+        UniqueConstraint("id", "institution_id", name="uq_food_places_id_institution"),
     )
 
     id: Mapped[uuid.UUID] = uuid_pk()
@@ -302,6 +304,8 @@ class MenuItem(TimestampMixin, Base):
     __tablename__ = "menu_items"
     __table_args__ = (
         UniqueConstraint("place_id", "name"),
+        # Target of composite keys that tie a record's item to the record's place.
+        UniqueConstraint("id", "place_id", name="uq_menu_items_id_place"),
         CheckConstraint(
             f"current_price_bdt IS NULL OR current_price_bdt BETWEEN 1 AND {MAX_PRICE_BDT}",
             name="price_range",

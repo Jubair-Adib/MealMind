@@ -76,9 +76,11 @@ def place(db: Session) -> FoodPlace:
 def test_all_model_tables_exist(db: Session) -> None:
     tables = set(inspect(db.connection()).get_table_names())
     assert set(Base.metadata.tables) <= tables
-    assert (
-        len(Base.metadata.tables) == 31
-    )  # Phase 5: institutions, dataset runs; Phase 7: ml_model_activations
+    # Phase 5: institutions, dataset runs; Phase 7: ml_model_activations;
+    # canteen demand: academic_calendar_days, canteen_sales_records, canteen_pre_orders;
+    # student meal plans: meal_intentions; canteen managers: canteen_manager_assignments;
+    # healthy food mode: menu_item_nutrition.
+    assert len(Base.metadata.tables) == 39
 
 
 def test_spatial_columns_and_indexes(db: Session) -> None:
