@@ -141,6 +141,10 @@ def require_roles(*roles: UserRole) -> Callable[[AuthContext], AuthContext]:
 
 AdminAuth = Annotated[AuthContext, Depends(require_roles(UserRole.ADMIN))]
 StaffAuth = Annotated[AuthContext, Depends(require_roles(UserRole.MODERATOR, UserRole.ADMIN))]
+# Canteen demand: admins (every canteen) and canteen managers (only their assigned canteens).
+CanteenAuth = Annotated[
+    AuthContext, Depends(require_roles(UserRole.ADMIN, UserRole.CANTEEN_MANAGER))
+]
 
 
 # ---- CSRF --------------------------------------------------------------------------------

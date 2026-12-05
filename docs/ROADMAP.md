@@ -39,7 +39,10 @@ Legend: ✅ done · ⏳ not started
 - Learned personalised preference weights from consented interactions. *The infrastructure exists
   (Phase 7, learned ranker using consented history), but it has only been trained and validated
   on synthetic data; real-data use needs `make ml-real-check` to pass and an online test.*
-- Department/hall popularity patterns.
+- Department/hall popularity patterns. *Built early on request (2026-12-05, Feature 08,
+  ADR 0019): popularity from public 4★+ reviews as an extra factor after hard filters.*
+- Natural-language search. *Built on request (2026-12-05, Feature 10, ADR 0021): questions
+  become filters for the existing services; optional Claude parsing, rules by default.*
 - Healthy-food discovery.
 - Richer exploration and diversity features.
 

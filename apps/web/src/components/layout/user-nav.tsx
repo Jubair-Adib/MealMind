@@ -28,7 +28,10 @@ export function UserNav({ tone = "light" }: { tone?: "light" | "dark" }) {
       </nav>
     );
   }
-  const staff = me.user.role === "admin" || me.user.role === "moderator";
+  const role = me.user.role;
+  const staff = role === "admin" || role === "moderator" || role === "canteen_manager";
+  // Canteen managers only have the canteen dashboard in Manage.
+  const manageHref = role === "canteen_manager" ? "/admin/canteen-demand" : "/admin";
   const name = me.profile?.display_name ?? "Account";
   return (
     <nav aria-label="Account" className="flex items-center gap-0.5">
@@ -41,7 +44,7 @@ export function UserNav({ tone = "light" }: { tone?: "light" | "dark" }) {
         </Link>
       ) : null}
       {staff && tone === "light" ? (
-        <Link href="/admin" className={buttonVariants({ variant: "ghost", className: ghost })}>
+        <Link href={manageHref} className={buttonVariants({ variant: "ghost", className: ghost })}>
           Manage
         </Link>
       ) : null}

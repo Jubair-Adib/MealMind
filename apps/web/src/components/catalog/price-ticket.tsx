@@ -28,7 +28,7 @@ export function PriceTicket({
     >
       {prefix ? <span className="text-[0.68em] font-semibold">{prefix}</span> : null}
       <span className="text-[0.72em] font-semibold">Tk</span>
-      <span className="tabular-nums">{amount}</span>
+      <span className="tabular-nums">{amount.toLocaleString("en-IN")}</span>
     </span>
   );
 }

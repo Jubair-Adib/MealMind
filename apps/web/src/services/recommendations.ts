@@ -1,6 +1,8 @@
 import { roundCoordinate, type Origin } from "@/lib/location";
 import { apiFetch } from "@/services/api-client";
 import type {
+  CampusPicksResponse,
+  CompareResponse,
   FactorValues,
   FeedbackKind,
   ModelInfo,
@@ -60,6 +62,15 @@ export const listModes = () => apiFetch<RecommendationMode[]>("/recommendation-m
 export const getRecommendations = (q: RecommendationQuery, signal?: AbortSignal) =>
   apiFetch<RecommendationResponse>(`/recommendations?${recommendationQueryString(q)}`, { signal });
 
+/** Hall and department picks (Feature 08): sign-in required. */
+export function getCampusPicks(q: Omit<RecommendationQuery, "mode">, signal?: AbortSignal) {
+  const p = new URLSearchParams(recommendationQueryString({ ...q, mode: "best_overall" }));
+  p.delete("mode");
+  p.delete("limit");
+  if (!q.origin) p.set("use_saved_area", "false");
+  return apiFetch<CampusPicksResponse>(`/recommendations/campus?${p.toString()}`, { signal });
+}
+
 export const getModelInfo = (signal?: AbortSignal) =>
   apiFetch<ModelInfo>("/recommendations/model", { signal });
 
@@ -68,6 +79,14 @@ export const getPlaceScore = (slug: string, q: RecommendationQuery, signal?: Abo
     `/recommendations/places/${encodeURIComponent(slug)}?${recommendationQueryString(q)}`,
     { signal },
   );
+
+/** 2-3 places scored side by side with the same budget, preferences and starting point. */
+export function getComparison(slugs: string[], q: RecommendationQuery, signal?: AbortSignal) {
+  const p = new URLSearchParams(recommendationQueryString(q));
+  p.delete("limit");
+  for (const slug of slugs) p.append("places", slug);
+  return apiFetch<CompareResponse>(`/recommendations/compare?${p.toString()}`, { signal });
+}
 
 export const getPreferences = () => apiFetch<Preferences>("/me/preferences");
 
