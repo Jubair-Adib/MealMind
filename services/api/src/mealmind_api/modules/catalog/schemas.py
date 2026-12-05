@@ -17,6 +17,7 @@ from mealmind_api.db.enums import (
     SyntheticDataset,
 )
 from mealmind_api.modules.catalog.models import MAX_PRICE_BDT
+from mealmind_api.modules.nutrition.schemas import NutritionOut
 from mealmind_api.schemas.common import StrictModel
 from mealmind_api.schemas.text import CleanLine, CleanText
 
@@ -222,6 +223,9 @@ class MenuItemOut(BaseModel):
     data_source: DataSource
     is_synthetic: bool
     updated_at: datetime
+    nutrition: NutritionOut | None = Field(
+        default=None, description="Per serving, with basis and source; null = not recorded."
+    )
 
 
 class MenuResponse(BaseModel):

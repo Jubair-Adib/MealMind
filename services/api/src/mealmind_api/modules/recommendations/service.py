@@ -36,6 +36,7 @@ from mealmind_api.modules.catalog.service import is_public, lat_of, lon_of
 from mealmind_api.modules.engagement.models import UserFavorite, UserPreferenceProfile
 from mealmind_api.modules.geo.distance import estimate_walk, haversine_m, minutes_label
 from mealmind_api.modules.identity.models import User, UserConsent
+from mealmind_api.modules.recommendations import compare as cmp
 from mealmind_api.modules.recommendations import schemas as s
 from mealmind_api.modules.recommendations import scoring as sc
 from mealmind_api.modules.recommendations.ml import features as mlf
@@ -881,6 +882,56 @@ def place_score(
         excluded_reason=reason,
         rank=rank,
         item=_item(rank or 0, scored, snap.meta[slug], settings),
+    )
+
+
+def compare(
+    db: Session,
+    settings: Settings,
+    user: User | None,
+    institution_id: int,
+    slugs: list[str],
+    params: Params,
+) -> s.CompareResponse:
+    """Score 2-3 places side by side with one snapshot, preferences and starting point."""
+    if len(set(slugs)) != len(slugs) or not 2 <= len(slugs) <= 3:
+        raise RecommendationError("Choose two or three different places to compare.")
+    mode = _mode(params.mode)
+    if mode.requires_origin and params.origin is None:
+        raise RecommendationError(
+            f"“{mode.label}” needs a starting point.", code="location_required"
+        )
+    prefs = preferences_out(db, user)
+    req, source = build_request(settings, prefs, params)
+    snap = snapshot(db, institution_id, settings.visible_synthetic_datasets)
+    features = {f.key: f for f in snap.features}
+    if any(slug not in features for slug in slugs):
+        raise NotFoundError("Food place not found.")
+    distances = _distances(snap, params.origin)
+    ranking = sc.rank(list(snap.features), req, mode, snap.priors, distances)
+    ranks = {x.place.key: i for i, x in enumerate(ranking.items, 1)}
+    entries: list[s.CompareEntryOut] = []
+    weights: dict[str, float] = {}
+    for slug in slugs:
+        feature = features[slug]
+        reason = sc.eligibility(feature, req, mode, distances.get(slug), snap.priors)
+        scored = sc.score_place(feature, req, mode, snap.priors, distances.get(slug))
+        scored.explanation = sc.explain(scored, req, mode)
+        weights = scored.weights
+        rank = ranks.get(slug) if reason is None else None
+        entries.append(
+            s.CompareEntryOut(
+                eligible=reason is None,
+                excluded_reason=reason,
+                rank=rank,
+                item=_item(rank or 0, scored, snap.meta[slug], settings),
+            )
+        )
+    return s.CompareResponse(
+        mode=mode_out(mode),
+        context=_context(req, mode, params.origin, source, weights),
+        places=entries,
+        best=cmp.best_by_row([cmp.Entry(e.eligible, e.item) for e in entries]),
     )
 
 
