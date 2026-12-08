@@ -96,6 +96,10 @@ osm-food-places: ## One OpenStreetMap request -> draft data/processed/osm/food_p
 osm-review: ## Apply review decisions: make osm-review draft=data/processed/osm/x.csv decisions=data/processed/osm/review.csv [default=publish]
 	@cd services/api && $(ENV) uv run python -m mealmind_api.modules.data_import osm-apply-review "$(ROOT)/$(draft)" "$(ROOT)/$(decisions)" $(if $(default),--default $(default),)
 
+data-import: ## Import like Admin > Imports: make data-import kind=food_places file=data/osm/x.csv admin=EMAIL [commit=1]
+	@if [ -z "$${kind:-}" ] || [ -z "$${file:-}" ] || [ -z "$${admin:-}" ]; then echo 'Usage: make data-import kind=<kind> file=<path> admin=<admin email> [commit=1]'; exit 2; fi
+	@cd services/api && $(ENV) uv run python -m mealmind_api.modules.data_import import --kind "$$kind" "$(ROOT)/$$file" --admin-email "$$admin" $(if $(commit),--commit,)
+
 seed: ## Idempotent SYNTHETIC dev data: [DEV] departments, halls, 3 test accounts, places + menus
 	@cd services/api && $(ENV) SEED_ACCOUNT_PASSWORD="$(SEED_ACCOUNT_PASSWORD)" uv run python -m mealmind_api.seed
 

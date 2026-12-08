@@ -1,0 +1,11 @@
+place_ref,decision,area,note
+OSM-n8654543782,exclude,,"TEST CENTER 5: Arch-URP-ARI-Library-Cafe: a BUET exam-centre label, not a DU food place"
+OSM-n11665637351,exclude,,"Social Science Building: a building name, not a food place"
+OSM-w1151582084,exclude,,"Kabi Jasim Uddin Hall Shops: general shops; the hall canteen is listed separately"
+OSM-n4364264706,exclude,,"MINA BAZER: most likely a grocery store, not a food place"
+OSM-n2468554604,exclude,,"One Star Hotel and Restaurant: same place as OSM-n11801306199, 16 m apart"
+OSM-n4327297369,exclude,,"Nanna Biriani: same place as OSM-n11398472565 (Haji Nanna Biryani), 5 m apart"
+OSM-n4364270647,keep_unpublished,,"Rose Haben: probably the same as OSM-n11396410983 (Rose Haven), 97 m apart; check on site"
+OSM-n13968808631,keep_unpublished,,"Shamim Mamar Dokan: 2 m from Shaheed Mamar Dokan; possibly one stall; check on site"
+OSM-n1126077999,keep_unpublished,,"Staff Canteen (Palashi): unclear whose staff canteen and whether students may use it"
+OSM-n4668292084,keep_unpublished,,"Campus Shadow of University of Dhaka: unclear what this is; check on site"
