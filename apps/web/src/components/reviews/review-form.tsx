@@ -102,6 +102,9 @@ export function ReviewForm({
           {formError}
         </p>
       ) : null}
+      <p className="text-sm text-muted-foreground">
+        Takes about 30 seconds: two ratings are required, everything else is optional.
+      </p>
       <div className="grid gap-4 sm:grid-cols-2">
         <StarInput
           label="Overall"

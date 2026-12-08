@@ -1144,3 +1144,70 @@ and 5. Learned personalisation is not involved; it stays Phase 2.
 - The rule parser does not understand negation ("cha na") and knows only the dish spellings in
   `DISH_SYNONYMS` plus menu words.
 - Real departments still need a campus area for "near my department" distances.
+
+## 2026-12-08 — Student survey integration (51 respondents) ✅ with one open decision
+
+Branch `feat/survey-integration` (from `feat/features-01-10`). Design: `docs/SURVEY.md`,
+ADR 0022, migration `0018`.
+
+### Delivered
+
+- **Survey pipeline** (`modules/survey/`): codebook with header checks, anonymisation (no
+  names, timestamps or free text), deterministic bootstrap CIs, committed aggregate summary,
+  `make survey-build` / `make survey-check` (part of `make check`). It reproduces the report's
+  pilot figures exactly from the first 21 responses.
+- **Recommendations:** cohort weights, default budget (Tk 80), flexibility (25 %) and
+  comfortable walk (15 min) are read from the summary (`weighted-v1.1`). DB server defaults
+  are aligned (0018). Modes are ordered by survey priority, with `survey_share`.
+- **API:** `GET /survey/summary` (public, DU only) and
+  `GET /admin/survey/field-survey-candidates` (admin).
+- **Web:**
+  - `/about/survey` results page;
+  - admin "Survey field list";
+  - survey links on home, Data & ratings and For You;
+  - survey share under each mode;
+  - "about 30 seconds" hint on the review form.
+- **Demo generator 1.1.0:** synthetic students follow the survey's archetype mix, budgets,
+  walking limits and residency.
+- **Assistant:** survey hall spellings "Zahurul Haque" and "Amar Ekushay".
+
+### Verification (2026-12-08, Linux, separate DB project `mealmind-survey` on port 5434)
+
+| Command | Result |
+| --- | --- |
+| `make check` | passed: ESLint/Prettier/Ruff, tsc + mypy (218 files), API unit 274, ML 35, Vitest 121 (24 files), survey-check, build |
+| `make test-db` | 218 passed (migration head 0018, `alembic check` clean) |
+| `make e2e` | after migration 0019: **4 failed** at first, because the gate now passed and a model was activated. Fixed by making `make ml-train-e2e` always serve the weighted engine after training, and by no longer clicking Roll back in the admin E2E test (it re-activated a version from the shared, persistent activation log; rollback stays covered by `test_ml_api.py`). Re-run: **94 passed**, 2 skipped |
+| ML gate on the test world | run 1: **not passed** (validation NDCG@10 ML 0.861 vs 0.868). Run 2 after migration 0019: **passed** narrowly (0.868 vs 0.857, CI includes 0). Within noise; see `ML_EVALUATION.md` §3.6 |
+| Name scan / `make audit-git` | no respondent name in any changed file; hygiene OK |
+
+### OpenStreetMap draft of real food places (2026-12-08, MVP item 1/7)
+
+`make osm-food-places` (`data_import/osm.py`, CLI `osm-food-places`) drafts a `food_places.csv`
+from one Overpass request: OSM facts only, `public_record` / `external_reference`,
+`verified=no`, `publish=no`, ODbL cited per row; nothing is imported automatically. Tests:
+`tests/test_osm_import.py` (fictional fixture; output passes the import validator).
+Draft rules: places within 500 m of a DU area; hall names set the hall's area; BUET and other
+non-DU halls left out; generic names left out; names tidied. `make osm-review` applies review
+decisions. Local dev DB only (not committed data): the 2026-12-08 draft (133 rows) was
+desk-reviewed (6 excluded: duplicates, a building, shops, a grocery, a BUET exam label; 4 kept
+unpublished) and imported: 123 published, 4 unpublished, all `verified=no`.
+
+### Map shows every matching place (2026-12-08, MVP item 1)
+
+New `GET /map/places` (same filters as `GET /places`, no paging, by name, max 500, `truncated`).
+The `/places` map view uses it, so all matches are on the map, not one list page. Tests: 3 DB
+tests (`test_nearby_routing.py`), a Vitest query test, an E2E assertion. `make check`, `make
+test-db` (221 passed) and `make e2e` (94 passed, 2 skipped) pass. Local dev map: 127 markers.
+
+### Decision (2026-12-08, user): option 1
+
+Keep the survey-derived weights and keep the pre-declared promotion gate (`make ml-train`
+activates only on a pass). E2E pins the weighted engine so the tests do not depend on a gate
+result that is within noise; For You then shows "Personalised model unavailable". The admin
+ML dashboard still shows the trained versions and their evaluation.
+
+### Open
+
+- None from the survey name check: "Ruqayyah Hall" is Rokeya Hall's English name (OpenStreetMap
+  way 686319396), now an alias; migration 0019 adds the two missing departments.

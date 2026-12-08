@@ -127,7 +127,7 @@ def _params(
 )
 def modes(response: Response) -> list[s.ModeOut]:
     response.headers["Cache-Control"] = "public, max-age=3600"
-    return [service.mode_out(m) for m in sc.MODES.values()]
+    return [service.mode_out(m) for m in service.modes_in_survey_order()]
 
 
 @router.get(

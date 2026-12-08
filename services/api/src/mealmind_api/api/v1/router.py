@@ -18,6 +18,7 @@ from mealmind_api.modules.organization import router as organization
 from mealmind_api.modules.recommendations import router as recommendations
 from mealmind_api.modules.recommendations.ml import router as ml_admin
 from mealmind_api.modules.routing import router as routing
+from mealmind_api.modules.survey import router as survey
 from mealmind_api.modules.verification import router as verification
 
 api_router = APIRouter()
@@ -45,3 +46,5 @@ api_router.include_router(nutrition.admin_router)
 api_router.include_router(crowd.router)
 api_router.include_router(budget_planner.router)
 api_router.include_router(assistant.router)
+api_router.include_router(survey.router)
+api_router.include_router(survey.admin_router)

@@ -54,6 +54,10 @@ const SIGNALS = [
     text: "Taste, quality, hygiene, environment and value from students, with how many rated. Few ratings are pulled toward typical.",
   },
   {
+    title: "Defaults from 51 DU students",
+    text: "Without your own settings, price, distance, quality, hygiene, environment and reviews are weighted the way surveyed students rated them.",
+  },
+  {
     title: "Hygiene is student impressions",
     text: "Plus our team's checklist visits. It is never an official food-safety inspection.",
   },
@@ -204,6 +208,12 @@ export default function HomePage() {
             className="mt-3 inline-block text-sm font-medium text-teal underline underline-offset-4"
           >
             Read how data and ratings work
+          </Link>
+          <Link
+            href="/about/survey"
+            className="mt-3 ml-4 inline-block text-sm font-medium text-teal underline underline-offset-4"
+          >
+            Survey results
           </Link>
         </section>
       </div>

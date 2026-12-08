@@ -44,8 +44,17 @@ recommendation tables exist with constraints but have **no API yet**.
 | `0009` | `20261201_0009_du_reference_geography.py` | Real DU reference data: coordinates for TSC/Nilkhet/Palashi/Shahbagh and 9 more neighbourhood/landmark areas, 17 halls (14 with points, also offered as campus areas), 46 departments/institutes — OpenStreetMap-sourced points, ODbL (see `docs/SYNTHETIC_DATA.md` §1) |
 
 | `0010` | `20261202_0010_recommendation_engine.py` | `user_preference_profiles.budget_flexibility_pct` (0–50, default 20); weight server defaults = cohort defaults (.20/.20/.22/.19/.09/.10; existing rows unchanged); `recommendation_runs.institution_id` (backfilled to DU), `mode` (CHECK: six modes), `origin_kind` (none/area/coordinates — coordinates are never stored) |
+| `0011` | `20261203_0011_ml_ranking.py` | `ml_model_activations` (append-only, institution-scoped; latest row wins; a row without a model = weighted engine); `recommendation_runs.ranker` (`weighted`/`ml`) and `model_version` (set iff `ml`); `is_synthetic`/`synthetic_dataset` on recommendation runs, interactions and favourites (backfilled from the user); interaction type `visit_intent` |
+| `0012` | `20261205_0012_canteen_demand_prediction.py` | `academic_calendar_days` (exam/holiday/event flags), `canteen_sales_records` (prepared/sold/leftover per item, meal time and day), `canteen_pre_orders`; unique `food_places (id, institution_id)` and `menu_items (id, place_id)` for composite foreign keys |
+| `0013` | `20261205_0013_student_meal_intentions.py` | `meal_intentions`: a student's non-binding plan to eat one item at a canteen in one meal period (one per student, day and meal time); composite keys; provenance follows the account |
+| `0014` | `20261205_0014_canteen_managers.py` | `users.role` accepts `canteen_manager`; `canteen_manager_assignments` (which canteens a manager runs). Downgrade turns remaining managers back into students |
+| `0015` | `20261205_0015_menu_item_nutrition.py` | `menu_item_nutrition`: calories, protein, carbohydrates, fat per stated serving, basis `estimate`/`verified` and source; provenance follows the place |
+| `0016` | `20261205_0016_crowd_reports.py` | `crowd_reports`: crowd level and waiting time per place, reporter and time (only recent reports count as live) |
+| `0017` | `20261205_0017_meal_budget_plans.py` | `meal_budget_plans`: one plan per account (total Tk, days, breakfast/lunch/snacks/dinner shares) |
+| `0018` | `20261208_0018_survey_cohort_defaults.py` | Preference-profile server defaults follow the DU student survey (51 respondents): weights .173/.189/.177/.185/.143/.133, budget flexibility 25 %; existing rows unchanged (`docs/SURVEY.md`, ADR 0022) |
+| `0019` | `20261208_0019_survey_departments.py` | Departments named in the survey but missing from `0009`: Pharmacy (Faculty of Pharmacy) and Disaster Science and Climate Resilience; `public_record`, names only |
 
-All revisions have working downgrades (`0010 → 0001`). The `0005` downgrade deliberately
+All revisions have working downgrades (`0019 → 0001`). The `0005` downgrade deliberately
 fails if real places/menus still reference the reference rows it inserted (FK `RESTRICT`); `make test-db` runs a full
 downgrade → upgrade → `alembic check` cycle on the test database before every DB test run.
 Create new revisions with `make migration m="..."`; never edit an applied revision.

@@ -1,0 +1,1497 @@
+{
+  "current_habits": {
+    "choice_reasons": [
+      {
+        "count": 34,
+        "share": 0.667,
+        "value": "It is very close"
+      },
+      {
+        "count": 29,
+        "share": 0.569,
+        "value": "Food is cheap"
+      },
+      {
+        "count": 24,
+        "share": 0.471,
+        "value": "Friends usually go there"
+      },
+      {
+        "count": 21,
+        "share": 0.412,
+        "value": "No better option nearby"
+      },
+      {
+        "count": 17,
+        "share": 0.333,
+        "value": "Fast service"
+      },
+      {
+        "count": 12,
+        "share": 0.235,
+        "value": "Food tastes good"
+      },
+      {
+        "count": 9,
+        "share": 0.176,
+        "value": "Food quality is good"
+      },
+      {
+        "count": 8,
+        "share": 0.157,
+        "value": "Good portion size"
+      },
+      {
+        "count": 7,
+        "share": 0.137,
+        "value": "Good environment"
+      },
+      {
+        "count": 6,
+        "share": 0.118,
+        "value": "Large food variety"
+      },
+      {
+        "count": 4,
+        "share": 0.078,
+        "value": "I know/trust the place"
+      },
+      {
+        "count": 3,
+        "share": 0.059,
+        "value": "It looks hygienic"
+      },
+      {
+        "count": 1,
+        "share": 0.02,
+        "value": "Good reviews/reputation"
+      }
+    ],
+    "eat_where": [
+      {
+        "count": 36,
+        "share": 0.706,
+        "value": "Department/Institute canteen/tong"
+      },
+      {
+        "count": 28,
+        "share": 0.549,
+        "value": "Hall canteen"
+      },
+      {
+        "count": 28,
+        "share": 0.549,
+        "value": "Street food"
+      },
+      {
+        "count": 21,
+        "share": 0.412,
+        "value": "TSC area"
+      },
+      {
+        "count": 7,
+        "share": 0.137,
+        "value": "Bring food from home"
+      },
+      {
+        "count": 7,
+        "share": 0.137,
+        "value": "Outside-campus restaurant"
+      },
+      {
+        "count": 4,
+        "share": 0.078,
+        "value": "Other"
+      },
+      {
+        "count": 4,
+        "share": 0.078,
+        "value": "Palashi"
+      },
+      {
+        "count": 3,
+        "share": 0.059,
+        "value": "University cafeteria"
+      },
+      {
+        "count": 1,
+        "share": 0.02,
+        "value": "Fuller Road"
+      },
+      {
+        "count": 1,
+        "share": 0.02,
+        "value": "Nilkhet"
+      }
+    ],
+    "goto_place_ratings": [
+      {
+        "ci95": [
+          2.784,
+          3.353
+        ],
+        "distribution": [
+          5,
+          6,
+          23,
+          14,
+          3
+        ],
+        "item": "taste",
+        "label": "Taste",
+        "mean": 3.08,
+        "n": 51
+      },
+      {
+        "ci95": [
+          2.706,
+          3.216
+        ],
+        "distribution": [
+          3,
+          11,
+          24,
+          11,
+          2
+        ],
+        "item": "quality",
+        "label": "Food quality",
+        "mean": 2.96,
+        "n": 51
+      },
+      {
+        "ci95": [
+          2.255,
+          2.647
+        ],
+        "distribution": [
+          6,
+          17,
+          27,
+          1,
+          0
+        ],
+        "item": "hygiene",
+        "label": "Hygiene",
+        "mean": 2.45,
+        "n": 51
+      },
+      {
+        "ci95": [
+          2.569,
+          3.118
+        ],
+        "distribution": [
+          5,
+          14,
+          19,
+          11,
+          2
+        ],
+        "item": "environment",
+        "label": "Environment & seating",
+        "mean": 2.82,
+        "n": 51
+      },
+      {
+        "ci95": [
+          3.098,
+          3.49
+        ],
+        "distribution": [
+          0,
+          7,
+          23,
+          20,
+          1
+        ],
+        "item": "service",
+        "label": "Service",
+        "mean": 3.29,
+        "n": 51
+      },
+      {
+        "ci95": [
+          3.216,
+          3.706
+        ],
+        "distribution": [
+          1,
+          6,
+          18,
+          20,
+          6
+        ],
+        "item": "value",
+        "label": "Value for money",
+        "mean": 3.47,
+        "n": 51
+      },
+      {
+        "ci95": [
+          2.745,
+          3.294
+        ],
+        "distribution": [
+          5,
+          8,
+          21,
+          15,
+          2
+        ],
+        "item": "overall",
+        "label": "Overall satisfaction",
+        "mean": 3.02,
+        "n": 51
+      }
+    ],
+    "visit_frequency": [
+      {
+        "count": 19,
+        "share": 0.373,
+        "value": "3–4 times a week"
+      },
+      {
+        "count": 18,
+        "share": 0.353,
+        "value": "Almost every day"
+      },
+      {
+        "count": 7,
+        "share": 0.137,
+        "value": "More than once a day"
+      },
+      {
+        "count": 5,
+        "share": 0.098,
+        "value": "1–2 times a week"
+      },
+      {
+        "count": 2,
+        "share": 0.039,
+        "value": "A few times a month"
+      }
+    ]
+  },
+  "data_quality": {
+    "cells_with_tab_or_padding": 32,
+    "repeated_respondent_names": 2,
+    "unmatched_department_names": [],
+    "unmatched_hall_names": []
+  },
+  "defaults": {
+    "budget_bdt": 80,
+    "flexibility_pct": 25,
+    "max_walk_minutes": 15,
+    "method": "weights = mean over respondents of their Q20 importance (1-5 shifted to 0-4; quality = mean of taste and food quality) divided by their total; budget = median upper bound of the usual meal-spend band; comfortable walk = median of (walk to today's go-to place + extra minutes accepted for better food); budget flexibility = median of extra taka accepted / usual spend, capped at 50 %.",
+    "weights": {
+      "distance": 0.189,
+      "environment": 0.143,
+      "hygiene": 0.185,
+      "price": 0.173,
+      "quality": 0.177,
+      "rating": 0.133
+    },
+    "weights_ci95": {
+      "distance": [
+        0.17,
+        0.209
+      ],
+      "environment": [
+        0.127,
+        0.159
+      ],
+      "hygiene": [
+        0.173,
+        0.196
+      ],
+      "price": [
+        0.158,
+        0.188
+      ],
+      "quality": [
+        0.166,
+        0.187
+      ],
+      "rating": [
+        0.12,
+        0.146
+      ]
+    },
+    "weights_n": 51
+  },
+  "demo_calibration": {
+    "archetype_shares": {
+      "balanced": 0.2353,
+      "budget_first": 0.0784,
+      "hygiene_conscious": 0.1373,
+      "nearby_first": 0.098,
+      "quality_seeker": 0.451
+    },
+    "budget_bands_by_archetype": {
+      "balanced": [
+        {
+          "band": "lt50",
+          "high": 50,
+          "low": 30,
+          "share": 0.1522
+        },
+        {
+          "band": "50_80",
+          "high": 80,
+          "low": 50,
+          "share": 0.6321
+        },
+        {
+          "band": "81_120",
+          "high": 120,
+          "low": 85,
+          "share": 0.1984
+        },
+        {
+          "band": "121_180",
+          "high": 180,
+          "low": 125,
+          "share": 0.0115
+        },
+        {
+          "band": "gt250",
+          "high": 350,
+          "low": 255,
+          "share": 0.0058
+        }
+      ],
+      "budget_first": [
+        {
+          "band": "lt50",
+          "high": 50,
+          "low": 30,
+          "share": 0.1765
+        },
+        {
+          "band": "50_80",
+          "high": 80,
+          "low": 50,
+          "share": 0.5272
+        },
+        {
+          "band": "81_120",
+          "high": 120,
+          "low": 85,
+          "share": 0.2636
+        },
+        {
+          "band": "121_180",
+          "high": 180,
+          "low": 125,
+          "share": 0.0218
+        },
+        {
+          "band": "gt250",
+          "high": 350,
+          "low": 255,
+          "share": 0.0109
+        }
+      ],
+      "hygiene_conscious": [
+        {
+          "band": "lt50",
+          "high": 50,
+          "low": 30,
+          "share": 0.049
+        },
+        {
+          "band": "50_80",
+          "high": 80,
+          "low": 50,
+          "share": 0.4788
+        },
+        {
+          "band": "81_120",
+          "high": 120,
+          "low": 85,
+          "share": 0.281
+        },
+        {
+          "band": "121_180",
+          "high": 180,
+          "low": 125,
+          "share": 0.183
+        },
+        {
+          "band": "gt250",
+          "high": 350,
+          "low": 255,
+          "share": 0.0082
+        }
+      ],
+      "nearby_first": [
+        {
+          "band": "lt50",
+          "high": 50,
+          "low": 30,
+          "share": 0.0588
+        },
+        {
+          "band": "50_80",
+          "high": 80,
+          "low": 50,
+          "share": 0.6745
+        },
+        {
+          "band": "81_120",
+          "high": 120,
+          "low": 85,
+          "share": 0.2373
+        },
+        {
+          "band": "121_180",
+          "high": 180,
+          "low": 125,
+          "share": 0.0196
+        },
+        {
+          "band": "gt250",
+          "high": 350,
+          "low": 255,
+          "share": 0.0098
+        }
+      ],
+      "quality_seeker": [
+        {
+          "band": "lt50",
+          "high": 50,
+          "low": 30,
+          "share": 0.1282
+        },
+        {
+          "band": "50_80",
+          "high": 80,
+          "low": 50,
+          "share": 0.4909
+        },
+        {
+          "band": "81_120",
+          "high": 120,
+          "low": 85,
+          "share": 0.3347
+        },
+        {
+          "band": "121_180",
+          "high": 180,
+          "low": 125,
+          "share": 0.007
+        },
+        {
+          "band": "gt250",
+          "high": 350,
+          "low": 255,
+          "share": 0.0392
+        }
+      ]
+    },
+    "comfortable_walk_minutes": {
+      "10": 0.2353,
+      "15": 0.2353,
+      "2": 0.0588,
+      "20": 0.1961,
+      "25": 0.0784,
+      "30": 0.0392,
+      "5": 0.1176,
+      "7": 0.0392
+    },
+    "residency_shares": {
+      "attached": 0.5686,
+      "non_resident": 0.0196,
+      "resident": 0.4118
+    }
+  },
+  "field_survey_candidates": {
+    "places": [
+      {
+        "area_hint": "TSC",
+        "as_go_to": 11,
+        "as_nearest": 23,
+        "label": "TSC cafeteria / TSC area",
+        "respondents": 23
+      },
+      {
+        "area_hint": "Curzon Hall area",
+        "as_go_to": 8,
+        "as_nearest": 18,
+        "label": "Math canteen",
+        "respondents": 19
+      },
+      {
+        "area_hint": "Curzon Hall area",
+        "as_go_to": 8,
+        "as_nearest": 12,
+        "label": "Tong stalls near CSE / Mokarram Bhaban",
+        "respondents": 14
+      },
+      {
+        "area_hint": "Curzon Hall area",
+        "as_go_to": 4,
+        "as_nearest": 11,
+        "label": "Shahidullah Hall canteen",
+        "respondents": 11
+      },
+      {
+        "area_hint": "Arts Faculty area",
+        "as_go_to": 3,
+        "as_nearest": 11,
+        "label": "Madhur Canteen",
+        "respondents": 11
+      },
+      {
+        "area_hint": "Curzon Hall area",
+        "as_go_to": 2,
+        "as_nearest": 8,
+        "label": "Curzon Hall canteen / tong",
+        "respondents": 8
+      },
+      {
+        "area_hint": "Curzon Hall area",
+        "as_go_to": 1,
+        "as_nearest": 7,
+        "label": "Pushti canteen / tong",
+        "respondents": 8
+      },
+      {
+        "area_hint": "Arts Faculty area",
+        "as_go_to": 0,
+        "as_nearest": 8,
+        "label": "Arts Faculty canteen",
+        "respondents": 8
+      },
+      {
+        "area_hint": "Business Faculty area",
+        "as_go_to": 3,
+        "as_nearest": 6,
+        "label": "FBS canteen",
+        "respondents": 6
+      },
+      {
+        "area_hint": "Curzon Hall area",
+        "as_go_to": 1,
+        "as_nearest": 4,
+        "label": "Fazlul Huq Muslim Hall canteen",
+        "respondents": 4
+      },
+      {
+        "area_hint": "TSC",
+        "as_go_to": 1,
+        "as_nearest": 3,
+        "label": "DU Central Cafeteria",
+        "respondents": 3
+      },
+      {
+        "area_hint": "Curzon Hall area",
+        "as_go_to": 1,
+        "as_nearest": 2,
+        "label": "Hakim Chattar",
+        "respondents": 3
+      },
+      {
+        "area_hint": "Curzon Hall area",
+        "as_go_to": 0,
+        "as_nearest": 3,
+        "label": "Science complex tong",
+        "respondents": 3
+      },
+      {
+        "area_hint": "Palashi",
+        "as_go_to": 1,
+        "as_nearest": 1,
+        "label": "Jagannath Hall canteen",
+        "respondents": 1
+      },
+      {
+        "area_hint": null,
+        "as_go_to": 1,
+        "as_nearest": 0,
+        "label": "Kasem's shop",
+        "respondents": 1
+      },
+      {
+        "area_hint": "Shahbagh",
+        "as_go_to": 1,
+        "as_nearest": 1,
+        "label": "Restaurants in Shahbagh",
+        "respondents": 1
+      },
+      {
+        "area_hint": "Curzon Hall area",
+        "as_go_to": 1,
+        "as_nearest": 1,
+        "label": "Shahidullah Hall pond-side stalls",
+        "respondents": 1
+      },
+      {
+        "area_hint": null,
+        "as_go_to": 1,
+        "as_nearest": 0,
+        "label": "Zahir's canteen",
+        "respondents": 1
+      },
+      {
+        "area_hint": "Nilkhet",
+        "as_go_to": 0,
+        "as_nearest": 1,
+        "label": "A. F. Rahman Hall canteen",
+        "respondents": 1
+      },
+      {
+        "area_hint": "Curzon Hall area",
+        "as_go_to": 0,
+        "as_nearest": 1,
+        "label": "Amar Ekushey Hall canteen",
+        "respondents": 1
+      },
+      {
+        "area_hint": "Nilkhet",
+        "as_go_to": 0,
+        "as_nearest": 1,
+        "label": "Bangladesh-Kuwait Maitree Hall canteen",
+        "respondents": 1
+      },
+      {
+        "area_hint": "Nilkhet",
+        "as_go_to": 0,
+        "as_nearest": 1,
+        "label": "Kabi Sufia Kamal Hall canteen",
+        "respondents": 1
+      },
+      {
+        "area_hint": "Nilkhet",
+        "as_go_to": 0,
+        "as_nearest": 1,
+        "label": "Nilkhet food shops",
+        "respondents": 1
+      },
+      {
+        "area_hint": "Curzon Hall area",
+        "as_go_to": 0,
+        "as_nearest": 1,
+        "label": "Nutrition institute canteen",
+        "respondents": 1
+      },
+      {
+        "area_hint": "Curzon Hall area",
+        "as_go_to": 0,
+        "as_nearest": 1,
+        "label": "Shaheed Minar area food stalls",
+        "respondents": 1
+      },
+      {
+        "area_hint": "Curzon Hall area",
+        "as_go_to": 0,
+        "as_nearest": 1,
+        "label": "Street food behind DMC",
+        "respondents": 1
+      }
+    ],
+    "unmatched_answers": 1
+  },
+  "importance": [
+    {
+      "ci95": [
+        3.882,
+        4.314
+      ],
+      "distribution": [
+        1,
+        0,
+        7,
+        28,
+        15
+      ],
+      "item": "hygiene",
+      "label": "Hygiene",
+      "mean": 4.1,
+      "n": 51,
+      "sd": 0.78,
+      "top2_share": 0.843
+    },
+    {
+      "ci95": [
+        3.824,
+        4.275
+      ],
+      "distribution": [
+        1,
+        0,
+        10,
+        24,
+        16
+      ],
+      "item": "food_quality",
+      "label": "Food quality",
+      "mean": 4.06,
+      "n": 51,
+      "sd": 0.83,
+      "top2_share": 0.784
+    },
+    {
+      "ci95": [
+        3.804,
+        4.255
+      ],
+      "distribution": [
+        0,
+        3,
+        7,
+        26,
+        15
+      ],
+      "item": "distance",
+      "label": "Distance",
+      "mean": 4.04,
+      "n": 51,
+      "sd": 0.82,
+      "top2_share": 0.804
+    },
+    {
+      "ci95": [
+        3.647,
+        4.137
+      ],
+      "distribution": [
+        1,
+        1,
+        14,
+        21,
+        14
+      ],
+      "item": "taste",
+      "label": "Taste",
+      "mean": 3.9,
+      "n": 51,
+      "sd": 0.9,
+      "top2_share": 0.686
+    },
+    {
+      "ci95": [
+        3.588,
+        4.059
+      ],
+      "distribution": [
+        1,
+        2,
+        12,
+        26,
+        10
+      ],
+      "item": "price",
+      "label": "Price",
+      "mean": 3.82,
+      "n": 51,
+      "sd": 0.87,
+      "top2_share": 0.706
+    },
+    {
+      "ci95": [
+        3.235,
+        3.745
+      ],
+      "distribution": [
+        2,
+        4,
+        19,
+        19,
+        7
+      ],
+      "item": "portion",
+      "label": "Portion size",
+      "mean": 3.49,
+      "n": 51,
+      "sd": 0.97,
+      "top2_share": 0.51
+    },
+    {
+      "ci95": [
+        3.235,
+        3.745
+      ],
+      "distribution": [
+        2,
+        3,
+        21,
+        18,
+        7
+      ],
+      "item": "service_speed",
+      "label": "Service speed",
+      "mean": 3.49,
+      "n": 51,
+      "sd": 0.95,
+      "top2_share": 0.49
+    },
+    {
+      "ci95": [
+        3.118,
+        3.686
+      ],
+      "distribution": [
+        2,
+        7,
+        18,
+        16,
+        8
+      ],
+      "item": "environment",
+      "label": "Environment",
+      "mean": 3.41,
+      "n": 51,
+      "sd": 1.04,
+      "top2_share": 0.471
+    },
+    {
+      "ci95": [
+        3.157,
+        3.667
+      ],
+      "distribution": [
+        2,
+        6,
+        18,
+        19,
+        6
+      ],
+      "item": "variety",
+      "label": "Food variety",
+      "mean": 3.41,
+      "n": 51,
+      "sd": 0.98,
+      "top2_share": 0.49
+    },
+    {
+      "ci95": [
+        3.02,
+        3.529
+      ],
+      "distribution": [
+        2,
+        7,
+        22,
+        15,
+        5
+      ],
+      "item": "reviews",
+      "label": "Reviews/reputation",
+      "mean": 3.27,
+      "n": 51,
+      "sd": 0.96,
+      "top2_share": 0.392
+    }
+  ],
+  "mode_preference": [
+    {
+      "count": 23,
+      "mode": "best_quality_within_budget",
+      "share": 0.451
+    },
+    {
+      "count": 12,
+      "mode": "best_value",
+      "share": 0.235
+    },
+    {
+      "count": 7,
+      "mode": "hygiene_focused",
+      "share": 0.137
+    },
+    {
+      "count": 5,
+      "mode": "closest_acceptable",
+      "share": 0.098
+    },
+    {
+      "count": 4,
+      "mode": "cheapest_acceptable",
+      "share": 0.078
+    }
+  ],
+  "n": 51,
+  "product": {
+    "styles": [
+      {
+        "count": 37,
+        "share": 0.725,
+        "value": "Best food near you"
+      },
+      {
+        "count": 34,
+        "share": 0.667,
+        "value": "Best value for money"
+      },
+      {
+        "count": 28,
+        "share": 0.549,
+        "value": "Best hygienic food nearby"
+      },
+      {
+        "count": 27,
+        "share": 0.529,
+        "value": "Top-rated by DU students"
+      },
+      {
+        "count": 25,
+        "share": 0.49,
+        "value": "Best food under ৳100"
+      },
+      {
+        "count": 18,
+        "share": 0.353,
+        "value": "Cheaper alternative nearby"
+      },
+      {
+        "count": 16,
+        "share": 0.314,
+        "value": "Walk 5 minutes more for much better food"
+      },
+      {
+        "count": 15,
+        "share": 0.294,
+        "value": "Personalized recommendation based on my previous choices"
+      },
+      {
+        "count": 15,
+        "share": 0.294,
+        "value": "Popular among students from your Hall/Department"
+      }
+    ],
+    "verified_reviews_useful": {
+      "ci95": [
+        3.706,
+        4.235
+      ],
+      "distribution": [
+        1,
+        2,
+        11,
+        20,
+        17
+      ],
+      "mean": 3.98,
+      "n": 51
+    },
+    "wants": [
+      {
+        "count": 35,
+        "share": 0.686,
+        "value": "Best food nearby"
+      },
+      {
+        "count": 35,
+        "share": 0.686,
+        "value": "Best value for money"
+      },
+      {
+        "count": 35,
+        "share": 0.686,
+        "value": "Student-friendly places"
+      },
+      {
+        "count": 31,
+        "share": 0.608,
+        "value": "Cheapest food nearby"
+      },
+      {
+        "count": 28,
+        "share": 0.549,
+        "value": "Best food within walking distance"
+      },
+      {
+        "count": 26,
+        "share": 0.51,
+        "value": "Best food within my budget"
+      },
+      {
+        "count": 26,
+        "share": 0.51,
+        "value": "Most hygienic food"
+      },
+      {
+        "count": 25,
+        "share": 0.49,
+        "value": "Hidden/good food places I do not know about"
+      },
+      {
+        "count": 23,
+        "share": 0.451,
+        "value": "Healthy food"
+      },
+      {
+        "count": 21,
+        "share": 0.412,
+        "value": "Places suitable for groups/friends"
+      },
+      {
+        "count": 17,
+        "share": 0.333,
+        "value": "Places with a good environment"
+      },
+      {
+        "count": 11,
+        "share": 0.216,
+        "value": "Best-rated restaurants"
+      }
+    ],
+    "would_contribute": [
+      {
+        "count": 8,
+        "share": 0.157,
+        "value": "Yes, regularly"
+      },
+      {
+        "count": 22,
+        "share": 0.431,
+        "value": "Sometimes"
+      },
+      {
+        "count": 16,
+        "share": 0.314,
+        "value": "Only if rating takes less than 30 seconds"
+      },
+      {
+        "count": 5,
+        "share": 0.098,
+        "value": "Probably not"
+      }
+    ],
+    "would_use": [
+      {
+        "count": 27,
+        "share": 0.529,
+        "value": "Definitely yes"
+      },
+      {
+        "count": 12,
+        "share": 0.235,
+        "value": "Probably yes"
+      },
+      {
+        "count": 9,
+        "share": 0.176,
+        "value": "Maybe"
+      },
+      {
+        "count": 3,
+        "share": 0.059,
+        "value": "Probably not"
+      }
+    ]
+  },
+  "provenance": {
+    "anonymisation": "Names and exact timestamps are dropped; free-text place answers are reduced to canonical place labels; department and hall groups with fewer than 3 respondents are combined.",
+    "collection": "Google Forms, self-reported by University of Dhaka students.",
+    "consent_text_in_repository": false,
+    "representativeness": "Convenience sample. Not representative of all University of Dhaka students; wave 1 is mostly CSE. Use as cohort-level evidence only.",
+    "team_confirmation": "On 2026-12-08 the MealMind team confirmed that all 51 responses were submitted by real University of Dhaka students themselves and may be used in the project."
+  },
+  "raw_sha256": "d8db5eb1e1da766719683654e61184cc5e893183ee44dfeac1459ef9cea306a7",
+  "report_pilot_check": {
+    "cse": 18,
+    "distance_importance_mean": 4.1,
+    "hygiene_importance_mean": 4.0,
+    "n": 21,
+    "spend_at_or_below_80_share": 0.905,
+    "travel_farther_share": 0.762,
+    "would_use_yes_share": 0.714
+  },
+  "respondents": {
+    "daytime_area": [
+      {
+        "count": 26,
+        "share": 0.51,
+        "value": "Department / Institute area"
+      },
+      {
+        "count": 10,
+        "share": 0.196,
+        "value": "Science Faculty area"
+      },
+      {
+        "count": 7,
+        "share": 0.137,
+        "value": "Arts Faculty area"
+      },
+      {
+        "count": 4,
+        "share": 0.078,
+        "value": "Curzon Hall area"
+      },
+      {
+        "count": 3,
+        "share": 0.059,
+        "value": "Business Faculty area"
+      },
+      {
+        "count": 1,
+        "share": 0.02,
+        "value": "My Hall"
+      }
+    ],
+    "department_count": 21,
+    "departments": [
+      {
+        "count": 19,
+        "value": "Computer Science and Engineering"
+      },
+      {
+        "count": 3,
+        "value": "Pharmacy"
+      },
+      {
+        "count": 3,
+        "value": "Statistics"
+      },
+      {
+        "count": 26,
+        "groups": 18,
+        "value": "Other departments"
+      }
+    ],
+    "halls": [
+      {
+        "count": 10,
+        "value": "Kabi Sufia Kamal Hall"
+      },
+      {
+        "count": 9,
+        "value": "Dr. Muhammad Shahidullah Hall"
+      },
+      {
+        "count": 6,
+        "value": "A. F. Rahman Hall"
+      },
+      {
+        "count": 5,
+        "value": "Shamsun Nahar Hall"
+      },
+      {
+        "count": 4,
+        "value": "Fazlul Huq Muslim Hall"
+      },
+      {
+        "count": 17,
+        "groups": 12,
+        "value": "Other halls / none"
+      }
+    ],
+    "living_status": [
+      {
+        "count": 21,
+        "share": 0.412,
+        "value": "resident"
+      },
+      {
+        "count": 20,
+        "share": 0.392,
+        "value": "non_resident"
+      },
+      {
+        "count": 10,
+        "share": 0.196,
+        "value": "day_scholar"
+      }
+    ]
+  },
+  "spend": {
+    "at_or_below_120_share": 0.941,
+    "at_or_below_80_share": 0.667,
+    "bands": [
+      {
+        "code": "lt50",
+        "count": 6,
+        "share": 0.118,
+        "value": "Below Tk 50"
+      },
+      {
+        "code": "50_80",
+        "count": 28,
+        "share": 0.549,
+        "value": "Tk 50–80"
+      },
+      {
+        "code": "81_120",
+        "count": 14,
+        "share": 0.275,
+        "value": "Tk 81–120"
+      },
+      {
+        "code": "121_180",
+        "count": 2,
+        "share": 0.039,
+        "value": "Tk 121–180"
+      },
+      {
+        "code": "181_250",
+        "count": 0,
+        "share": 0.0,
+        "value": "Tk 181–250"
+      },
+      {
+        "code": "gt250",
+        "count": 1,
+        "share": 0.02,
+        "value": "More than Tk 250"
+      }
+    ],
+    "pay_more": [
+      {
+        "count": 4,
+        "share": 0.078,
+        "value": "No, prefers cheaper food"
+      },
+      {
+        "count": 25,
+        "share": 0.49,
+        "value": "Up to Tk 20 more"
+      },
+      {
+        "count": 17,
+        "share": 0.333,
+        "value": "Up to Tk 50 more"
+      },
+      {
+        "count": 1,
+        "share": 0.02,
+        "value": "Up to Tk 100 more"
+      },
+      {
+        "count": 4,
+        "share": 0.078,
+        "value": "More than Tk 100 more"
+      }
+    ]
+  },
+  "summary_version": 1,
+  "survey_id": "du-food-survey-2026",
+  "title": "MealMind – University of Dhaka Student Food Preference Survey",
+  "tradeoffs": {
+    "limited_budget_priority": [
+      {
+        "count": 23,
+        "share": 0.451,
+        "value": "Good quality within my budget"
+      },
+      {
+        "count": 12,
+        "share": 0.235,
+        "value": "Best amount of food for the price"
+      },
+      {
+        "count": 7,
+        "share": 0.137,
+        "value": "Hygiene even if slightly more expensive"
+      },
+      {
+        "count": 5,
+        "share": 0.098,
+        "value": "Shortest distance"
+      },
+      {
+        "count": 4,
+        "share": 0.078,
+        "value": "Lowest possible price"
+      }
+    ],
+    "near_vs_better": [
+      {
+        "count": 20,
+        "share": 0.392,
+        "value": "Nearby + cheap + average quality"
+      },
+      {
+        "count": 20,
+        "share": 0.392,
+        "value": "Slightly farther + moderate price + good quality"
+      },
+      {
+        "count": 8,
+        "share": 0.157,
+        "value": "Depends on the situation"
+      },
+      {
+        "count": 3,
+        "share": 0.059,
+        "value": "Farther + expensive + excellent quality"
+      }
+    ],
+    "preferred_option": [
+      {
+        "count": 22,
+        "share": 0.431,
+        "value": "Moderate price + moderate distance + very good food"
+      },
+      {
+        "count": 20,
+        "share": 0.392,
+        "value": "Cheap + close + good food"
+      },
+      {
+        "count": 4,
+        "share": 0.078,
+        "value": "Very cheap + very close + average food"
+      },
+      {
+        "count": 3,
+        "share": 0.059,
+        "value": "Expensive + farther away + excellent food"
+      },
+      {
+        "count": 2,
+        "share": 0.039,
+        "value": "Depends on my budget and situation"
+      }
+    ],
+    "similar_price_tiebreak": [
+      {
+        "count": 22,
+        "share": 0.431,
+        "value": "Distance"
+      },
+      {
+        "count": 8,
+        "share": 0.157,
+        "value": "Food quality"
+      },
+      {
+        "count": 8,
+        "share": 0.157,
+        "value": "Hygiene"
+      },
+      {
+        "count": 7,
+        "share": 0.137,
+        "value": "Taste"
+      },
+      {
+        "count": 2,
+        "share": 0.039,
+        "value": "Food variety"
+      },
+      {
+        "count": 2,
+        "share": 0.039,
+        "value": "Price"
+      },
+      {
+        "count": 1,
+        "share": 0.02,
+        "value": "Environment"
+      },
+      {
+        "count": 1,
+        "share": 0.02,
+        "value": "Friends' recommendations"
+      }
+    ]
+  },
+  "walking": {
+    "comfortable_walk_minutes": {
+      "distribution": {
+        "10": 12,
+        "15": 12,
+        "2": 3,
+        "20": 10,
+        "25": 4,
+        "30": 2,
+        "5": 6,
+        "7": 2
+      },
+      "median": 15,
+      "p75": 20
+    },
+    "goto_distance": [
+      {
+        "code": "lt2",
+        "count": 5,
+        "share": 0.098,
+        "value": "Under 2 min"
+      },
+      {
+        "code": "2_5",
+        "count": 20,
+        "share": 0.392,
+        "value": "2–5 min"
+      },
+      {
+        "code": "6_10",
+        "count": 18,
+        "share": 0.353,
+        "value": "6–10 min"
+      },
+      {
+        "code": "11_15",
+        "count": 8,
+        "share": 0.157,
+        "value": "11–15 min"
+      }
+    ],
+    "travel_farther": [
+      {
+        "count": 20,
+        "share": 0.392,
+        "value": "Yes, up to 5 extra minutes"
+      },
+      {
+        "count": 14,
+        "share": 0.275,
+        "value": "No, I normally choose the nearest place"
+      },
+      {
+        "count": 11,
+        "share": 0.216,
+        "value": "Yes, up to 10 extra minutes"
+      },
+      {
+        "count": 5,
+        "share": 0.098,
+        "value": "Yes, up to 15 extra minutes"
+      },
+      {
+        "count": 1,
+        "share": 0.02,
+        "value": "Distance does not matter much if the food is good"
+      }
+    ],
+    "would_walk_extra_share": 0.725
+  },
+  "waves": {
+    "wave1": {
+      "cse_share": 0.864,
+      "factor_importance_mean": {
+        "distance": 4.09,
+        "environment": 3.59,
+        "hygiene": 4.0,
+        "price": 3.77,
+        "quality": 3.66,
+        "rating": 3.18
+      },
+      "first_date": "2026-09-29",
+      "last_date": "2026-10-01",
+      "n": 22,
+      "spend_at_or_below_80_share": 0.864,
+      "would_use_yes_share": 0.727
+    },
+    "wave2": {
+      "cse_share": 0.0,
+      "factor_importance_mean": {
+        "distance": 4.0,
+        "environment": 3.28,
+        "hygiene": 4.17,
+        "price": 3.86,
+        "quality": 4.22,
+        "rating": 3.34
+      },
+      "first_date": "2026-12-06",
+      "last_date": "2026-12-07",
+      "n": 29,
+      "spend_at_or_below_80_share": 0.517,
+      "would_use_yes_share": 0.793
+    }
+  }
+}

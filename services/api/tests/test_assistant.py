@@ -20,6 +20,8 @@ VOCAB = p.Vocabulary(
         p.AreaTerm("nilkhet", "Nilkhet"),
         p.AreaTerm("hall-rokeya-hall", "Rokeya Hall"),
         p.AreaTerm("doel-chattar", "Doel Chattar"),
+        p.AreaTerm("hall-shaheed-sergeant-zahurul-huq-hall", "Shaheed Sergeant Zahurul Huq Hall"),
+        p.AreaTerm("hall-amar-ekushey-hall", "Amar Ekushey Hall"),
     ),
     departments=(
         p.DepartmentTerm(1, "CSE", "Computer Science and Engineering"),
@@ -83,6 +85,9 @@ def test_out_of_range_numbers_are_explained() -> None:
         ("Teacher-Student Centre", "tsc"),
         ("rokeya hall theke", "hall-rokeya-hall"),
         ("doel chottor", "doel-chattar"),
+        ("Zahurul Haque Hall er kache", "hall-shaheed-sergeant-zahurul-huq-hall"),  # survey
+        ("amar ekushay hall", "hall-amar-ekushey-hall"),  # spelling from the survey
+        ("Ruqayyah Hall er pashe", "hall-rokeya-hall"),  # English name of Rokeya Hall
         ("dhanmondi", None),  # unknown places are never guessed
     ],
 )

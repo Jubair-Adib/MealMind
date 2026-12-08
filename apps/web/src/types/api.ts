@@ -250,6 +250,15 @@ export interface PlaceListResponse extends Page<PlaceListItem> {
   location: LocationContext | null;
 }
 
+/** GET /map/places: every matching place with coordinates (capped), no paging. */
+export interface PlaceMapResponse {
+  items: PlaceListItem[];
+  total: number;
+  truncated: boolean;
+  places_without_location: number;
+  location: LocationContext | null;
+}
+
 export type FallbackReason =
   | "not_configured"
   | "too_far"
@@ -566,6 +575,8 @@ export interface RecommendationMode {
   description: string;
   rule: string;
   requires_origin: boolean;
+  /** Share of survey respondents whose limited-budget priority matches this mode. */
+  survey_share?: number | null;
 }
 
 export interface ScoreComponent {

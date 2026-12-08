@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 import unicodedata
 import uuid
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from typing import Any, Literal
 
@@ -394,6 +394,25 @@ def list_public_places(
     ).scalar_one()
     rows = db.execute(_order(stmt, filters.sort, ps).limit(limit).offset(offset)).all()
     return [_list_item(r, filters.has_price_filter, settings) for r in rows], int(total)
+
+
+MAP_PLACES_MAX = 500
+
+
+def list_public_map_places(
+    db: Session, filters: PlaceFilters, *, settings: Settings | None = None
+) -> tuple[list[s.PlaceListItem], int, int]:
+    """Matching places with coordinates for the map: (items by name, total with
+    coordinates, matching places without coordinates). At most MAP_PLACES_MAX items."""
+    plain = replace(filters, sort="name")
+    stmt, ps, _ = _place_select(plain)
+    located = stmt.where(FoodPlace.location.is_not(None))
+    total = db.execute(
+        select(func.count()).select_from(located.order_by(None).subquery())
+    ).scalar_one()
+    rows = db.execute(_order(located, "name", ps).limit(MAP_PLACES_MAX)).all()
+    items = [_list_item(r, filters.has_price_filter, settings) for r in rows]
+    return items, int(total), count_places_without_location(db, filters)
 
 
 def list_favorite_places(

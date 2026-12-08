@@ -90,7 +90,7 @@ async function overflow(page: Page) {
 
 test("main pages have no horizontal overflow from 360 px to 1440 px", async ({ page }, info) => {
   test.skip(info.project.name !== "chromium-desktop", "Viewport sweep runs once");
-  test.setTimeout(210_000); // 6 widths x 6 pages
+  test.setTimeout(240_000); // 6 widths x 8 pages
   await page.route(/tile\.openstreetmap\.org/, (r) => r.abort());
   await page.goto("/places");
   const firstPlace = await page
@@ -106,6 +106,7 @@ test("main pages have no horizontal overflow from 360 px to 1440 px", async ({ p
     "/crowd",
     "/assistant",
     "/about/credits",
+    "/about/survey",
   ];
   for (const width of WIDTHS) {
     await page.setViewportSize({ width, height: 900 });

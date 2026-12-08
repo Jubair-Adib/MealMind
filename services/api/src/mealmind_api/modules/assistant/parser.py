@@ -137,15 +137,21 @@ AREA_ALIASES: dict[str, tuple[str, ...]] = {
     "hall-fazlul-huq-muslim-hall": ("fh hall", "fazlul huq", "ফজলুল হক"),
     "hall-dr-muhammad-shahidullah-hall": ("shahidullah", "sh hall", "শহীদুল্লাহ"),
     "hall-jagannath-hall": ("jagannath", "jagonnath", "জগন্নাথ"),
-    "hall-rokeya-hall": ("rokeya", "রোকেয়া"),
+    "hall-rokeya-hall": ("rokeya", "ruqayyah", "রোকেয়া"),  # "Ruqayyah Hall": its English name
     "hall-haji-muhammad-mohsin-hall": ("mohsin", "মুহসীন", "মহসিন"),
     "hall-masterda-surja-sen-hall": ("surja sen", "surjasen", "সূর্যসেন", "সূর্য সেন"),
     "hall-kabi-jasimuddin-hall": ("jasimuddin", "jashimuddin", "জসীমউদ্দীন"),
-    "hall-shaheed-sergeant-zahurul-huq-hall": ("zahurul huq", "zh hall", "জহুরুল হক"),
+    # "zahurul haque" and "amar ekushay": spellings students used in the 2026 survey.
+    "hall-shaheed-sergeant-zahurul-huq-hall": (
+        "zahurul huq",
+        "zahurul haque",
+        "zh hall",
+        "জহুরুল হক",
+    ),
     "hall-shamsun-nahar-hall": ("shamsun nahar", "শামসুন নাহার"),
     "hall-a-f-rahman-hall": ("af rahman", "a f rahman", "এ এফ রহমান"),
     "hall-bijoy-ekattor-hall": ("bijoy ekattor", "bijoy 71", "বিজয় একাত্তর"),
-    "hall-amar-ekushey-hall": ("amar ekushey", "amar ekushe", "অমর একুশে"),
+    "hall-amar-ekushey-hall": ("amar ekushey", "amar ekushe", "amar ekushay", "অমর একুশে"),
     "hall-sir-p-j-hartog-international-hall": ("hartog", "হার্টগ"),
 }
 

@@ -48,6 +48,9 @@ ignore = []
 "ml/**" = ["N803", "N806", "N812"]
 "services/api/src/mealmind_api/modules/recommendations/ml/**" = ["N803", "N806", "N812"]
 "services/api/tests/{test_ml_pipeline,ml_artifacts}.py" = ["N803", "N806", "N812"]
+# Survey answer options are matched verbatim, including the form's en dashes.
+"services/api/src/mealmind_api/modules/survey/**" = ["RUF001", "RUF002"]
+"services/api/tests/test_survey.py" = ["RUF001"]
 
 [tool.ruff.lint.isort]
 known-first-party = ["mealmind_api", "mealmind_ml"]
