@@ -86,6 +86,7 @@ from mealmind_api.modules.organization.models import (
     ResidentialHall,
     StudentProfile,
 )
+from mealmind_api.modules.recommendations import scoring as sc
 from mealmind_api.modules.recommendations.models import (
     RecommendationInteraction,
     RecommendationRun,
@@ -609,12 +610,12 @@ def _insert_interactions(
                 "institution_id": institution_id,
                 "mode": "best_overall",
                 "origin_kind": "area",
-                "algorithm_version": "weighted-v1.0",
+                "algorithm_version": sc.ALGORITHM_VERSION,
                 "budget_bdt": ctx.budget_bdt,
                 "campus_area_id": areas.get(ctx.origin_slug),
                 "weights": dict(st.weights),
                 "filters": {
-                    "flexibility_pct": 20,
+                    "flexibility_pct": sc.DEFAULT_FLEXIBILITY_PCT,
                     "max_walk_minutes": ctx.max_walk_minutes,
                     "strict_walk_limit": False,
                     "vegetarian_only": ctx.vegetarian_only,

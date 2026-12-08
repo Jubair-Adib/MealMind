@@ -17,7 +17,9 @@
    component) — not just relabelled lists.
 6. **Cohort default weights** derived from the pilot survey only where it has evidence
    (distance vs hygiene importance; quality preference), engineering assumptions elsewhere,
-   labelled as such; DB server defaults updated to match.
+   labelled as such; DB server defaults updated to match. *Superseded 2026-12-08 by ADR 0022:
+   all six weights and the budget/flexibility/walk defaults now come from the 51-response
+   survey summary.*
 7. **Explanations** templated from stored component details only.
 8. **Privacy**: anonymous use allowed; runs/feedback stored only with the existing
    `interaction_logging` consent; precise coordinates never stored.

@@ -211,6 +211,15 @@ export function RecommendationsView() {
             <span className="text-xs">
               <span className="font-medium">Rule:</span> {selectedMode.rule}
             </span>
+            {selectedMode.survey_share ? (
+              <span className="mt-1 block text-xs">
+                {Math.round(selectedMode.survey_share * 100)}% of surveyed DU students (n = 51) put
+                this first when their budget is limited.{" "}
+                <Link href="/about/survey#priorities" className="underline underline-offset-2">
+                  About the survey
+                </Link>
+              </span>
+            ) : null}
           </p>
         ) : null}
       </section>
@@ -384,7 +393,10 @@ export function RecommendationsView() {
                 </div>
                 <p className="text-xs text-muted-foreground">
                   {prefs?.cohort_default_note ??
-                    "Defaults are cohort-level: distance and hygiene follow the pilot survey's average importance; the rest are engineering assumptions."}
+                    "Defaults are cohort-level averages from the MealMind survey of 51 DU students; they are not anyone's personal answers."}{" "}
+                  <Link href="/about/survey" className="underline underline-offset-2">
+                    Survey results
+                  </Link>
                 </p>
               </div>
             ) : null}

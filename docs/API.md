@@ -73,6 +73,7 @@ Key response shapes (see OpenAPI for full schemas):
 | Method | Path | Description |
 | --- | --- | --- |
 | GET | `/places` | Paginated discovery of **published, non-archived** places |
+| GET | `/map/places` | Every matching place **with coordinates** for the map: same filters as `GET /places`, no sort or paging, ordered by name, at most 500 (`truncated`, `total`, `places_without_location`) |
 | GET | `/places/{slug}` | Place details incl. coordinates, provenance, price summary, field-observation summary (404 for drafts/archived) |
 | GET | `/places/{slug}/menu` | Non-archived menu items; `price_bdt: null` = unknown |
 | GET | `/areas` | Campus areas with kind, optional centroid and public place count |
@@ -403,6 +404,18 @@ ADR 0017. Values are per serving and always carry `basis` (`estimate` or `verifi
 
 Also: `MenuItemOut.nutrition` (public menu and admin menu) and, on `/meal-combos`, `protein_g` +
 `protein_basis` per combo (null unless every item has recorded nutrition).
+
+## Implemented endpoints (student survey, 2026-12-08)
+
+ADR 0022, `docs/SURVEY.md`. Aggregates only; the raw responses are never served.
+
+| Method | Path | Who | Purpose |
+| --- | --- | --- | --- |
+| GET | `/api/v1/survey/summary` | public | The committed survey summary without admin fields: `n`, `waves`, `provenance`, `report_pilot_check`, `respondents` (groups < 3 merged), `importance[]` (mean, sd, `ci95`, `top2_share`, distribution), `defaults` (weights + `weights_ci95`, `budget_bdt`, `max_walk_minutes`, `flexibility_pct`, `method`), `spend`, `walking`, `tradeoffs`, `mode_preference`, `current_habits`, `product`, `demo_calibration`, `data_quality`. 404 when `INSTITUTION_SLUG` is not `du`. `public, max-age=3600`. |
+| GET | `/api/v1/admin/survey/field-survey-candidates` | admin (DU) | Places named in Q7/Q8 with `respondents`, `as_go_to`, `as_nearest`, `area_hint`, `unmatched_answers` and a note that these are not ratings. `private, no-store`. |
+
+Also: `GET /recommendation-modes` now lists best overall first, then modes by survey priority
+(Q25), each with `survey_share` (null for best overall).
 
 ## Planned contracts (documented only — NOT implemented yet)
 

@@ -68,6 +68,8 @@ Applies to every dependency change by any agent or human. Enforcement lives in
 
 The pilot survey had **21 respondents** (18 from CSE). It is exploratory, not representative of all DU students. Key findings: 90.5% normally spend Tk 80 or less, distance importance 4.10/5, hygiene importance 4.00/5, 76.2% would travel farther for better food, and 71.4% definitely/probably would use MealMind. Treat these as **pilot observations**, never as university-wide statistics or production model validation.
 
+**Survey (since 2026-12-08, `docs/SURVEY.md`, ADR 0022).** The same form now has **51 responses** (wave 1: 22, mostly CSE; wave 2: 29, other departments), confirmed genuine by the team. The committed aggregate summary (`modules/survey/data/…summary.json`, rebuilt by `make survey-build`, checked by `make survey-check`) is the only source of survey numbers in code: cohort default weights, default budget/flexibility/walk, mode order, the `/about/survey` page and the demo generator's calibration. Raw responses stay in git-ignored `data/raw/survey/`; never commit or serve names, timestamps or free text, and keep groups < 3 merged. Answers about named real places are never turned into ratings, reviews or hygiene values. Always cite it as "51 surveyed DU students (convenience sample)".
+
 ## Development strategy, synthetic data and institutions (since Phase 5)
 
 **Synthetic-data strategy.** Complete all remaining phases using realistic synthetic data; real

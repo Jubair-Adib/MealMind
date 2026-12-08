@@ -46,6 +46,7 @@ from mealmind_api.modules.recommendations.models import (
     RecommendationRun,
     RecommendationRunItem,
 )
+from mealmind_api.modules.survey import summary as survey
 
 log = logging.getLogger(__name__)
 
@@ -56,10 +57,11 @@ CONSENT_DESCRIPTION = (
     "You can turn this off at any time."
 )
 COHORT_NOTE = (
-    "Default weights are cohort-level: distance and hygiene follow the pilot survey's average "
-    "importance (4.10 and 4.00 of 5; 21 respondents, exploratory), food quality is weighted a "
-    "little higher because most pilot respondents would walk farther for better food, and the "
-    "rest are engineering assumptions. They are not anyone's personal answers."
+    "Default weights are cohort-level: they average how important 51 University of Dhaka "
+    "students rated price, distance, food quality, hygiene, environment and reviews in the "
+    "MealMind survey (convenience sample, not representative of all DU students). The default "
+    "budget (Tk 80), budget flexibility (25 %) and comfortable walk (15 min) are survey medians. "
+    "They are not anyone's personal answers."
 )
 
 
@@ -488,13 +490,24 @@ def _mode(key: str) -> sc.Mode:
 
 
 def mode_out(mode: sc.Mode) -> s.ModeOut:
+    share = {m["mode"]: m["share"] for m in survey.load()["mode_preference"]}
     return s.ModeOut(
         key=mode.key,
         label=mode.label,
         description=mode.description,
         rule=mode.rule,
         requires_origin=mode.requires_origin,
+        survey_share=share.get(mode.key),
     )
+
+
+def modes_in_survey_order() -> list[sc.Mode]:
+    """Best overall first, then modes by how many survey respondents chose the matching
+    "when my budget is limited" priority (Q25); unmatched modes keep their documented order."""
+    order = survey.mode_order()
+    rest = [m for k, m in sc.MODES.items() if k != "best_overall"]
+    rest.sort(key=lambda m: order.index(m.key) if m.key in order else len(order))
+    return [sc.MODES["best_overall"], *rest]
 
 
 def _distances(snap: Snapshot, origin: Origin | None) -> dict[str, float | None]:

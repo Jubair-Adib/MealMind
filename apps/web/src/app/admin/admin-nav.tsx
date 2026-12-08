@@ -3,6 +3,7 @@
 import {
   BadgeCheck,
   ChefHat,
+  ClipboardList,
   FileSpreadsheet,
   FlaskConical,
   LayoutDashboard,
@@ -41,6 +42,7 @@ const ITEMS: Item[] = [
   { href: "/admin/moderation", label: "Review moderation", icon: ShieldAlert, roles: STAFF },
   { href: "/admin/verifications", label: "DU verification", icon: BadgeCheck, roles: STAFF },
   { href: "/admin/ml", label: "Learned ranking", icon: FlaskConical, roles: ADMIN },
+  { href: "/admin/survey", label: "Survey field list", icon: ClipboardList, roles: ADMIN },
 ];
 
 export function AdminNav() {

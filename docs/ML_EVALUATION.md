@@ -131,6 +131,37 @@ preference model captures with far less variance.
 | Type of place | 0.005 |
 | History with this place / value / menu | ≈ 0 |
 
+### 3.6 Re-run after the survey-derived defaults (2026-12-08, ADR 0022)
+
+The demo world (generator 1.1.0, survey-calibrated students) and the logging policy
+(`weighted-v1.1+explore3of10`, survey cohort weights) changed, so the ranker was retrained
+(`ranker-20261208-064642-pairlr`, monotone pairwise logistic, C = 0.1). Synthetic data only.
+
+| Protocol | ML | Weighted baseline | Difference [95 % CI] |
+| --- | --- | --- | --- |
+| **Promotion gate:** validation NDCG@10, 50 held-out students | 0.861 | **0.868** | −0.007 → **gate not passed** |
+| 5-fold CV cold start NDCG@10 | 0.920 | 0.912 | +0.008 [+0.003, +0.014] |
+| 5-fold CV warm start NDCG@10 | 0.850 | 0.832 | +0.018 [+0.008, +0.029] |
+| 5-fold CV logged clicks NDCG@10 | 0.751 | 0.761 | −0.010 [−0.022, +0.000] |
+
+**The evidence is mixed.** Cross-validation favours the model slightly. The pre-declared gate
+(validation set) and the logged-click metric do not.
+
+**Second run, same day (`ranker-20261208-074219-pairlr`).** Migration 0019 added one hall and
+two departments to the reference data, which changes the synthetic test world. On that world
+the gate **passed** narrowly: validation NDCG@10 ML 0.868 vs weighted 0.857 (+0.012, 95 % CI
+−0.003 to +0.026). CV: cold start +0.003 [−0.004, +0.009], warm start +0.016 [+0.004, +0.027],
+logged ips_ndcg@10 −0.007 [−0.016, +0.003].
+
+**Reading.** The gate result flips with a small change to the synthetic world, and both
+confidence intervals include zero. On synthetic data the survey-weighted formula and the
+learned ranker are about equally good; neither run is evidence about real students.
+
+**Rule.** The gate rule is not changed after seeing results. `make ml-train` still activates a
+model only when its own run passes the gate. `make e2e` pins one state for repeatable tests:
+`make ml-train-e2e` trains and evaluates, then always serves the weighted engine, and the E2E
+specs check the visible "Personalised model unavailable" notice.
+
 ## 4. Interpretation
 
 - **Where the model helps.** The learned ranker improves on the Phase 6 baseline **for students

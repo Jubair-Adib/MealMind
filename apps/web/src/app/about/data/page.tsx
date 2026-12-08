@@ -67,6 +67,22 @@ const SECTIONS = [
     ),
   },
   {
+    id: "survey",
+    title: "Student survey",
+    body: (
+      <p>
+        Default recommendation weights, the Tk 80 default budget, the 15-minute comfortable walk and
+        the order of recommendation modes come from a MealMind survey of 51 University of Dhaka
+        students. It is a convenience sample, not a census of DU students, and its answers are never
+        used as ratings of real places.{" "}
+        <Link href="/about/survey" className="font-medium text-teal underline underline-offset-4">
+          See the survey results
+        </Link>
+        .
+      </p>
+    ),
+  },
+  {
     id: "geography",
     title: "Halls, departments and map points",
     body: (

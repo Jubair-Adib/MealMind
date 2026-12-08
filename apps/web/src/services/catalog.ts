@@ -7,6 +7,7 @@ import type {
   PlaceDetail,
   PlaceListItem,
   PlaceListResponse,
+  PlaceMapResponse,
   PlaceSort,
   PlaceStatus,
   RouteResponse,
@@ -28,7 +29,8 @@ export interface PlaceQuery {
 
 export const PAGE_SIZE = 20;
 
-export function placeQueryString(query: PlaceQuery): string {
+/** Filter parameters shared by the list and the map (no sort, no paging). */
+function filterParams(query: PlaceQuery): URLSearchParams {
   const params = new URLSearchParams();
   if (query.q) params.set("q", query.q);
   if (query.area) params.append("area", query.area);
@@ -44,6 +46,11 @@ export function placeQueryString(query: PlaceQuery): string {
     }
     if (query.maxWalkMinutes) params.set("max_walk_minutes", String(query.maxWalkMinutes));
   }
+  return params;
+}
+
+export function placeQueryString(query: PlaceQuery): string {
+  const params = filterParams(query);
   const sort = query.sort === "nearest" && !query.origin ? "name" : query.sort;
   if (sort && sort !== "name") params.set("sort", sort);
   params.set("limit", String(PAGE_SIZE));
@@ -53,6 +60,13 @@ export function placeQueryString(query: PlaceQuery): string {
 
 export const listPlaces = (query: PlaceQuery, signal?: AbortSignal) =>
   apiFetch<PlaceListResponse>(`/places?${placeQueryString(query)}`, { signal });
+
+/** Query for the map: the same filters as the list, without sort or paging. */
+export const mapQueryString = (query: PlaceQuery): string => filterParams(query).toString();
+
+/** Every matching place with coordinates, for the map (same filters, no paging). */
+export const listMapPlaces = (query: PlaceQuery, signal?: AbortSignal) =>
+  apiFetch<PlaceMapResponse>(`/map/places?${mapQueryString(query)}`, { signal });
 
 export const getPlace = (slug: string, signal?: AbortSignal) =>
   apiFetch<PlaceDetail>(`/places/${encodeURIComponent(slug)}`, { signal });

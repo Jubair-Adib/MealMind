@@ -94,7 +94,7 @@ def test_without_activation_the_weighted_engine_serves(api: Api, places: str) ->
     body = recs(api)
     assert body["ranker"]["kind"] == "weighted"
     assert body["ranker"]["fallback_reason"] == "no_active_model"
-    assert body["algorithm_version"] == "weighted-v1.0"
+    assert body["algorithm_version"] == "weighted-v1.1"
     assert all(i["ml"] is None for i in body["items"])
 
 

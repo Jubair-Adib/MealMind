@@ -5,6 +5,7 @@ from __future__ import annotations
 import pytest
 
 from mealmind_api.modules.recommendations import scoring as sc
+from mealmind_api.modules.survey import summary as survey
 
 PRIORS = sc.Priors(overall=3.6, food_quality=3.6, hygiene=3.4, environment=3.5, value=3.7)
 
@@ -58,10 +59,18 @@ def test_weights_normalize_to_exactly_one() -> None:
     assert sc.importance_from_weights(w)["price"] == 5
 
 
-def test_cohort_defaults_follow_documented_survey_ratio() -> None:
-    w = sc.COHORT_DEFAULT_WEIGHTS
-    assert w["distance"] / w["hygiene"] == pytest.approx(4.10 / 4.00, rel=0.03)
-    assert w["quality"] > w["distance"]
+def test_cohort_defaults_come_from_the_survey_summary() -> None:
+    data = survey.load()["defaults"]
+    assert {f: data["weights"][f] for f in sc.FACTORS} == sc.COHORT_DEFAULT_WEIGHTS
+    assert list(sc.COHORT_DEFAULT_WEIGHTS) == list(sc.FACTORS)
+    assert sum(sc.COHORT_DEFAULT_WEIGHTS.values()) == pytest.approx(1, abs=1e-9)
+    assert all(w > 0 for w in sc.COHORT_DEFAULT_WEIGHTS.values())
+    assert sc.DEFAULT_BUDGET_BDT == data["budget_bdt"] == 80
+    assert data["flexibility_pct"] == sc.DEFAULT_FLEXIBILITY_PCT
+    assert data["max_walk_minutes"] == sc.DEFAULT_MAX_WALK_MINUTES
+    # Each default weight lies inside its bootstrap 95 % interval.
+    for f, (lo, hi) in data["weights_ci95"].items():
+        assert lo <= sc.COHORT_DEFAULT_WEIGHTS[f] <= hi
 
 
 @pytest.mark.parametrize("mode", list(sc.MODES.values()), ids=lambda m: m.key)
@@ -162,7 +171,7 @@ def test_mode_rules() -> None:
     assert sc.eligibility(unproven, req(), hyg, None, PRIORS) is None
     quality = sc.MODES["best_quality_within_budget"]
     assert sc.budget_cap(req(budget_bdt=80), quality) == 80
-    assert sc.budget_cap(req(budget_bdt=80), BEST) == 96
+    assert sc.budget_cap(req(budget_bdt=80, flexibility_pct=20), BEST) == 96
 
 
 def test_modes_change_the_order_not_just_the_title() -> None:
@@ -238,3 +247,15 @@ def test_typical_place_prior_resists_a_handful_of_ratings() -> None:
     assert few_angry > 2.5  # the "acceptable" bar is not unreachable for everyone
     many = sc.prior_mean(4.2 * 2000, 2000)
     assert many == pytest.approx(4.19, abs=0.02)  # with plenty of data it is the real mean
+
+
+def test_database_server_defaults_match_the_cohort_defaults() -> None:
+    from mealmind_api.modules.engagement.models import UserPreferenceProfile
+
+    cols = UserPreferenceProfile.__table__.c
+    for f, w in sc.COHORT_DEFAULT_WEIGHTS.items():
+        default = cols[f"weight_{f}"].server_default
+        assert default is not None
+        assert float(str(default.arg)) == w
+    flex = cols["budget_flexibility_pct"].server_default
+    assert flex is not None and int(str(flex.arg)) == sc.DEFAULT_FLEXIBILITY_PCT

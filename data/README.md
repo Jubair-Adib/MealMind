@@ -8,8 +8,11 @@
 
 Rules:
 
-- No real data is bundled with the repository. The pilot survey (21 respondents, 18 from CSE)
-  is not included here; add it to `raw/` locally if authorised.
+- No real data is bundled with the repository. The student survey export (51 respondents, with
+  names) belongs in the git-ignored `raw/survey/`; `make survey-build` writes anonymised rows to
+  the git-ignored `processed/survey/` and the committed aggregate summary (`docs/SURVEY.md`).
+- `make osm-food-places` saves the OpenStreetMap response in `raw/osm/` and a draft
+  `food_places.csv` for human review in `processed/osm/` (ODbL data; kept out of git).
 - Never mix synthetic records into `raw/` or `processed/`, and never present synthetic records as
   real student data, reviews or verified places.
 - Do not attach real student identities to anything outside `raw/`.

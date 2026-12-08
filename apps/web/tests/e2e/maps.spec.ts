@@ -74,6 +74,8 @@ test("map view asks before loading tiles, survives tile failure and previews mar
   await expect(page.getByText("© OpenStreetMap contributors", { exact: false })).toBeVisible();
   await expect(page.getByText(/Grey dashed markers are synthetic development data/)).toBeVisible();
   await expect(page.getByText(/have no surveyed location and are not on the map/)).toBeVisible();
+  // The map shows every matching place, not just the current page of the list.
+  await expect(page.getByText(/The map shows all \d+ matching places\./)).toBeVisible();
 
   // The four synthetic places with coordinates (plus any parallel admin-test places).
   const markers = page.locator("path.leaflet-interactive");

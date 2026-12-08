@@ -30,6 +30,7 @@ import {
   PAGE_SIZE,
   listAreas,
   listPlaceCategories,
+  listMapPlaces,
   listPlaces,
   type PlaceQuery,
 } from "@/services/catalog";
@@ -39,6 +40,7 @@ import type {
   DistanceInfo,
   PlaceListItem,
   PlaceListResponse,
+  PlaceMapResponse,
   PlaceSort,
 } from "@/types/api";
 
@@ -91,6 +93,18 @@ type Result =
   | { key: string; kind: "ready"; data: PlaceListResponse }
   | { key: string; kind: "error"; message: string };
 
+type MapResult =
+  | { key: string; kind: "ready"; data: PlaceMapResponse }
+  | { key: string; kind: "error"; message: string };
+
+/** The map ignores paging, sorting and the view switch: only the filters change it. */
+function mapFilterKey(params: URLSearchParams, origin: Origin | null): string {
+  const filters = new URLSearchParams(params);
+  for (const name of ["page", "sort", "view"]) filters.delete(name);
+  filters.sort();
+  return `${filters.toString()}#${originKey(origin)}`;
+}
+
 export function PlacesExplorer() {
   const router = useRouter();
   const pathname = usePathname();
@@ -110,6 +124,8 @@ export function PlacesExplorer() {
   const [pinMode, setPinMode] = useState(false);
   const [pinMessage, setPinMessage] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [mapResult, setMapResult] = useState<MapResult | null>(null);
+  const mapKey = `${mapFilterKey(params, origin)}#${retry}`;
 
   useEffect(() => {
     listAreas()
@@ -134,6 +150,22 @@ export function PlacesExplorer() {
     // `requestKey` already encodes `key` and the rounded origin.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [requestKey, retry]);
+
+  useEffect(() => {
+    if (view !== "map") return;
+    const controller = new AbortController();
+    const resultKey = mapKey;
+    listMapPlaces(readQuery(new URLSearchParams(key), origin), controller.signal)
+      .then((data) => setMapResult({ key: resultKey, kind: "ready", data }))
+      .catch((error: unknown) => {
+        if (controller.signal.aborted) return;
+        const message = error instanceof ApiError ? error.message : "Could not load the map.";
+        setMapResult({ key: resultKey, kind: "error", message });
+      });
+    return () => controller.abort();
+    // `mapKey` encodes the filters, the rounded origin and the retry count.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [view, mapKey]);
 
   function update(changes: Record<string, string | undefined>) {
     const next = new URLSearchParams(params);
@@ -184,6 +216,9 @@ export function PlacesExplorer() {
   }
 
   const loading = !result || result.key !== `${requestKey}#${retry}`;
+  const mapData = mapResult?.key === mapKey && mapResult.kind === "ready" ? mapResult.data : null;
+  const mapError =
+    mapResult?.key === mapKey && mapResult.kind === "error" ? mapResult.message : null;
   const hasFilters = Boolean(
     query.q || query.area || query.category || query.budget || query.status || query.maxWalkMinutes,
   );
@@ -431,7 +466,7 @@ export function PlacesExplorer() {
         {view === "map" ? (
           <MapConsent>
             <PlaceMap
-              places={!loading && result.kind === "ready" ? mapPlaces(result.data.items) : []}
+              places={mapData ? mapPlaces(mapData.items) : []}
               selectedId={selectedId}
               onSelect={setSelectedId}
               origin={origin}
@@ -439,16 +474,24 @@ export function PlacesExplorer() {
               label={
                 pinMode
                   ? "Map of food places. Tap the map to set your starting point."
-                  : "Map of food places on this page of results"
+                  : "Map of all food places that match the filters"
               }
               className="h-[55vh] min-h-72 sm:h-96"
             />
           </MapConsent>
         ) : null}
-        {view === "map" && !loading && result.kind === "ready" ? (
+        {view === "map" && mapError ? (
+          <p className="text-sm text-destructive" role="alert">
+            {mapError}{" "}
+            <button type="button" className="underline" onClick={() => setRetry((r) => r + 1)}>
+              Try again
+            </button>
+          </p>
+        ) : null}
+        {view === "map" && mapData ? (
           <MapNotes
-            items={result.data.items}
-            selected={result.data.items.find((p) => p.id === selectedId) ?? null}
+            map={mapData}
+            selected={mapData.items.find((p) => p.id === selectedId) ?? null}
             budget={query.budget}
           />
         ) : null}
@@ -642,16 +685,17 @@ function mapPlaces(items: PlaceListItem[]): MapPlace[] {
 }
 
 function MapNotes({
-  items,
+  map,
   selected,
   budget,
 }: {
-  items: PlaceListItem[];
+  map: PlaceMapResponse;
   selected: PlaceListItem | null;
   budget: number | undefined;
 }) {
-  const missing = items.filter((p) => p.latitude === null || p.longitude === null).length;
-  const synthetic = items.some((p) => p.is_synthetic && p.latitude !== null);
+  const missing = map.places_without_location;
+  const synthetic = map.items.some((p) => p.is_synthetic);
+  const shown = map.items.length;
   return (
     <div className="space-y-2">
       {selected ? (
@@ -685,7 +729,9 @@ function MapNotes({
         <p className="text-sm text-muted-foreground">Select a marker to preview a place.</p>
       )}
       <p className="text-xs text-muted-foreground">
-        The map shows this page of results.
+        {map.truncated
+          ? `The map shows the first ${shown} of ${map.total} matching places (A–Z). Narrow the filters to see the rest.`
+          : `The map shows all ${shown} matching ${shown === 1 ? "place" : "places"}.`}
         {missing > 0
           ? ` ${missing} ${missing === 1 ? "place has" : "places have"} no surveyed location and ${missing === 1 ? "is" : "are"} not on the map.`
           : ""}

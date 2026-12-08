@@ -91,6 +91,13 @@ class ModeOut(BaseModel):
     description: str
     rule: str
     requires_origin: bool
+    survey_share: float | None = Field(
+        default=None,
+        description=(
+            "Share of survey respondents (n=51) whose top priority on a limited budget matches "
+            "this mode; null for best overall. Cohort evidence, not a popularity ranking."
+        ),
+    )
 
 
 class ComponentOut(BaseModel):

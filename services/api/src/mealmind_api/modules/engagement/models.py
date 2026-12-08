@@ -243,28 +243,28 @@ class UserPreferenceProfile(TimestampMixin, Base):
     # How far above the budget a place's typical item may be and still score on price
     # (the hard budget filter always uses the budget itself).
     budget_flexibility_pct: Mapped[int] = mapped_column(
-        SmallInteger, nullable=False, default=20, server_default="20"
+        SmallInteger, nullable=False, default=25, server_default="25"
     )
     vegetarian_only: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default=text("false")
     )
     weight_price: Mapped[Decimal] = mapped_column(
-        Numeric(4, 3), nullable=False, server_default="0.200"
+        Numeric(4, 3), nullable=False, server_default="0.173"
     )
     weight_distance: Mapped[Decimal] = mapped_column(
-        Numeric(4, 3), nullable=False, server_default="0.200"
+        Numeric(4, 3), nullable=False, server_default="0.189"
     )
     weight_quality: Mapped[Decimal] = mapped_column(
-        Numeric(4, 3), nullable=False, server_default="0.220"
+        Numeric(4, 3), nullable=False, server_default="0.177"
     )
     weight_hygiene: Mapped[Decimal] = mapped_column(
-        Numeric(4, 3), nullable=False, server_default="0.190"
+        Numeric(4, 3), nullable=False, server_default="0.185"
     )
     weight_environment: Mapped[Decimal] = mapped_column(
-        Numeric(4, 3), nullable=False, server_default="0.090"
+        Numeric(4, 3), nullable=False, server_default="0.143"
     )
     weight_rating: Mapped[Decimal] = mapped_column(
-        Numeric(4, 3), nullable=False, server_default="0.100"
+        Numeric(4, 3), nullable=False, server_default="0.133"
     )
     uses_default_weights: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=True, server_default=text("true")

@@ -170,6 +170,16 @@ class PlaceListResponse(BaseModel):
     location: LocationContext | None = None
 
 
+class PlaceMapResponse(BaseModel):
+    """Every matching place with coordinates (capped), for the map view."""
+
+    items: list[PlaceListItem]
+    total: int
+    truncated: bool
+    places_without_location: int
+    location: LocationContext | None = None
+
+
 class ObservationOut(BaseModel):
     observed_at: datetime
     hygiene_rating: int | None
