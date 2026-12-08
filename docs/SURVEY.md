@@ -33,6 +33,11 @@ Form introduction, as shown to every respondent:
 ## 2. Privacy and storage
 
 - The raw export (with names) lives only in the git-ignored `data/raw/survey/`.
+- **Published responses (decided by the team, 2026-12-08):** `data/survey/du_food_survey_2026_responses.csv`
+  is the full export **without the name column** (40 columns, 51 rows; timestamps and free-text
+  answers kept, whitespace trimmed), so students can check the results themselves. It was
+  checked before publishing: no names, e-mail addresses or phone numbers in any other cell.
+  Treat it as public: the repository is public.
 - `make survey-build` writes an anonymised row file to the git-ignored `data/processed/survey/`.
   It has no names, no timestamps (only the wave) and no free text: place answers become
   canonical labels.
