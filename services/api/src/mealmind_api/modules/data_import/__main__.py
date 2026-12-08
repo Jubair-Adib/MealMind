@@ -2,10 +2,14 @@
 
     uv run python -m mealmind_api.modules.data_import validate --kind food_places path/to/file.csv
     uv run python -m mealmind_api.modules.data_import osm-food-places [--from-json saved.json]
+    uv run python -m mealmind_api.modules.data_import import --kind food_places FILE \
+        --admin-email ADMIN [--commit]
 
 `validate` checks headers, types, ranges, cross-field rules and in-file duplicates. References
 to existing records (place_ref, categories, areas) are checked by the admin import preview.
 `osm-food-places` drafts a food_places.csv from OpenStreetMap for human review (see `osm.py`).
+`import` runs the same preview/commit as Admin > Imports, as the given administrator (preview
+only unless --commit; all-or-nothing and recorded in the import history and audit log).
 Exit status: 0 = no errors, 1 = errors found, 2 = usage problem.
 """
 
@@ -17,7 +21,7 @@ import json
 import sys
 from pathlib import Path
 
-from sqlalchemy import text
+from sqlalchemy import func, select, text
 
 from mealmind_api.core.config import get_settings
 from mealmind_api.db.enums import ImportKind
@@ -127,6 +131,47 @@ def _osm_apply_review(draft: Path, decisions_path: Path, default: str) -> int:
     return 1 if parsed.errors else 0
 
 
+def _import(kind: ImportKind, path: Path, admin_email: str, commit: bool) -> int:
+    import mealmind_api.db.models  # noqa: F401  (register every mapped table)
+    from mealmind_api.core.errors import AppError
+    from mealmind_api.db.enums import UserRole
+    from mealmind_api.modules.data_import import service
+    from mealmind_api.modules.identity.models import User
+
+    if not path.is_file():
+        print(f"File not found: {path}", file=sys.stderr)
+        return 2
+    settings = get_settings()
+    content = path.read_text(encoding="utf-8")
+    with get_sessionmaker()() as db:
+        admin = db.execute(
+            select(User).where(
+                func.lower(User.email) == admin_email.lower(), User.role == UserRole.ADMIN
+            )
+        ).scalar_one_or_none()
+        if admin is None:
+            print(f"No administrator account with email {admin_email}.", file=sys.stderr)
+            return 2
+        try:
+            if commit:
+                report = service.commit_import(db, settings, admin, kind, path.name, content)
+                db.commit()
+            else:
+                report = service.preview_import(db, settings, admin, kind, path.name, content)
+        except AppError as exc:
+            db.rollback()
+            print(f"Import rejected: {exc}", file=sys.stderr)
+            return 1
+    if report.already_imported:
+        state = "this exact file was already imported; nothing changed"
+    elif report.committed:
+        state = "imported"
+    else:
+        state = "preview only (add --commit / commit=1 to import)"
+    print(f"{path.name}: {state}. Counts: {report.counts}")
+    return 0 if report.valid else 1
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m mealmind_api.modules.data_import")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -145,8 +190,15 @@ def main(argv: list[str] | None = None) -> int:
     review.add_argument("draft", type=Path)
     review.add_argument("decisions", type=Path, help="CSV: place_ref,decision,area,note")
     review.add_argument("--default", default="keep_unpublished", choices=osm.REVIEW_DECISIONS)
+    imp = sub.add_parser("import", help="Preview or commit a CSV import as an administrator")
+    imp.add_argument("--kind", required=True, choices=[k.value for k in ImportKind])
+    imp.add_argument("file", type=Path)
+    imp.add_argument("--admin-email", required=True)
+    imp.add_argument("--commit", action="store_true")
     args = parser.parse_args(argv)
 
+    if args.command == "import":
+        return _import(ImportKind(args.kind), args.file, args.admin_email, args.commit)
     if args.command == "osm-food-places":
         return _osm_food_places(args.from_json)
     if args.command == "osm-apply-review":

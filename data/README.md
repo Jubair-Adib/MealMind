@@ -11,6 +11,8 @@ Rules:
 - No real data is bundled with the repository. The student survey export (51 respondents, with
   names) belongs in the git-ignored `raw/survey/`; `make survey-build` writes anonymised rows to
   the git-ignored `processed/survey/` and the committed aggregate summary (`docs/SURVEY.md`).
+- `osm/` (committed): reviewed real food places drafted from OpenStreetMap (ODbL), ready to
+  import with `make data-import`; see `osm/README.md`.
 - `make osm-food-places` saves the OpenStreetMap response in `raw/osm/` and a draft
   `food_places.csv` for human review in `processed/osm/` (ODbL data; kept out of git).
 - Never mix synthetic records into `raw/` or `processed/`, and never present synthetic records as
