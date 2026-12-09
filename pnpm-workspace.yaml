@@ -126,6 +126,13 @@ trustPolicyExclude:
   - "eslint-import-resolver-typescript@3.10.1"
 
 # --- Sources: no git / tarball-URL / exotic transitive dependencies. ---
+# Security overrides: exact versions only, each approved by the owners with a reason.
+overrides:
+  # GHSA-3924-r96c-gp9w (low): minimatch 11.0.6-11.0.9; dev tooling only (shadcn, eslint).
+  # 11.0.10 is the smallest patched version: published 2026-11-30 (passes the 7-day cooldown),
+  # same SLSA provenance as 11.0.9 and the same dependencies. Approved 2026-12-09.
+  "minimatch@11.0.9": "11.0.10"
+
 blockExoticSubdeps: true
 
 # --- Always verify pnpm-lock.yaml against the policies above. ---
