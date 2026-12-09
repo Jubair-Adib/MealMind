@@ -98,10 +98,12 @@ def update_user(
             # never silently restores access to old canteens' sales data.
             from mealmind_api.modules.canteen_demand.models import CanteenManagerAssignment
 
-            removed = db.execute(
-                delete(CanteenManagerAssignment).where(CanteenManagerAssignment.user_id == user.id)
-            ).rowcount
-            changes["canteen_assignments_removed"] = str(removed)
+            mine = CanteenManagerAssignment.user_id == user.id
+            removed = db.scalar(
+                select(func.count()).select_from(CanteenManagerAssignment).where(mine)
+            )
+            db.execute(delete(CanteenManagerAssignment).where(mine))
+            changes["canteen_assignments_removed"] = str(removed or 0)
         user.role = body.role
         revoke_user_sessions(db, user.id, "role_changed")
     if body.status is not None and body.status != user.status:
