@@ -35,8 +35,10 @@ def as_admin(api: Api, make_user: UserFactory) -> User:
     return admin
 
 
-def as_student(api: Api, make_user: UserFactory, *, synthetic: bool = False) -> User:
-    student = make_user(UserRole.STUDENT, synthetic=synthetic)
+def as_student(
+    api: Api, make_user: UserFactory, *, synthetic: bool = False, verified: bool = True
+) -> User:
+    student = make_user(UserRole.STUDENT, synthetic=synthetic, verified=verified)
     api.client.cookies.clear()
     api.login(student.email)
     return student
@@ -73,19 +75,22 @@ def test_plan_change_and_withdraw(api: Api, make_user: UserFactory, db: Session)
     # Saving again for the same meal replaces the plan (one per student, day and meal).
     changed = api.put(plan_url(), json={"place_id": place["id"], "menu_item_id": second})
     assert changed.status_code == 200
+    # Another day's lunch elsewhere (these items are served at lunch only).
+    later = TOMORROW + timedelta(days=1)
     moved = api.put(
-        plan_url(meal="dinner"), json={"place_id": other["id"], "menu_item_id": other["items"][0]}
+        plan_url(day=later), json={"place_id": other["id"], "menu_item_id": other["items"][0]}
     )
     assert moved.status_code == 200
     mine = api.get("/me/meal-intentions").json()
-    assert [(m["meal_time"], m["menu_item_id"]) for m in mine] == [
-        ("lunch", second),
-        ("dinner", other["items"][0]),
+    assert [(m["service_date"], m["menu_item_id"]) for m in mine] == [
+        (TOMORROW.isoformat(), second),
+        (later.isoformat(), other["items"][0]),
     ]
 
     assert api.delete(plan_url()).status_code == 204
     assert api.delete(plan_url()).status_code == 404
-    assert [m["meal_time"] for m in api.get("/me/meal-intentions").json()] == ["dinner"]
+    remaining = api.get("/me/meal-intentions").json()
+    assert [m["service_date"] for m in remaining] == [later.isoformat()]
 
 
 def test_invalid_plans_are_rejected(api: Api, make_user: UserFactory) -> None:
@@ -184,3 +189,24 @@ def test_forecast_and_day_sheet_count_student_plans(
         params={"target_date": TOMORROW.isoformat()},
     ).json()
     assert again["totals"]["student_plans"] == 1
+
+
+def test_unconfirmed_accounts_cannot_plan_and_meal_times_are_checked(
+    api: Api, make_user: UserFactory
+) -> None:
+    as_admin(api, make_user)
+    place = canteen(api, items=1)
+    body = {"place_id": place["id"], "menu_item_id": place["items"][0]}
+    # Plans count as pre-orders, so throwaway (unconfirmed) accounts cannot add them.
+    as_student(api, make_user, verified=False)
+    refused = api.put(plan_url(), json=body)
+    assert refused.status_code == 403 and "Confirm your email" in refused.text
+    # A confirmed student can plan only at a meal time the item is offered for.
+    as_student(api, make_user)
+    options = api.get("/meal-plans/options").json()
+    listed = next(p for p in options["places"] if p["id"] == place["id"])
+    offered = set(listed["items"][0]["meal_times"])
+    wrong = next(m for m in ("breakfast", "lunch", "snacks", "dinner") if m not in offered)
+    rejected = api.put(plan_url(meal=wrong), json=body)
+    assert rejected.status_code == 422 and "is not served at" in rejected.text
+    assert api.put(plan_url(meal=sorted(offered)[0]), json=body).status_code == 200

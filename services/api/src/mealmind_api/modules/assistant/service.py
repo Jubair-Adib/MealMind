@@ -1,6 +1,7 @@
 """AI Food Assistant: question -> filters -> existing MealMind services (docs/adr/0021).
 
-The parser (rules, or Claude when configured) only produces filters. Every result comes from
+The local rule parser only produces filters (no external AI service is
+called). Every result comes from
 the database through the services the rest of the app uses: the recommendation engine, the
 healthy-food list and a menu-item search. Nothing here invents a place, price or rating.
 """
@@ -101,12 +102,13 @@ def interpret(query: str, vocab: p.Vocabulary) -> tuple[p.ParsedQuery, s.ParserO
 # ---- Start point -----------------------------------------------------------------------------
 
 
-def _rec_origin(db: Session, origin: Any) -> rec.Origin:
+def _rec_origin(db: Session, origin: Any, scope: PlaceFilters) -> rec.Origin:
     area_id = None
     if origin.area is not None:
-        area_id = db.execute(
-            select(CampusArea.id).where(CampusArea.slug == origin.area.slug)
-        ).scalar_one()
+        stmt = select(CampusArea.id).where(CampusArea.slug == origin.area.slug)
+        if scope.institution_id is not None:
+            stmt = stmt.where(CampusArea.institution_id == scope.institution_id)
+        area_id = db.execute(stmt).scalar_one_or_none()
     return rec.Origin(origin.latitude, origin.longitude, origin.source, origin.area, area_id)
 
 
@@ -144,7 +146,7 @@ def _start(
         try:
             origin = resolve_origin(db, settings, None, None, q.area_slug, scope)
             if origin is not None:
-                return _rec_origin(db, origin), "question", None
+                return _rec_origin(db, origin, scope), "question", None
         except AppError as exc:
             notes.append(str(exc))
     unit_id = q.department_id
@@ -171,7 +173,7 @@ def _start(
                 db, settings, body.near_lat, body.near_lon, body.near_area, scope
             )
             if origin is not None:
-                return _rec_origin(db, origin), "chosen", department
+                return _rec_origin(db, origin, scope), "chosen", department
         except AppError as exc:
             notes.append(str(exc))
     if user is not None:
@@ -180,7 +182,7 @@ def _start(
             try:
                 origin = resolve_origin(db, settings, None, None, saved, scope)
                 if origin is not None:
-                    return _rec_origin(db, origin), "saved", department
+                    return _rec_origin(db, origin, scope), "saved", department
             except AppError:
                 pass
     return None, "none", department

@@ -20,6 +20,7 @@ from mealmind_api.core.errors import ForbiddenError, RateLimitedError
 from mealmind_api.db.enums import AccountStatus, CrowdLevel, CrowdSource, UserRole
 from mealmind_api.modules.audit.service import record_audit
 from mealmind_api.modules.canteen_demand.managers import assigned_places
+from mealmind_api.modules.canteen_demand.service import DHAKA
 from mealmind_api.modules.catalog.models import CampusArea, FoodPlace, PlaceCategory
 from mealmind_api.modules.catalog.service import PlaceFilters, _datasets, is_public
 from mealmind_api.modules.crowd import schemas as s
@@ -37,7 +38,13 @@ from mealmind_api.modules.identity.models import User
 from mealmind_api.modules.identity.rate_limit import consume
 
 HOURLY_REPORT_CAP = 20
-LIST_LOOKBACK = timedelta(hours=12)  # "not live" list: places reported earlier today
+LIST_LOOKBACK = timedelta(hours=12)  # place page: recent reports kept for context
+
+
+def _start_of_dhaka_day(now: datetime) -> datetime:
+    """Midnight in Asia/Dhaka for ``now``, as UTC: the list's "earlier today" cutoff."""
+    local = now.astimezone(DHAKA)
+    return local.replace(hour=0, minute=0, second=0, microsecond=0).astimezone(UTC)
 
 
 def status_out(st: Status) -> s.CrowdStatusOut:
@@ -97,7 +104,7 @@ def place_status(db: Session, place: FoodPlace, now: datetime | None = None) -> 
 
 def crowd_list(db: Session, scope: PlaceFilters, now: datetime | None = None) -> s.CrowdListOut:
     now = now or datetime.now(UTC)
-    since = now - LIST_LOOKBACK
+    since = _start_of_dhaka_day(now)
     stmt = (
         select(FoodPlace, PlaceCategory.name, CampusArea.name)
         .join(PlaceCategory, PlaceCategory.id == FoodPlace.category_id)
@@ -163,7 +170,13 @@ def _last_report(db: Session, user: User, place: FoodPlace) -> datetime | None:
     ).scalar_one_or_none()
 
 
-def you(db: Session, user: User, place: FoodPlace, now: datetime | None = None) -> s.YouOut:
+def you(
+    db: Session,
+    settings: Settings,
+    user: User,
+    place: FoodPlace,
+    now: datetime | None = None,
+) -> s.YouOut:
     now = now or datetime.now(UTC)
     if user.status != AccountStatus.ACTIVE:
         return s.YouOut(
@@ -178,6 +191,15 @@ def you(db: Session, user: User, place: FoodPlace, now: datetime | None = None) 
         )
     if _is_staff(db, user, place):
         return s.YouOut(can_report=True, reason=None, source=CrowdSource.STAFF, next_report_at=None)
+    # Student reports: same rule as reviews, so throwaway accounts cannot move a shared crowd
+    # level (staff reports rely on their admin-assigned role instead).
+    if settings.review_requires_verified_email and user.email_verified_at is None:
+        return s.YouOut(
+            can_report=False,
+            reason="Confirm your email address to report how busy a place is.",
+            source=CrowdSource.STUDENT,
+            next_report_at=None,
+        )
     last = _last_report(db, user, place)
     nxt = last + timedelta(minutes=STUDENT_REPORT_INTERVAL_MINUTES) if last else None
     if nxt and nxt > now:
@@ -194,7 +216,7 @@ def report(
     db: Session, settings: Settings, user: User, place: FoodPlace, data: s.CrowdReportIn
 ) -> CrowdReport:
     now = datetime.now(UTC)
-    me = you(db, user, place, now)
+    me = you(db, settings, user, place, now)
     if not me.can_report:
         if me.next_report_at:
             wait = max(1, int((me.next_report_at - now).total_seconds()))

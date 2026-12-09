@@ -57,7 +57,7 @@ def test_students_report_and_old_reports_are_not_live(
     students = []
     for level, band in (("low", "under_5"), ("busy", "10_to_20"), ("moderate", "10_to_20")):
         s = new_api()
-        s.login(make_user().email)
+        s.login(make_user(verified=True).email)
         assert s.get(f"/places/{slug}/crowd").json()["you"]["can_report"] is True
         r = s.post(url, json={"level": level, "wait_band": band})
         assert r.status_code == 201, r.text
@@ -105,7 +105,7 @@ def test_manager_update_decides_and_synthetic_accounts_cannot_report(
     url = f"/places/{place['slug']}/crowd-reports"
 
     student = new_api()
-    student.login(make_user().email)
+    student.login(make_user(verified=True).email)
     student.post(url, json={"level": "busy", "wait_band": "over_20"})
 
     staff = new_api()
@@ -138,3 +138,21 @@ def test_manager_update_decides_and_synthetic_accounts_cannot_report(
 
 def test_unknown_place_is_404(api: Api) -> None:
     assert api.get("/places/no-such-place/crowd").status_code == 404
+
+
+def test_unconfirmed_students_cannot_report_but_staff_can(
+    new_api: Callable[[], Api], make_user: UserFactory
+) -> None:
+    admin = new_api()
+    admin.login(make_user(UserRole.ADMIN).email)
+    place = canteen(admin, items=1)
+    url = f"/places/{place['slug']}/crowd-reports"
+    student = new_api()
+    student.login(make_user().email)  # email not confirmed
+    you = student.get(f"/places/{place['slug']}/crowd").json()["you"]
+    assert you["can_report"] is False and "Confirm your email" in you["reason"]
+    assert student.post(url, json={"level": "busy", "wait_band": "over_20"}).status_code == 403
+    # Admins (staff) report on their role, without the student email rule.
+    staff = admin.post(url, json={"level": "low", "wait_band": "under_5"})
+    assert staff.status_code == 201, staff.text
+    assert staff.json()["status"]["source"] == "staff"

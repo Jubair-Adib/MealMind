@@ -246,6 +246,27 @@ ADR 0011.
 - **Images:** pre-sized JPEGs served by `next/image` with `images.unoptimized`.
 - **Design skill:** `.claude/skills/frontend-design/`, vendored at an audited commit.
 
+## 3g. Approved extended features (2026-12-09)
+
+Ten features beyond the report's MVP, approved by the owners (ADRs 0012–0021, review in
+[`SARA_MERGE_REVIEW.md`](SARA_MERGE_REVIEW.md)). They are modules of the same FastAPI
+monolith and pages of the same Next.js app; no new service or dependency was added.
+
+| Feature | API module | Web route | Data |
+| --- | --- | --- | --- |
+| 01 Canteen demand prediction, 02 canteen managers | `modules/canteen_demand/` (+ `mealmind_ml.demand`) | `/admin/canteen-demand` | `0012`, `0014`; role `canteen_manager` |
+| 03 Meal intentions | `modules/meal_plans/` | `/plan` | `0013` |
+| 04 Meal combos | `modules/meal_combos/` | `/combo` | reads menus |
+| 05 Place comparison | `modules/recommendations/compare.py` | `/compare` | reads scores |
+| 06 Healthy food | `modules/nutrition/` | `/healthy` | `0015` |
+| 07 Live crowd | `modules/crowd/` | `/crowd`, place pages | `0016` |
+| 08 Hall/department picks | `modules/recommendations/campus.py`, `cohorts.py` | `/campus` | reads reviews (≥ 3 students) |
+| 09 Budget planner | `modules/budget_planner/` | `/budget` | `0017` |
+| 10 Food assistant | `modules/assistant/` (local rule parser only) | `/assistant` | none stored |
+
+Demand forecasts train per request on the stored history (quantile gradient boosting,
+newsvendor preparation quantity); on synthetic data they are labelled pipeline output.
+
 ## 4. Database and infrastructure — `infra/`
 
 - `infra/postgres/Dockerfile`: official multi-arch `postgres:18-trixie` **pinned by digest** +
@@ -328,3 +349,15 @@ labelled). Artifacts go to `artifacts/models` and `artifacts/reports`.
   `/api/v1` pointed at port 8100, and Playwright starts the API (test DB, dev mail outbox
   `.tmp/e2e-mail`) and `next start` on port 3100. It never touches the dev database or the
   normal `.next` build. Output goes to `.tmp/playwright/`.
+- **Proxy keep-alive.** The browser calls `/api/v1` on Next.js, which proxies to FastAPI
+  (`next.config.ts` rewrites → httpxy with Node's global agent: keep-alive on, idle sockets
+  dropped after 5 s on Node 26). uvicorn's default idle timeout is also 5 s, so the API can
+  close a socket just as the proxy reuses it; the proxy does not retry and answers 500
+  (`Failed to proxy … ECONNRESET`, seen once on `/budget-plan/options`). `make api`, `make dev`
+  and the E2E API therefore run uvicorn with `--timeout-keep-alive 65`, longer than the
+  proxy's idle timeout, so the proxy always drops an idle socket first. Limits: the original
+  failure could not be reproduced on demand (neither a 48-run E2E repeat nor a direct socket
+  probe without the setting triggered it), so the fix rests on the logged error and the timing
+  analysis; it covers only servers started by this repository (a production deployment must set
+  its own server idle timeout above its proxy's); it depends on Node's agent defaults; and
+  resets caused by an API restart or `--reload` still surface as a 500.

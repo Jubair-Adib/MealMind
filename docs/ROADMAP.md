@@ -33,9 +33,10 @@ Legend: ✅ done · ⏳ not started
 | 7 | **ML personalisation & learned ranking** | 10,000 simulated recommendation impressions (demo), 60 leakage-safe features shared by training and serving, RF / GB / HGB / monotone pairwise-logistic comparison, user-grouped validation/test + 5-fold CV, cold/warm-start, IPS-corrected logged evaluation, versioned integrity-checked artifacts, activation/rollback/fallback, ML For You experience and admin research dashboard. **Synthetic data only.** Docs: `docs/ML_ARCHITECTURE.md`, `docs/ML_EVALUATION.md` | ✅ (Phase 7) — real-data training waits for consented logs |
 | 8 | **Product redesign & Android PWA** | "Tong Stall" art direction and design system (tokens, self-hosted Bangla/Latin type, price ticket, category marks), redesigned home, explore, place details (with price history), For You (featured top pick and ranked rows), account (saved places), separate admin layout with live overview; licensed Bangladeshi food photography with credits; installable PWA (manifest, PNG and maskable icons, safe static-only service worker, offline page, update notice); WCAG 2.2 AA contrast and reflow checks. Docs: `DESIGN_DIRECTION.md`, `DESIGN_SYSTEM.md`, `UI_UX.md`, `PWA.md`, `UI_REVIEW.md`, ADR 0011 | ✅ (Phase 8) |
 | 8b | **Student survey integration** | 51-response survey pipeline (anonymised, deterministic, committed aggregate summary), survey-derived cohort weights and budget/flexibility/walk defaults (`weighted-v1.1`, migration 0018), mode order by survey priority, `/about/survey` page, admin field-survey list, demo generator 1.1.0 calibrated on the survey. Docs: `docs/SURVEY.md`, ADR 0022 | ✅ (2026-12-08) |
+| 8c | **Approved extended features** | Ten features approved by the owners on 2026-12-09 (ADRs 0012–0021): canteen demand prediction with newsvendor preparation advice; canteen manager role and dashboard; student meal intentions; smart meal combos; side-by-side comparison; healthy food and nutrition mode; live crowd and waiting time; hall and department picks; meal budget planner; rule-based food assistant (no external LLM). Migrations 0012–0017. Review: `docs/SARA_MERGE_REVIEW.md` | ✅ (2026-12-09) |
 | 9 | Evaluation & hardening | Real-data baseline evaluation on consented logs and online A/B or interleaving test, CSP, physical-device PWA testing, screen-reader study | ⏳ |
 
-## Report Phase 2 — post-MVP features (not silently included; not started)
+## Report Phase 2 — post-MVP features (not silently included)
 
 - Learned personalised preference weights from consented interactions. *The infrastructure exists
   (Phase 7, learned ranker using consented history), but it has only been trained and validated
@@ -43,8 +44,9 @@ Legend: ✅ done · ⏳ not started
 - Department/hall popularity patterns. *Built early on request (2026-12-05, Feature 08,
   ADR 0019): popularity from public 4★+ reviews as an extra factor after hard filters.*
 - Natural-language search. *Built on request (2026-12-05, Feature 10, ADR 0021): questions
-  become filters for the existing services; optional Claude parsing, rules by default.*
-- Healthy-food discovery.
+  become filters for the existing services, read by local rules only (the optional external
+  LLM parser was removed on 2026-12-09).*
+- Healthy-food discovery. *Built early on request (Feature 06, ADR 0017); approved 2026-12-09.*
 - Richer exploration and diversity features.
 
 ## Open follow-ups from delivery Phases 2–6

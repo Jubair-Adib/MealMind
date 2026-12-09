@@ -1219,9 +1219,15 @@ Review and decisions: [`SARA_MERGE_REVIEW.md`](SARA_MERGE_REVIEW.md); history pl
 [`SURVEY_HISTORY_REMEDIATION.md`](SURVEY_HISTORY_REMEDIATION.md).
 
 - **Survey privacy:** removed the committed row-level responses (`data/survey/`); the build
-  writes only the aggregate summary; summary version 2 adds small-cell suppression (k = 3) to
-  every categorical list and leaves out places named by fewer than 3 respondents; defaults,
-  weights, mode order and demo calibration are unchanged. New hygiene check 6 blocks committable
+  writes only the aggregate summary. Summary version 3: k = 5 for identifying characteristics
+  (department, hall, living status, residency, daytime area, where students eat, places named)
+  and every subgroup statistic; k = 3 for opinion answers; secondary suppression so hidden
+  counts cannot be recovered by subtraction; waves published by size and dates only (a wave-1
+  figure next to the public pilot figure would have revealed one respondent's answers); small
+  demo-calibration subgroups use the overall mix and residency categories below 5 are folded.
+  Recommendation weights, defaults, mode order and the pilot reconciliation are unchanged.
+  The demo generator's residency and one archetype's budget bands shift slightly, so re-run
+  `make seed-demo`/`make ml-train` on a demo environment to refresh its synthetic numbers. New hygiene check 6 blocks committable
   survey exports. Strict policy restored in `CLAUDE.md`/`AGENTS.md`.
 - **Assistant:** the optional Claude API parser was removed; questions are parsed only by the
   local rules and never leave the server (ADR 0021 amended).
@@ -1229,5 +1235,7 @@ Review and decisions: [`SARA_MERGE_REVIEW.md`](SARA_MERGE_REVIEW.md); history pl
   by the E2E API.
 - **E2E stability:** the budget planner failure was an `ECONNRESET` between the Next.js proxy
   and uvicorn (keep-alive race); uvicorn now uses `--timeout-keep-alive 65`.
-- **Open:** scope approval for the ten features, the history rewrite of `jubair/Sara`, and the
-  `minimatch` 11.0.10 update all need the owners' approval.
+- **Approved 2026-12-09:** the ten features (expanded scope), aggregates-only survey,
+  rule-based assistant, `minimatch` 11.0.10 (exact override; `make audit` clean), a clean local
+  branch `sara-clean` rebuilt without the survey CSV in its history, and a local merge into
+  `main`. **Open:** the remote cleanup of `jubair/Sara` (`SURVEY_HISTORY_REMEDIATION.md`).

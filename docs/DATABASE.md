@@ -5,7 +5,11 @@ Alembic migrations in `services/api/migrations/versions/`. Phase 2 created the M
 Phase 3 (`0005`) extended the catalogue for management, discovery and dataset imports;
 Phase 4 (`0006`) added coordinate provenance for maps and walking distances; Phase 5
 (`0007`–`0009`) added institutions, review/moderation fields, synthetic-dataset provenance and
-real DU reference geography. Identity,
+real DU reference geography; the approved extended features (2026-12-09, ADRs 0012–0021) added
+`0012`–`0017` (canteen calendar/sales/pre-orders, meal intentions, canteen managers, menu-item
+nutrition, crowd reports, budget plans), and `0018`–`0019` align survey-derived defaults and
+reference departments. Every new table carries `is_synthetic` + `synthetic_dataset` with the
+CHECK constraint and an institution-consistent foreign key. Identity,
 profile, verification and **catalogue** tables are used by endpoints; review, preference and
 recommendation tables exist with constraints but have **no API yet**.
 

@@ -8,7 +8,7 @@ from fastapi import APIRouter, Response, status
 
 from mealmind_api.db.enums import MealTime
 from mealmind_api.modules.catalog.router import PublicScope
-from mealmind_api.modules.identity.deps import CsrfProtected, CurrentAuth, DbDep
+from mealmind_api.modules.identity.deps import CsrfProtected, CurrentAuth, DbDep, SettingsDep
 from mealmind_api.modules.meal_plans import schemas as s
 from mealmind_api.modules.meal_plans import service
 from mealmind_api.schemas.errors import error_responses
@@ -54,11 +54,12 @@ def put_intention(
     body: s.MealIntentionIn,
     response: Response,
     db: DbDep,
+    settings: SettingsDep,
     scope: PublicScope,
     ctx: CurrentAuth,
 ) -> s.MealIntentionOut:
     response.headers["Cache-Control"] = PRIVATE
-    out = service.save(db, scope, ctx.user, day, meal_time, body)
+    out = service.save(db, settings, scope, ctx.user, day, meal_time, body)
     db.commit()
     return out
 

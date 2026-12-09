@@ -71,3 +71,14 @@ def test_students_median_with_cautious_ties_and_one_vote_each() -> None:
     assert (two.level, two.wait_band, two.confidence) == (B, W20, "medium")
     one = live_status([rep(1, L, W5)], NOW)
     assert one.confidence == "low"
+
+
+def test_list_cutoff_is_midnight_in_dhaka() -> None:
+    from mealmind_api.modules.crowd.service import _start_of_dhaka_day
+
+    # 08:00 in Dhaka (02:00 UTC): "earlier today" starts at 00:00 Dhaka = 18:00 UTC the day before.
+    now = datetime(2026, 12, 9, 2, 0, tzinfo=UTC)
+    assert _start_of_dhaka_day(now) == datetime(2026, 12, 8, 18, 0, tzinfo=UTC)
+    # 23:30 in Dhaka (17:30 UTC) is still the same Dhaka day.
+    late = datetime(2026, 12, 9, 17, 30, tzinfo=UTC)
+    assert _start_of_dhaka_day(late) == datetime(2026, 12, 8, 18, 0, tzinfo=UTC)

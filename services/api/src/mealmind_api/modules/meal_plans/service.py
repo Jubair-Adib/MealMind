@@ -18,6 +18,7 @@ from datetime import date, timedelta
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from mealmind_api.core.config import Settings
 from mealmind_api.core.errors import AppError, ForbiddenError, NotFoundError
 from mealmind_api.db.enums import MealTime
 from mealmind_api.modules.canteen_demand.models import CanteenSalesRecord, MealIntention
@@ -167,8 +168,30 @@ def list_mine(db: Session, user: User) -> list[s.MealIntentionOut]:
     return out
 
 
+def _item_meal_times(db: Session, item: MenuItem) -> set[MealTime]:
+    """Meal times ``options()`` offers for an item: category defaults plus recent sales."""
+    slug = (
+        db.execute(
+            select(MealCategory.slug).where(MealCategory.id == item.meal_category_id)
+        ).scalar_one_or_none()
+        if item.meal_category_id is not None
+        else None
+    )
+    first, _ = _window()
+    recent = db.execute(
+        select(CanteenSalesRecord.meal_time)
+        .where(
+            CanteenSalesRecord.menu_item_id == item.id,
+            CanteenSalesRecord.service_date >= first - timedelta(days=RECENT_SALES_DAYS),
+        )
+        .distinct()
+    ).scalars()
+    return set(DEFAULT_MEALS.get(slug, FALLBACK_MEALS)) | set(recent)
+
+
 def save(
     db: Session,
+    settings: Settings,
     scope: PlaceFilters,
     user: User,
     day: date,
@@ -176,6 +199,10 @@ def save(
     data: s.MealIntentionIn,
 ) -> s.MealIntentionOut:
     _check_day(day)
+    # Plans count as pre-orders in canteen forecasts: same rule as reviews against throwaway
+    # accounts.
+    if settings.review_requires_verified_email and user.email_verified_at is None:
+        raise ForbiddenError("Confirm your email address before planning meals.")
     place = next((p for p, _, _ in _places(db, scope) if p.id == data.place_id), None)
     if place is None or place.institution_id != user.institution_id:
         raise NotFoundError("Canteen not found.")
@@ -189,6 +216,8 @@ def save(
         or not item.is_available
     ):
         raise NotFoundError("Menu item not found at this canteen.")
+    if meal not in _item_meal_times(db, item):
+        raise MealPlanValidationError(f"{item.name} is not served at {meal.value} here.")
 
     row = db.execute(
         select(MealIntention).where(

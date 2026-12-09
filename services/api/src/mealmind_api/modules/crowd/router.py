@@ -38,7 +38,12 @@ def crowd(response: Response, db: DbDep, scope: PublicScope) -> s.CrowdListOut:
     summary="One place's live crowd status, and whether you can report it",
 )
 def place_crowd(
-    slug: str, response: Response, db: DbDep, scope: PublicScope, ctx: OptionalAuth
+    slug: str,
+    response: Response,
+    db: DbDep,
+    settings: SettingsDep,
+    scope: PublicScope,
+    ctx: OptionalAuth,
 ) -> s.PlaceCrowdOut:
     response.headers["Cache-Control"] = "private, no-store"
     place = catalog.public_place_by_slug(db, slug, scope)
@@ -46,7 +51,7 @@ def place_crowd(
         raise NotFoundError("Food place not found.")
     return s.PlaceCrowdOut(
         status=service.status_out(service.place_status(db, place)),
-        you=service.you(db, ctx.user, place) if ctx else None,
+        you=service.you(db, settings, ctx.user, place) if ctx else None,
     )
 
 
@@ -75,5 +80,5 @@ def report_crowd(
     db.commit()
     return s.PlaceCrowdOut(
         status=service.status_out(service.place_status(db, place)),
-        you=service.you(db, ctx.user, place),
+        you=service.you(db, settings, ctx.user, place),
     )

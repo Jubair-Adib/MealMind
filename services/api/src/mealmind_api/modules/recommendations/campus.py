@@ -176,6 +176,7 @@ def campus_picks(
     sections: list[s.CampusSectionOut] = []
 
     dept_popular: list[c.Pick] = []
+    hall_popular: list[c.Pick] = []
     unit_label = (unit.short_name or unit.name) if unit else None
     if unit is None:
         sections.append(
@@ -216,6 +217,7 @@ def campus_picks(
     else:
         people = "residents" if profile and profile.residency == Residency.RESIDENT else "students"
         hall_label = hall.short_name or hall.name
+        hall_popular = c.popular(near_you, c.count_likes(likes, hall_id=hall.id))
         sections.append(
             _section(
                 "hall_popular",
@@ -224,7 +226,7 @@ def campus_picks(
                 + (f", {walk} of your start" if origin else "")
                 + ", within your budget.",
                 _picks(
-                    c.popular(near_you, c.count_likes(likes, hall_id=hall.id)),
+                    hall_popular,
                     snap,
                     settings,
                     f"{{n}} {hall_label} students rated it 4★+",
@@ -273,7 +275,7 @@ def campus_picks(
                     c.hidden_gems(
                         near_dept,
                         (f.overall.count for f in snap.features),
-                        {p.scored.place.key for p in [*dept_popular, *near_popular]},
+                        {p.scored.place.key for p in [*dept_popular, *hall_popular, *near_popular]},
                     ),
                     snap,
                     settings,

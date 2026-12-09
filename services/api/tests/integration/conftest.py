@@ -10,6 +10,7 @@ import os
 import uuid
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -245,6 +246,7 @@ def make_user(db: Session, auth_settings: Settings, reference: Reference) -> Use
         email: str | None = None,
         complete_profile: bool = False,
         synthetic: bool = False,
+        verified: bool = False,
     ) -> User:
         user = identity.register_student(
             db,
@@ -256,6 +258,8 @@ def make_user(db: Session, auth_settings: Settings, reference: Reference) -> Use
         user.role = role
         user.is_synthetic = synthetic
         user.synthetic_dataset = SyntheticDataset.DEV_FIXTURE if synthetic else None
+        if verified:
+            user.email_verified_at = datetime.now(UTC)
         if complete_profile:
             profile = db.get(StudentProfile, user.id)
             assert profile is not None

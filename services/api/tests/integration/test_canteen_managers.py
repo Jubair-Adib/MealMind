@@ -155,3 +155,19 @@ def test_dashboard_numbers(api: Api, make_user: UserFactory, db: Session) -> Non
     assert empty["has_records"] is False and empty["meals_sold"] == 0
     future = (TODAY + timedelta(days=1)).isoformat()
     assert api.get(f"{BASE}/{mine['id']}/dashboard", params={"day": future}).status_code == 404
+
+
+def test_leaving_the_manager_role_ends_all_assignments(
+    api: Api, make_user: UserFactory, db: Session
+) -> None:
+    _, manager, mine, _ = setup(api, make_user)
+    demote = api.patch(f"/admin/users/{manager.id}", json={"role": "student", "reason": "left job"})
+    assert demote.status_code == 200, demote.text
+    assert api.get(f"{BASE}/{mine['id']}/managers").json() == []
+    # Promoting again through the generic endpoint restores no old canteen.
+    promote = api.patch(
+        f"/admin/users/{manager.id}", json={"role": "canteen_manager", "reason": "back again"}
+    )
+    assert promote.status_code == 200
+    login(api, manager)
+    assert api.get(BASE).json() == []

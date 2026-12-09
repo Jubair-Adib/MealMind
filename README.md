@@ -9,8 +9,12 @@ students — Internet Programming Lab, **Team 404 Not Found**.
 > institutions layer and a synthetic demonstration dataset (Phase 5), **explainable
 > weighted recommendations** with six modes, adjustable preferences and factor-level
 > breakdowns (Phase 6), a personalised learned ranking feature with weighted fallback
-> (Phase 7), and a full product redesign with an installable Android PWA (Phase 8). All
-> places, students, reviews and interactions in the repository are synthetic.
+> (Phase 7), and a full product redesign with an installable Android PWA (Phase 8). Ten
+> extended features approved on 2026-12-09 are also built: canteen demand prediction and a
+> canteen manager dashboard, meal intentions, meal combos, place comparison, healthy food,
+> live crowd, hall and department picks, a budget planner and a rule-based food assistant
+> (ADRs 0012–0021). All places, students, reviews and interactions in the repository are
+> synthetic; survey numbers are aggregates of 51 surveyed DU students (convenience sample).
 > See [docs/ROADMAP.md](docs/ROADMAP.md) and [docs/PROGRESS.md](docs/PROGRESS.md).
 
 Project rules live in [`CLAUDE.md`](CLAUDE.md) and [`AGENTS.md`](AGENTS.md). Further docs:

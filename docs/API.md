@@ -51,7 +51,7 @@ Base path `/api/v1`. Live, authoritative schema: `GET /api/v1/openapi.json` (Swa
 | POST | `/admin/verification-requests/{id}/approve` | admin | ✓ | `{decision_note}` (3–1000 chars) |
 | POST | `/admin/verification-requests/{id}/reject` | admin | ✓ | `{decision_note}` |
 | GET | `/admin/users` | admin | | `?q=<email prefix>` + pagination |
-| PATCH | `/admin/users/{id}` | admin | ✓ | `{role?, status?, reason}`; revokes target's sessions; not on self |
+| PATCH | `/admin/users/{id}` | admin | ✓ | `{role?, status?, reason}`; revokes target's sessions; not on self; moving a user away from `canteen_manager` removes all their canteen assignments |
 
 Key response shapes (see OpenAPI for full schemas):
 
@@ -283,6 +283,10 @@ Fallback reasons: `requested_weighted`, `mode_uses_rules`, `disabled_by_configur
 
 `save` feedback on a recommendation (Phase 7) also adds the place to the saved places.
 
+> **Scope.** The sections below cover the ten extended features approved by the owners on
+> 2026-12-09 (ADRs 0012–0021). Every state-changing endpoint requires the session-bound CSRF
+> token.
+
 ## Implemented endpoints (canteen demand prediction, 2026-12-05)
 
 See [ADR 0012](adr/0012-canteen-demand-prediction.md).
@@ -321,7 +325,7 @@ account; writes need the CSRF header. Responses are `Cache-Control: private, no-
 | --- | --- | --- |
 | GET | `/api/v1/meal-plans/options` | Plannable canteens and hall dining rooms, their available items (`price_bdt`, `meal_times`) and the allowed days (`first_day` = today, `last_day` = today + 7, Asia/Dhaka) |
 | GET | `/api/v1/me/meal-intentions` | Your plans from today on, ordered by day and meal |
-| PUT | `/api/v1/me/meal-intentions/{day}/{meal_time}` | Body `{place_id, menu_item_id}`; creates or replaces your plan for that meal (200) |
+| PUT | `/api/v1/me/meal-intentions/{day}/{meal_time}` | Body `{place_id, menu_item_id}`; creates or replaces your plan for that meal (200). 403 until the account's email is confirmed (when `REVIEW_REQUIRES_VERIFIED_EMAIL`, as for reviews: plans count as pre-orders); 422 when the item is not offered at that meal time (the `meal_times` of `/meal-plans/options`) |
 | DELETE | `/api/v1/me/meal-intentions/{day}/{meal_time}` | Withdraws the plan (204) |
 
 Errors: 401 when signed out; 403 when the CSRF header is missing or a demonstration account
@@ -377,7 +381,7 @@ ADR 0017. Values are per serving and always carry `basis` (`estimate` or `verifi
 
 | Method | Path | Who | Purpose |
 | --- | --- | --- | --- |
-| POST | `/api/v1/assistant/search` | public, CSRF, rate-limited per IP | Body `query` (2–300 chars, Bangla/English/Banglish; never stored), optional `near_area` or `near_lat`+`near_lon` (used when the question names no place). Returns `intent` (`places`, `dish`, `healthy`), `parser` (`kind` `rules`/`llm`, `model`, `fallback_reason`), `interpretation` (`budget_bdt`, `max_walk_minutes`, `origin`, `origin_reason`, `department`, `dish`, `health_tags`, `vegetarian_only`, `mode`, `chips[]` with `matched_text`), `notes`, and one result kind: `recommendations` (a normal recommendation response, top 5), `dishes[]` (menu items of open places with price, check date, place, rating, walking estimate) or `healthy[]` (healthy-food items with walking estimate), plus `total`. Results come only from the database. `private, no-store`. |
+| POST | `/api/v1/assistant/search` | public, CSRF, rate-limited per IP | Body `query` (2–300 chars, Bangla/English/Banglish; never stored), optional `near_area` or `near_lat`+`near_lon` (used when the question names no place). Returns `intent` (`places`, `dish`, `healthy`), `parser` (`kind` always `rules`; `model` and `fallback_reason` always null — no external LLM is called), `interpretation` (`budget_bdt`, `max_walk_minutes`, `origin`, `origin_reason`, `department`, `dish`, `health_tags`, `vegetarian_only`, `mode`, `chips[]` with `matched_text`), `notes`, and one result kind: `recommendations` (a normal recommendation response, top 5), `dishes[]` (menu items of open places with price, check date, place, rating, walking estimate) or `healthy[]` (healthy-food items with walking estimate), plus `total`. Results come only from the database. `private, no-store`. |
 
 ### Meal budget planner (Feature 09, ADR 0020)
 
@@ -400,7 +404,7 @@ ADR 0017. Values are per serving and always carry `basis` (`estimate` or `verifi
 | --- | --- | --- | --- |
 | GET | `/api/v1/crowd` | public | `live[]`: places with a report in the last 30 min (`live_minutes`), quietest first, each with `status` (`level` low/moderate/busy, `wait_band`, `wait_min_minutes`, `wait_max_minutes` (null = open-ended), `source` staff/student, `reports`, `confidence`, `updated_at`, `age_minutes`). `not_live[]`: reported in the last 12 h but not in the live window (no level shown). `no-store`. |
 | GET | `/api/v1/places/{slug}/crowd` | public | One place's `status` (not live: `level` null, `updated_at` = last report), and `you` (signed in: `can_report`, `reason`, `source`, `next_report_at`; else null). `private, no-store`. 404 for unknown/unpublished places. |
-| POST | `/api/v1/places/{slug}/crowd-reports` | signed in, CSRF | Body `level`, `wait_band` (`under_5`, `5_to_10`, `10_to_20`, `over_20`). Staff (the place's canteen manager or an admin) set the status on their own (audit `crowd.staff_update`); students: 429 if they reported the place in the last 10 min, 20 reports per account per hour. 403 for synthetic accounts on real places. Returns the new place crowd (201). |
+| POST | `/api/v1/places/{slug}/crowd-reports` | signed in, CSRF | Body `level`, `wait_band` (`under_5`, `5_to_10`, `10_to_20`, `over_20`). Staff (the place's canteen manager or an admin) set the status on their own (audit `crowd.staff_update`); students: 403 until their email is confirmed (when `REVIEW_REQUIRES_VERIFIED_EMAIL`, the same rule as reviews), 429 if they reported the place in the last 10 min, 20 reports per account per hour. 403 for synthetic accounts on real places. Returns the new place crowd (201). |
 
 Also: `MenuItemOut.nutrition` (public menu and admin menu) and, on `/meal-combos`, `protein_g` +
 `protein_basis` per combo (null unless every item has recorded nutrition).
@@ -411,7 +415,7 @@ ADR 0022, `docs/SURVEY.md`. Aggregates only; the raw responses are never served.
 
 | Method | Path | Who | Purpose |
 | --- | --- | --- | --- |
-| GET | `/api/v1/survey/summary` | public | The committed survey summary without admin fields: `n`, `waves`, `provenance`, `report_pilot_check`, `respondents` (groups < 3 merged), `importance[]` (mean, sd, `ci95`, `top2_share`, distribution), `defaults` (weights + `weights_ci95`, `budget_bdt`, `max_walk_minutes`, `flexibility_pct`, `method`), `spend`, `walking`, `tradeoffs`, `mode_preference`, `current_habits`, `product`, `demo_calibration`, `data_quality`. 404 when `INSTITUTION_SLUG` is not `du`. `public, max-age=3600`. |
+| GET | `/api/v1/survey/summary` | public | The committed survey summary without admin fields: `n`, `waves` (size and dates only), `report_pilot_check`, `respondents` (department/hall/living groups < 5 combined), `importance[]` (mean, sd, `ci95`, `top2_share`, distribution), `defaults` (weights + `weights_ci95`, `budget_bdt`, `max_walk_minutes`, `flexibility_pct`, `method`), `spend`, `walking`, `tradeoffs`, `mode_preference`, `current_habits`, `product`, `demo_calibration`, `data_quality`. 404 when `INSTITUTION_SLUG` is not `du`. `public, max-age=3600`. |
 | GET | `/api/v1/admin/survey/field-survey-candidates` | admin (DU) | Places named in Q7/Q8 with `respondents`, `as_go_to`, `as_nearest`, `area_hint`, `unmatched_answers` and a note that these are not ratings. `private, no-store`. |
 
 Also: `GET /recommendation-modes` now lists best overall first, then modes by survey priority
