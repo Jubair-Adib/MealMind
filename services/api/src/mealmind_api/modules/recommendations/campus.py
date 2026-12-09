@@ -275,7 +275,7 @@ def campus_picks(
                     c.hidden_gems(
                         near_dept,
                         (f.overall.count for f in snap.features),
-                        {p.scored.place.key for p in [*dept_popular, *hall_popular, *near_popular]},
+                        {p.scored.place.key for p in [*dept_popular, *near_popular]},
                     ),
                     snap,
                     settings,
