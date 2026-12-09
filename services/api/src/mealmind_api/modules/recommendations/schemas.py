@@ -91,6 +91,13 @@ class ModeOut(BaseModel):
     description: str
     rule: str
     requires_origin: bool
+    survey_share: float | None = Field(
+        default=None,
+        description=(
+            "Share of survey respondents (n=51) whose top priority on a limited budget matches "
+            "this mode; null for best overall. Cohort evidence, not a popularity ranking."
+        ),
+    )
 
 
 class ComponentOut(BaseModel):
@@ -231,6 +238,25 @@ class PlaceScoreResponse(BaseModel):
     item: RecommendationItem | None
 
 
+class CompareEntryOut(BaseModel):
+    eligible: bool = Field(description="Passes the hard filters (budget, closed, walk limit ...).")
+    excluded_reason: str | None
+    rank: int | None = Field(description="Position among eligible places in this mode.")
+    item: RecommendationItem
+
+
+class CompareResponse(BaseModel):
+    """2-3 places scored with the same preferences, budget and starting point."""
+
+    mode: ModeOut
+    context: RecommendationContext
+    places: list[CompareEntryOut] = Field(description="In the order requested.")
+    best: dict[str, list[str]] = Field(
+        description="Row (price, walk, quality, hygiene, environment, reviews, match) -> slugs "
+        "of the best place(s). A row is present only when at least two places have evidence."
+    )
+
+
 class ConsentOut(BaseModel):
     granted: bool
     granted_at: datetime | None
@@ -364,3 +390,40 @@ class ActivationInput(StrictModel):
 
 class RollbackInput(StrictModel):
     reason: Annotated[str, Field(min_length=3, max_length=500), CleanText]
+
+
+# ---- Hall and department picks (Feature 08) ---------------------------------------------------
+
+CampusSectionKey = Literal[
+    "department_popular", "hall_popular", "near_department", "trending_near_you", "hidden_gems"
+]
+CampusSectionStatus = Literal[
+    "ok", "empty", "needs_department", "needs_hall", "needs_location", "no_department_area"
+]
+
+
+class CampusPickOut(BaseModel):
+    item: RecommendationItem
+    final_score: float  # (1 - w) * score + w * popularity; = score for hidden gems
+    popularity: float
+    students: int | None  # distinct students behind the signal (None for hidden gems)
+    signal: str  # human-readable reason, e.g. "5 CSE students rated it 4★ or more"
+
+
+class CampusSectionOut(BaseModel):
+    key: CampusSectionKey
+    title: str
+    rule: str
+    status: CampusSectionStatus
+    anchor: AreaOut | None  # where walking distances are measured from
+    picks: list[CampusPickOut]
+
+
+class CampusPicksResponse(BaseModel):
+    department: str | None
+    hall: str | None
+    context: RecommendationContext
+    popularity_weight: float
+    min_students: int
+    sections: list[CampusSectionOut]
+    notes: list[str]

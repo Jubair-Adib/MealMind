@@ -30,7 +30,9 @@ from dataclasses import asdict, dataclass, field
 from datetime import UTC, date, datetime, time, timedelta
 from typing import Any
 
-GENERATOR_VERSION = "1.0.0"
+from mealmind_api.modules.survey import summary as survey_summary
+
+GENERATOR_VERSION = "1.1.0"  # 1.1.0: student mix calibrated on the DU survey (51 respondents)
 DEFAULT_SEED = 20261201
 # Fixed reference date: timestamps are relative to it, never to "now" (reproducibility).
 DEFAULT_AS_OF = date(2026, 11, 30)
@@ -361,7 +363,10 @@ MALE_NAMES = (
     "Rifat", "Sabbir", "Ashik", "Mehedi", "Tamim", "Shohag", "Anik", "Riyad", "Zahid", "Arnab",
     "Sourav", "Pritom", "Joy", "Rashed", "Faisal", "Nahid", "Sajid", "Ehsan", "Rony",
 )  # fmt: skip
-ARCHETYPES = {  # archetype -> (share, weight centre, budget range Tk)
+# archetype -> (share before survey calibration, weight centre, budget range Tk before
+# calibration). Since 1.1.0 the shares, budgets, walking limits and residency are drawn from the
+# survey summary's `demo_calibration` block (_survey_mix); the weight centres stay design values.
+ARCHETYPES = {
     "budget_first": (0.34, {"price": 0.40, "distance": 0.20, "quality": 0.15, "hygiene": 0.10,
                             "environment": 0.05, "rating": 0.10}, (50, 80)),
     "nearby_first": (0.22, {"price": 0.20, "distance": 0.40, "quality": 0.15, "hygiene": 0.10,
@@ -577,27 +582,65 @@ def _weights(rng: random.Random, centre: dict[str, float]) -> dict[str, float]:
     return rounded
 
 
+@dataclass(frozen=True)
+class SurveyMix:
+    archetypes: tuple[str, ...]
+    archetype_shares: tuple[float, ...]
+    budget_bands: dict[str, tuple[tuple[tuple[int, int], ...], tuple[float, ...]]]
+    walk_minutes: tuple[int, ...]
+    walk_shares: tuple[float, ...]
+    residency: tuple[str, ...]
+    residency_shares: tuple[float, ...]
+
+
+def _survey_mix() -> SurveyMix:
+    """Synthetic students follow the survey's distributions (docs/SYNTHETIC_DATA.md §survey).
+
+    They remain fictional: only shares are used, never a respondent's row.
+    """
+    cal = survey_summary.load()["demo_calibration"]
+    names = tuple(a for a in ARCHETYPES if a in cal["archetype_shares"])
+    walks = sorted((int(k), v) for k, v in cal["comfortable_walk_minutes"].items())
+    residency = ("resident", "attached", "non_resident")
+    return SurveyMix(
+        archetypes=names,
+        archetype_shares=tuple(cal["archetype_shares"][a] for a in names),
+        budget_bands={
+            a: (
+                tuple((b["low"], b["high"]) for b in bands),
+                tuple(b["share"] for b in bands),
+            )
+            for a, bands in cal["budget_bands_by_archetype"].items()
+        },
+        walk_minutes=tuple(k for k, _ in walks),
+        walk_shares=tuple(v for _, v in walks),
+        residency=residency,
+        residency_shares=tuple(cal["residency_shares"][r] for r in residency),
+    )
+
+
 def _students(world: DemoWorld, ref: Reference, targets: Targets) -> None:
     rng = stage_rng(world.seed, "students")
     hubs = [a.slug for a in ref.areas if a.slug in HUB_SLUGS]
     halls = list(ref.halls)
     women = [h for h in halls if h.women_only]
     men = [h for h in halls if not h.women_only]
-    names = list(ARCHETYPES)
-    shares = [ARCHETYPES[a][0] for a in names]
+    mix = _survey_mix()
     for n in range(1, targets.students + 1):
         female = rng.random() < 0.45
         first = rng.choice(FEMALE_NAMES if female else MALE_NAMES)
         display = f"{first} {chr(ord('A') + rng.randrange(26))}."
-        residency = rng.choices(("resident", "attached", "non_resident"), (0.55, 0.3, 0.15))[0]
+        residency = rng.choices(mix.residency, mix.residency_shares)[0]
         hall = rng.choice(women if female else men) if (women and men) else None
         home = (
             hall.area_slug
             if hall is not None and hall.area_slug and residency == "resident"
             else rng.choice(hubs)
         )
-        archetype = rng.choices(names, shares)[0]
-        _share, centre, (lo, hi) = ARCHETYPES[archetype]
+        archetype = rng.choices(mix.archetypes, mix.archetype_shares)[0]
+        _share, centre, _range = ARCHETYPES[archetype]
+        ranges, band_shares = mix.budget_bands[archetype]
+        lo, hi = rng.choices(ranges, band_shares)[0]
         year = rng.randint(2019, 2024)
         world.students.append(
             GStudent(
@@ -611,7 +654,7 @@ def _students(world: DemoWorld, ref: Reference, targets: Targets) -> None:
                 home_area_slug=home,
                 archetype=archetype,
                 budget_bdt=int(round(rng.uniform(lo, hi) / 5) * 5),
-                max_walk_minutes=rng.choice((5, 10, 10, 15, 15, 20)),
+                max_walk_minutes=rng.choices(mix.walk_minutes, mix.walk_shares)[0],
                 vegetarian_only=rng.random() < 0.05,
                 weights=_weights(rng, centre),
                 harshness=round(rng.gauss(0, 0.35), 4),

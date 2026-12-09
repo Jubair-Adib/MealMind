@@ -362,3 +362,47 @@ def test_coordinates_are_not_logged(
     nearby(api, t, sort="nearest")
     logs = "\n".join(r.getMessage() for r in caplog.records if not r.name.startswith("httpx"))
     assert "23.73" not in logs and "90.395" not in logs
+
+
+# ---- map points (every matching place, no paging) ---------------------------------------
+
+
+def test_map_returns_every_located_match_without_paging(api: Api, places: Any, t: str) -> None:
+    response = api.get("/map/places", params={"q": t})
+    assert response.status_code == 200, response.text
+    body = response.json()
+    # Published places with coordinates, by name; drafts, archived and NoCoords stay off.
+    assert names(body) == ["Far", "Mid", "Near", "Tie A", "Tie B"]
+    assert body["total"] == 5
+    assert body["truncated"] is False
+    assert body["places_without_location"] == 1
+    assert all(i["latitude"] is not None for i in body["items"])
+    # The list endpoint pages the same filters; the map does not.
+    paged = api.get("/places", params={"q": t, "limit": 2}).json()
+    assert len(paged["items"]) == 2 and paged["total"] == 6  # includes NoCoords
+
+
+def test_map_applies_the_same_filters_as_the_list(api: Api, places: Any, t: str) -> None:
+    body = api.get(
+        "/map/places",
+        params={"q": t, "near_lat": ORIGIN[0], "near_lon": ORIGIN[1], "radius_m": 600},
+    ).json()
+    assert names(body) == ["Mid", "Near", "Tie A", "Tie B"]
+    assert body["location"]["origin_source"] == "coordinates"
+    assert body["items"][0]["distance"] is not None
+    budget = api.get("/map/places", params={"q": t, "budget_bdt": 60}).json()
+    assert names(budget) == ["Far", "Mid"]
+    bad = api.get("/map/places", params={"radius_m": 500})
+    assert bad.status_code == 422  # radius needs a location, as on /places
+
+
+def test_map_truncates_at_the_documented_cap(
+    api: Api, places: Any, t: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from mealmind_api.modules.catalog import service
+
+    monkeypatch.setattr(service, "MAP_PLACES_MAX", 2)
+    body = api.get("/map/places", params={"q": t}).json()
+    assert names(body) == ["Far", "Mid"]
+    assert body["total"] == 5
+    assert body["truncated"] is True

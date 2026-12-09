@@ -40,7 +40,11 @@ export function EmailVerificationCard() {
       setMessage(
         result.status === "already_verified"
           ? "Your email is already confirmed."
-          : "We sent a new confirmation link. Check your inbox.",
+          : result.delivery === "dev_outbox"
+            ? "Development mode: no real email is sent. The confirmation link was saved on the server computer in .tmp/mail/."
+            : result.delivery === "disabled"
+              ? "Email sending is not set up on this server yet, so no link was sent. Please contact an administrator."
+              : "We sent a new confirmation link. Check your inbox (and the spam folder).",
       );
     } catch (e) {
       setError(errorMessage(e));

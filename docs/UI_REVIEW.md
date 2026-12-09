@@ -62,6 +62,19 @@ every view.
 - **Lost removal confirmation.** Removing the last saved place lost the confirmation (unit
   test). Fixed: the confirmation stays visible in the empty state.
 
+## Canteen demand pages (2026-12-05)
+
+The pages were checked at 1280 and 360 px; the screenshots are in `.tmp/screenshots/canteen-*.png`.
+
+| # | Observation | Fix |
+| --- | --- | --- |
+| C1 | 360 px record page: the document was 181 px too wide. An `sr-only` (absolute) span in the sold-out checkbox label escaped the scrolling table | Label made `relative`; overflow is 0 at both widths |
+| C2 | The forecast page said "synthetic data" twice, in the banner and in the notes | Note removed from the API; the banner remains |
+| C3 | The item table order changed between forecasts | Sorted by meal time, then by item name |
+| C4 | The first chart palette (teal and leaf) was too hard to tell apart with normal vision | Validated `--chart-actual` and `--chart-forecast` tokens (see `DESIGN_SYSTEM.md`) |
+| C5 | The recommended-quantity tile would have used the turmeric ticket, which is reserved for taka amounts | Ink border emphasis instead; prices keep `PriceTicket` |
+| C6 | The chart's hover values could not be reached by keyboard | The focusable SVG with arrow keys shows a tooltip for the active day; a `<details>` table lists every value |
+
 ## Remaining visual issues
 
 - Admin data tables still scroll horizontally on phones.
@@ -70,3 +83,100 @@ every view.
 - Dark-mode tokens exist but no theme toggle is exposed.
 - The Next.js dev indicator appears in development screenshots only; production builds do not
   show it.
+
+## Plan your next meal (2026-12-05)
+
+Checked at 1280 px and 360 px on the dev server (`.tmp/screenshots/plan-*.png`), signed in as
+the dev admin, with a submit and withdraw round trip.
+
+| # | Finding | Status |
+| --- | --- | --- |
+| P1 | No horizontal overflow at 1280 or 360 px; the header shows "Plan a meal", the phone bottom bar shows "Plan" (6 items fit at 360 px). | OK |
+| P2 | Withdraw button's accessible name ran words together ("Withdrawlunch…"). | Fixed: explicit `aria-label` (unit test) |
+| P3 | Prices use the turmeric `PriceTicket`; an unknown price shows the muted "Tk ?" ticket. | OK |
+| P4 | Meal times a canteen does not serve are disabled (not hidden), so the four options keep their place. | OK |
+| P5 | The home page (`/`) logged a React hydration mismatch in `UserNav` and `MobileNav` when signed in (predates this feature): the session check finished before the streamed header boundary hydrated. | Fixed: `useAuth` reports `loading` while a component hydrates (`useSyncExternalStore` server snapshot); 6 pages × signed in/out show no errors |
+
+## Canteen manager dashboard (2026-12-05)
+
+Checked on the dev server at 1280 px and 360 px as `dev-manager@mealmind.test`, and as the dev
+admin (`.tmp/screenshots/manager-dashboard-*.png`, `admin-managers-panel.png`). Five temporary
+synthetic sales rows were added for the screenshots and deleted afterwards.
+
+| # | Finding | Status |
+| --- | --- | --- |
+| M1 | No horizontal overflow at 1280 or 360 px; the manager's navigation lists only "Canteen dashboard". | OK |
+| M2 | "1 days of sales recorded" (Feature 01 text). | Fixed: singular/plural |
+| M3 | Revenue showed "Tk 18240" without a thousands separator. | Fixed: `PriceTicket` formats amounts (en-IN grouping); the accessible label is unchanged |
+| M4 | On phones the "Record a day" tab wrapped onto two lines. | Fixed: tabs stay on one line and the tab bar scrolls sideways |
+| M5 | Sales by food: one series, so no legend; bars use `--chart-actual`, sorted largest first, each directly labelled with its value; the table adds prepared, leftover and revenue. | OK |
+| M6 | Missing data is shown as missing: "—" with "No published reviews yet", rows without leftovers are counted, unpriced items are left out of revenue and counted. | OK |
+
+## Build a meal (2026-12-05)
+
+Checked on the dev server at 1280 px and 360 px with the dev seed, signed out
+(`.tmp/screenshots/combo-*.png`, `home-header-1280.png`).
+
+| # | Finding | Status |
+| --- | --- | --- |
+| C1 | No horizontal overflow at 1280 or 360 px; on phones the result follows the controls. The header link is hidden below `lg`, so the home chip is the phone entry point. | OK |
+| C2 | Missing groups read "No meat, fish or egg, vegetables fits …": ungrammatical, and the commas were ambiguous. | Fixed: groups are separated by "·" and the sentence says "Not on the menu here, or over Tk N" |
+| C3 | Turmeric tickets used only for taka amounts (item prices, total, saved, budget); covered groups use a check icon and text, not colour alone. | OK |
+| C4 | No protein/nutrition number; the page explains why. | OK (by design, ADR 0015) |
+| C5 | Next.js dev indicator shows "1 Issue": the anonymous `/auth/me` 401 logged by the browser. It also appears on the home page. | Pre-existing, not from this page |
+
+## Compare places (2026-12-05)
+
+Checked on the dev server at 1280 px and 360 px with three dev places
+(`.tmp/screenshots/compare-*.png`).
+
+| # | Finding | Status |
+| --- | --- | --- |
+| X1 | No horizontal overflow at 1280 or 360 px. | OK |
+| X2 | At 360 px names broke mid-word ("Syntheti c") and the Tk 130 ticket was cut off. | Fixed: on phones the factor name is a full-width line above each row, so the three place columns use the whole width |
+| X3 | An over-budget place showed its price as "Typical item within your budget"; a tea stall's Tk 12 tea was called a "Meal price". | Fixed: row is "Typical price"; over-budget places show a muted ticket and "cheapest item, over budget" |
+| X4 | A place without coordinates said "Choose a starting point" although an area was chosen. | Fixed: "Location not surveyed" |
+| X5 | Intermittent crash "Cannot read properties of null (reading 'slug')" on load: an aborted request resolved with no body. | Fixed: aborted/empty results are ignored (10 fresh loads, 0 errors) |
+| X6 | "Best" is a check icon plus text; turmeric tickets only for taka and the match number. | OK |
+
+## Healthy food and nutrition (2026-12-05)
+
+Checked on the dev server at 1280 px and 360 px (`.tmp/screenshots/healthy-*.png`,
+`menu-nutrition-1280.png`, `combo-protein-1280.png`).
+
+| # | Finding | Status |
+| --- | --- | --- |
+| N1 | No horizontal overflow at 1280 or 360 px; filter cards are two columns on phones. | OK |
+| N2 | Every card says "Nutrition estimate" or "Verified nutrition" with the source; synthetic values say so in the source and carry the DEV/Demo badge. | OK |
+| N3 | On place menus the compact line read "820 kcal · 38 g · 92 g · 32 g": the grams had no visible labels. | Fixed: "38 g protein · 92 g carbs · 32 g fat" |
+| N4 | The longer menu line pushed the price below the item instead of to the right. | Fixed: the item text takes the remaining width |
+| N5 | Admin nutrition form not screenshotted: the dev server was stopped at the time. Covered by a unit test (required values and source, payload). | To check on the next run |
+
+## Live crowd (2026-12-05)
+
+| # | Finding | Status |
+| --- | --- | --- |
+| C1 | `/crowd` and the place "Crowd right now" section not screenshotted: the dev server was stopped. The E2E sweep checks `/crowd` and the place page for horizontal overflow from 360 to 1440 px, and the crowd spec runs on desktop and mobile viewports. | To check on the next run |
+| C2 | Levels use leaf / teal / ink with a three-step bar, a label and an icon; red is not used (a busy canteen is not an error). | OK by design |
+
+## Campus picks (2026-12-05)
+
+| # | Finding | Status |
+| --- | --- | --- |
+| P1 | `/campus` was not screenshotted because the dev server was stopped. The E2E spec runs it on desktop and mobile viewports. | To check on the next run |
+| P2 | The turmeric ticket is used only for the match number and taka prices. The popularity signal is a leaf icon with text, never colour alone. | OK by design |
+
+## Meal budget planner (2026-12-05)
+
+| # | Finding | Status |
+| --- | --- | --- |
+| B1 | `/budget` was not screenshotted because the dev server was stopped. Unit and E2E tests cover the layout text and flows. | To check on the next run |
+| B2 | A four-colour stacked bar (as in the brief) was checked with OKLab ΔE and CVD simulation on the available tokens. The best adjacent order still has a normal-vision ΔE of 14.4, below the floor of 15. It was replaced by one teal bar per meal with labels and amounts. | Fixed by design |
+
+## Ask MealMind (2026-12-05)
+
+| # | Finding | Status |
+| --- | --- | --- |
+| A1 | `/assistant` was not screenshotted because the dev server was stopped. It is in the 360–1440 px overflow sweep, and the E2E spec runs on desktop and mobile viewports. | To check on the next run |
+| A2 | Understood filters are neutral outline chips with a field label; the turmeric ticket stays for taka prices only, and red only for the error state. | OK by design |
+| A3 | Each chip's tooltip shows the words it came from, and the parser in use (rules or Claude) is named above the chips, so students can see why results were chosen. | OK by design |

@@ -27,26 +27,24 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import Literal
 
-ALGORITHM_VERSION = "weighted-v1.0"
+from mealmind_api.modules.survey import summary as survey
+
+ALGORITHM_VERSION = "weighted-v1.1"  # v1.1: survey-derived cohort defaults (51 respondents)
 FACTORS = ("price", "distance", "quality", "hygiene", "environment", "rating")
 Factor = Literal["price", "distance", "quality", "hygiene", "environment", "rating"]
 Status = Literal["observed", "estimated", "not_used"]
 
-# Cohort-level defaults (docs/RECOMMENDATIONS.md §4). distance:hygiene follow the pilot survey's
-# mean importance (4.10 : 4.00 of 5); quality slightly above distance because 76.2 % of pilot
-# respondents would travel farther for better food; price, environment and review weights are
-# engineering assumptions (no survey item), budget is a hard filter (90.5 % spend <= Tk 80).
-COHORT_DEFAULT_WEIGHTS: dict[str, float] = {
-    "price": 0.20,
-    "distance": 0.20,
-    "quality": 0.22,
-    "hygiene": 0.19,
-    "environment": 0.09,
-    "rating": 0.10,
-}
-DEFAULT_BUDGET_BDT = 80  # pilot: 90.5 % normally spend Tk 80 or less
-DEFAULT_FLEXIBILITY_PCT = 20
-DEFAULT_MAX_WALK_MINUTES = 15
+# Cohort-level defaults (docs/RECOMMENDATIONS.md §4, docs/SURVEY.md §5) come from the DU
+# student survey summary (51 respondents, convenience sample; `make survey-build`):
+# - weights: mean of each respondent's Q20 importance shares over the six factors;
+# - budget Tk 80: median usual meal spend band upper bound (66.7 % spend Tk 80 or less);
+# - flexibility 25 %: median extra taka accepted for better food / usual spend;
+# - comfortable walk 15 min: median walk to today's go-to place + extra minutes accepted.
+# Budget is a hard filter; the defaults are cohort-level, never anyone's individual answers.
+COHORT_DEFAULT_WEIGHTS: dict[str, float] = {f: survey.default_weights()[f] for f in FACTORS}
+DEFAULT_BUDGET_BDT = survey.default_budget_bdt()
+DEFAULT_FLEXIBILITY_PCT = survey.default_flexibility_pct()
+DEFAULT_MAX_WALK_MINUTES = survey.default_max_walk_minutes()
 SHRINKAGE_K = 5.0  # pseudo-ratings pulling sparse evidence toward the typical place
 OBSERVATION_WEIGHT = 2.0  # one team checklist visit counts like two student ratings
 FALLBACK_PRIOR = 3.0  # scale midpoint

@@ -2,6 +2,8 @@
 
 import {
   BadgeCheck,
+  ChefHat,
+  ClipboardList,
   FileSpreadsheet,
   FlaskConical,
   LayoutDashboard,
@@ -12,30 +14,42 @@ import {
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useAuth } from "@/hooks/use-auth";
+import type { UserRole } from "@/types/api";
 import { cn } from "@/lib/utils";
 
 interface Item {
   href: string;
   label: string;
   icon: LucideIcon;
-  adminOnly: boolean;
+  /** Roles that see this section (the API enforces access on every request). */
+  roles: UserRole[];
   exact?: boolean;
 }
 
+const ADMIN: UserRole[] = ["admin"];
+const STAFF: UserRole[] = ["admin", "moderator"];
+
 const ITEMS: Item[] = [
-  { href: "/admin", label: "Overview", icon: LayoutDashboard, adminOnly: false, exact: true },
-  { href: "/admin/places", label: "Places and menus", icon: Store, adminOnly: true },
-  { href: "/admin/imports", label: "Dataset imports", icon: FileSpreadsheet, adminOnly: true },
-  { href: "/admin/moderation", label: "Review moderation", icon: ShieldAlert, adminOnly: false },
-  { href: "/admin/verifications", label: "DU verification", icon: BadgeCheck, adminOnly: false },
-  { href: "/admin/ml", label: "Learned ranking", icon: FlaskConical, adminOnly: true },
+  { href: "/admin", label: "Overview", icon: LayoutDashboard, roles: STAFF, exact: true },
+  { href: "/admin/places", label: "Places and menus", icon: Store, roles: ADMIN },
+  { href: "/admin/imports", label: "Dataset imports", icon: FileSpreadsheet, roles: ADMIN },
+  {
+    href: "/admin/canteen-demand",
+    label: "Canteen dashboard",
+    icon: ChefHat,
+    roles: ["admin", "canteen_manager"],
+  },
+  { href: "/admin/moderation", label: "Review moderation", icon: ShieldAlert, roles: STAFF },
+  { href: "/admin/verifications", label: "DU verification", icon: BadgeCheck, roles: STAFF },
+  { href: "/admin/ml", label: "Learned ranking", icon: FlaskConical, roles: ADMIN },
+  { href: "/admin/survey", label: "Survey field list", icon: ClipboardList, roles: ADMIN },
 ];
 
 export function AdminNav() {
   const pathname = usePathname() ?? "";
   const { me } = useAuth();
   const role = me?.user.role;
-  const items = ITEMS.filter((i) => !i.adminOnly || role === "admin");
+  const items = ITEMS.filter((i) => role !== undefined && i.roles.includes(role));
   return (
     <nav
       aria-label="Manage sections"

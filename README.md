@@ -9,8 +9,12 @@ students — Internet Programming Lab, **Team 404 Not Found**.
 > institutions layer and a synthetic demonstration dataset (Phase 5), **explainable
 > weighted recommendations** with six modes, adjustable preferences and factor-level
 > breakdowns (Phase 6), a personalised learned ranking feature with weighted fallback
-> (Phase 7), and a full product redesign with an installable Android PWA (Phase 8). All
-> places, students, reviews and interactions in the repository are synthetic.
+> (Phase 7), and a full product redesign with an installable Android PWA (Phase 8). Ten
+> extended features approved on 2026-12-09 are also built: canteen demand prediction and a
+> canteen manager dashboard, meal intentions, meal combos, place comparison, healthy food,
+> live crowd, hall and department picks, a budget planner and a rule-based food assistant
+> (ADRs 0012–0021). All places, students, reviews and interactions in the repository are
+> synthetic; survey numbers are aggregates of 51 surveyed DU students (convenience sample).
 > See [docs/ROADMAP.md](docs/ROADMAP.md) and [docs/PROGRESS.md](docs/PROGRESS.md).
 
 Project rules live in [`CLAUDE.md`](CLAUDE.md) and [`AGENTS.md`](AGENTS.md). Further docs:
@@ -306,6 +310,70 @@ in two terminals, and open http://127.0.0.1:3000.
    routed distance, duration, attribution and a blue route line appear.
 6. *Hall Dining Beta* (no coordinates) says its location has not been surveyed yet.
 7. Admin: editing a place with coordinates requires **How the location was measured**.
+
+### Manual testing (canteen features — demand, meal plans, managers)
+
+Run `make seed` first (it creates `dev-manager@mealmind.test`, the manager of `[DEV] Synthetic
+Canteen Alpha`). For a long sales history, use demo mode (`DEMO_MODE=true` + `make seed-demo`).
+
+1. **Plan a meal (student):** sign in as any account → **Plan a meal** (phone: **Plan**) →
+   choose day, canteen, meal time and food → **Submit meal intention**. It appears under "Your
+   upcoming plans"; **Withdraw** removes it.
+2. **Canteen dashboard (manager):** sign in as `dev-manager@mealmind.test` (password =
+   `SEED_ACCOUNT_PASSWORD`) → **Manage**. Only **Canteen dashboard** is listed and only Canteen
+   Alpha is in the list. **Dashboard** shows meals sold, estimated revenue, leftovers, the
+   student rating and sales by food for the latest recorded day; **Record a day** saves a day.
+   `/admin/places` shows "permission denied".
+3. **Assign managers (admin):** as `dev-admin@mealmind.test` → **Manage → Canteen dashboard** →
+   **Canteen managers** → enter a student's email → **Add manager**. The student must sign in
+   again and then sees only that canteen. **Remove** on their last canteen makes them a student.
+4. **Forecast:** **Forecast** shows expected meals, the range and how much to prepare; student
+   plans are counted in "Pre-orders received".
+5. **Build a meal (anyone, no sign-in):** home page → **Build a meal for Tk 100** (desktop
+   header: **Build a meal**) → move the budget slider (Tk 40–150) and tick rice, meat/fish/egg,
+   vegetables, dal. The best combo shows each item's price, the total cost and the money saved;
+   other places follow. With the dev seed, Tk 100 gives Canteen Alpha's "Rice and dal set"
+   (Tk 60) and Tk 150 adds "Egg curry meal" (total Tk 140).
+6. **Compare places (anyone):** open a place (e.g. `[DEV] Synthetic Canteen Alpha`) →
+   **Compare** → search and **Add** one or two more places (home page: **Compare places**).
+   Choose an area to see walking estimates and enter a budget. The table marks the best place
+   per row, and the summary explains the trade-off and which place the budget leaves out.
+7. **Healthy food (anyone):** home page → **Healthy food** (`/healthy`) → tick filters such as
+   **High protein** and **Balanced meal**, add a budget or "Verified nutrition only". Each card
+   shows calories, protein, carbs and fat per serving with "Nutrition estimate" or "Verified
+   nutrition" and the source. Place menus show the same line. Admins add values under **Manage →
+   Places → (place) → menu item → Nutrition** (basis and source required). With the dev seed
+   (run `make migrate` and `make seed` once), `[DEV]` items have synthetic values.
+8. **Crowd now (anyone; reporting needs sign-in):** home page → **Crowd now** (`/crowd`) lists
+   places reported in the last 30 minutes, quietest first, with Low / Moderate / Busy and the
+   estimated wait. On a place page, **Crowd right now** → **Report the crowd here** (students:
+   once per place every 10 minutes) or **Update crowd (staff)** for its canteen manager or an
+   admin (e.g. `dev-manager@mealmind.test` on `[DEV] Synthetic Canteen Alpha`). Reports older
+   than 30 minutes are shown only as "not live". Seeds add no crowd reports, so the list is
+   empty until someone reports (run `make migrate` once).
+9. **Campus picks (signed in):** home page → **Campus picks** (`/campus`, also linked from
+   **For you**). Sections: popular among your department's students, popular among your
+   hall's residents, popular near your department, trending near your start, and hidden gems
+   near your department. Popularity counts other students' published reviews of 4★ or more
+   (at least 3 students per group) and adds 30 % to the usual match score. Budget and walking
+   limit stay hard limits. With the dev seed (run `make seed`), `dev-student@mealmind.test`
+   is in `[DEV]` Department A / Hall A and sees `[DEV] Synthetic Canteen Alpha` as popular and
+   `[DEV] Synthetic Street Food Zeta` as a hidden gem. Real departments
+   need a campus area (Manage → areas, with `academic_unit_id`) before the nearby sections
+   work.
+10. **Budget planner (anyone; saving needs sign-in):** home page → **Budget planner**
+    (`/budget`). Set the total food budget and the days (just today, 5, 7 or 10), and you see
+    the amount per day and its split over breakfast, lunch, evening snacks and dinner. The
+    example is Tk 1,400 / 7 days = Tk 200 → 50 / 80 / 20 / 50, and you can move each meal's
+    share. **What each meal's budget buys** lists matching menu items within each amount, or
+    how much more a meal needs. Signed-in students can **Save my plan** (run `make migrate`
+    once).
+11. **Ask MealMind (anyone):** home page → **Ask MealMind** (`/assistant`). Type a question in
+    Bangla, English or Banglish, e.g. "TSC er ashepashe ৮০ takar moddhe bhalo khabar dekhao"
+    or "Ajke khichuri kothay pawa jabe?", or click an example. **What I understood** shows the
+    budget, place, walking limit, dish and preferences taken from the question; the results
+    come only from MealMind's listings. Questions are read by built-in rules on the server; no
+    external AI service is called and nothing needs to be set up.
 
 ## Environment variables
 

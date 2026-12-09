@@ -17,6 +17,7 @@ from mealmind_api.db.enums import (
     SyntheticDataset,
 )
 from mealmind_api.modules.catalog.models import MAX_PRICE_BDT
+from mealmind_api.modules.nutrition.schemas import NutritionOut
 from mealmind_api.schemas.common import StrictModel
 from mealmind_api.schemas.text import CleanLine, CleanText
 
@@ -169,6 +170,16 @@ class PlaceListResponse(BaseModel):
     location: LocationContext | None = None
 
 
+class PlaceMapResponse(BaseModel):
+    """Every matching place with coordinates (capped), for the map view."""
+
+    items: list[PlaceListItem]
+    total: int
+    truncated: bool
+    places_without_location: int
+    location: LocationContext | None = None
+
+
 class ObservationOut(BaseModel):
     observed_at: datetime
     hygiene_rating: int | None
@@ -222,6 +233,9 @@ class MenuItemOut(BaseModel):
     data_source: DataSource
     is_synthetic: bool
     updated_at: datetime
+    nutrition: NutritionOut | None = Field(
+        default=None, description="Per serving, with basis and source; null = not recorded."
+    )
 
 
 class MenuResponse(BaseModel):

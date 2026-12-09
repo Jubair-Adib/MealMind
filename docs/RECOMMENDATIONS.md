@@ -63,15 +63,18 @@ All components are in [0, 1], higher is better; weights are ≥ 0 and sum to 1, 
 
 ## 4. Weights and preferences
 
-- **Cohort defaults** (`weights_source: cohort_default`), used until a student saves their own:
-  price 0.20, distance 0.20, food quality 0.22, hygiene 0.19, environment 0.09, reviews 0.10.
-  - distance : hygiene = 0.20 : 0.19 follows the pilot survey's mean importance 4.10 : 4.00 / 5;
-  - quality slightly above distance because 76.2 % of pilot respondents would travel farther
-    for better food;
-  - price, environment and review weights are **engineering assumptions** (no survey item);
-  - default budget Tk 80 (90.5 % of pilot respondents normally spend Tk 80 or less).
-  The pilot survey had 21 respondents (18 CSE): this is exploratory cohort-level evidence, not
-  anyone's individual preference and not representative of all DU students.
+- **Cohort defaults** (`weights_source: cohort_default`), used until a student saves their own
+  (since `weighted-v1.1`, ADR 0022, method in `docs/SURVEY.md` §4):
+  price 0.173, distance 0.189, food quality 0.177, hygiene 0.185, environment 0.143,
+  reviews 0.133 — the mean of each survey respondent's Q20 importance shares (51 respondents;
+  each weight inside its bootstrap 95 % interval);
+  - default budget Tk 80 (median usual meal spend; 66.7 % spend Tk 80 or less);
+  - budget flexibility 25 % (median extra taka accepted for better food / usual spend);
+  - comfortable walk 15 min (median walk to today's go-to place + extra minutes accepted).
+  Values are read from the committed survey summary, never typed by hand. The survey is a
+  convenience sample: cohort-level evidence, not anyone's individual preference and not
+  representative of all DU students. (Phase 6 used two pilot ratios plus engineering
+  assumptions: 0.20/0.20/0.22/0.19/0.09/0.10 with 20 % flexibility.)
 - **Student preferences** (`/me/preferences`): six importance sliders 0–5 →
   `w_f = importance_f / Σ importance` (rounded to 3 decimals; the largest absorbs rounding so
   the sum is exactly 1; DB CHECK ±0.005). All zero is rejected. Also budget (Tk 10–5000),
@@ -83,6 +86,10 @@ All components are in [0, 1], higher is better; weights are ≥ 0 and sum to 1, 
 ## 5. Modes
 
 Final weights = `(1 − α)·student weights + α·mode emphasis` (sums to 1).
+
+Modes are listed best overall first, then in the order survey respondents chose the matching
+"when my budget is limited" priority (Q25): best quality within budget 45 %, best value 24 %,
+hygiene-focused 14 %, closest 10 %, cheapest 8 % (`survey_share` in `/recommendation-modes`).
 
 | Mode | α | Emphasis | Extra rules |
 | --- | --- | --- | --- |

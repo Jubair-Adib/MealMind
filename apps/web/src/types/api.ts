@@ -42,7 +42,7 @@ export interface Page<T> {
 
 // ---- Identity ---------------------------------------------------------------------------
 
-export type UserRole = "student" | "moderator" | "admin";
+export type UserRole = "student" | "moderator" | "admin" | "canteen_manager";
 export type AccountStatus = "active" | "suspended" | "deactivated";
 export type DuVerificationStatus = "unverified" | "pending" | "verified" | "rejected";
 export type Residency = "resident" | "attached" | "non_resident";
@@ -250,6 +250,15 @@ export interface PlaceListResponse extends Page<PlaceListItem> {
   location: LocationContext | null;
 }
 
+/** GET /map/places: every matching place with coordinates (capped), no paging. */
+export interface PlaceMapResponse {
+  items: PlaceListItem[];
+  total: number;
+  truncated: boolean;
+  places_without_location: number;
+  location: LocationContext | null;
+}
+
 export type FallbackReason =
   | "not_configured"
   | "too_far"
@@ -342,6 +351,8 @@ export interface MenuItem {
   data_source: DataSource;
   is_synthetic: boolean;
   updated_at: string;
+  /** Per serving, with basis and source; null = not recorded. */
+  nutrition?: Nutrition | null;
 }
 
 export interface AdminPlace extends PlaceDetail {
@@ -564,6 +575,8 @@ export interface RecommendationMode {
   description: string;
   rule: string;
   requires_origin: boolean;
+  /** Share of survey respondents whose limited-budget priority matches this mode. */
+  survey_share?: number | null;
 }
 
 export interface ScoreComponent {
@@ -806,3 +819,524 @@ export type FeedbackKind =
   | "too_expensive"
   | "too_far"
   | "visit_intent";
+
+// ---- Canteen demand prediction (admin) -------------------------------------------------------
+
+export type MealTime = "breakfast" | "lunch" | "snacks" | "dinner";
+export type ForecastMethod = "model" | "baseline" | "insufficient_history";
+
+export interface DemandPlace {
+  id: string;
+  name: string;
+  slug: string;
+  category_slug: string;
+  category_name: string;
+  is_synthetic: boolean;
+  recorded_days: number;
+  first_sales_date: string | null;
+  latest_sales_date: string | null;
+}
+
+export interface CalendarDay {
+  is_exam: boolean;
+  is_holiday: boolean;
+  is_event: boolean;
+  note: string | null;
+  recorded: boolean;
+}
+
+export interface DaySheetRow {
+  menu_item_id: string;
+  item_name: string;
+  meal_time: MealTime;
+  current_price_bdt: number | null;
+  is_available: boolean;
+  price_bdt: number | null;
+  prepared_qty: number | null;
+  sold_qty: number | null;
+  leftover_qty: number | null;
+  sold_out: boolean;
+  pre_order_count: number | null;
+  student_plans: number;
+}
+
+export interface DaySheet {
+  place: DemandPlace;
+  day: string;
+  can_record_sales: boolean;
+  calendar: CalendarDay;
+  rows: DaySheetRow[];
+}
+
+export interface DayEntryInput {
+  menu_item_id: string;
+  meal_time: MealTime;
+  prepared_qty: number | null;
+  sold_qty: number | null;
+  leftover_qty: number | null;
+  sold_out: boolean;
+  pre_order_count: number | null;
+}
+
+export interface DaySheetInput {
+  calendar?: { is_exam: boolean; is_holiday: boolean; is_event: boolean; note: string | null };
+  entries: DayEntryInput[];
+}
+
+export interface ForecastItem {
+  menu_item_id: string;
+  item_name: string;
+  meal_time: MealTime;
+  price_bdt: number | null;
+  pre_orders: number | null;
+  /** Student meal plans in the app (Feature 03); already included in pre_orders. */
+  student_plans: number | null;
+  predicted: number | null;
+  range_low: number | null;
+  range_high: number | null;
+  recommended_prep: number | null;
+  sold_same_day_last_week: number | null;
+  actual_sold: number | null;
+}
+
+export interface DemandMetric {
+  mae: number | null;
+  rmse: number | null;
+  wape: number | null;
+  bias: number | null;
+  rows: number;
+  range_coverage: number | null;
+}
+
+export interface DemandDailyPoint {
+  day: string;
+  actual: number;
+  predicted: number;
+  baseline: number | null;
+}
+
+export interface DemandForecast {
+  place: DemandPlace;
+  target_date: string;
+  latest_sales_date: string | null;
+  method: ForecastMethod;
+  model_version: string | null;
+  trained_through: string | null;
+  history_days: number;
+  training_rows: number;
+  shortage_cost: number;
+  waste_cost: number;
+  critical_ratio: number;
+  calendar: CalendarDay;
+  totals: {
+    predicted: number;
+    range_low: number | null;
+    range_high: number | null;
+    recommended_prep: number;
+    pre_orders: number;
+    student_plans: number;
+    actual_sold: number | null;
+  };
+  meals: { meal_time: MealTime; predicted: number; recommended_prep: number }[];
+  items: ForecastItem[];
+  evaluation: {
+    train_through: string;
+    test_days: number;
+    model: DemandMetric;
+    baseline_same_weekday: DemandMetric;
+    baseline_last_7_days: DemandMetric;
+    daily: DemandDailyPoint[];
+  } | null;
+  synthetic: boolean;
+  notes: string[];
+}
+
+// ---- Student meal plans (Feature 03) -----------------------------------------------------------
+
+export interface PlanItem {
+  id: string;
+  name: string;
+  price_bdt: number | null;
+  meal_times: MealTime[];
+}
+
+export interface PlanPlace {
+  id: string;
+  name: string;
+  slug: string;
+  category_name: string;
+  area_name: string | null;
+  is_synthetic: boolean;
+  synthetic_dataset: SyntheticDataset | null;
+  items: PlanItem[];
+}
+
+export interface PlanOptions {
+  first_day: string;
+  last_day: string;
+  places: PlanPlace[];
+}
+
+export interface MealIntention {
+  service_date: string;
+  meal_time: MealTime;
+  place_id: string;
+  place_name: string;
+  place_slug: string;
+  menu_item_id: string;
+  item_name: string;
+  price_bdt: number | null;
+  updated_at: string;
+}
+
+// ---- Canteen manager dashboard (Feature 02) ------------------------------------------------------
+
+export interface DashboardItem {
+  menu_item_id: string;
+  item_name: string;
+  sold: number;
+  prepared: number;
+  leftover: number | null;
+  sold_out: boolean;
+  revenue_bdt: number | null;
+}
+
+export interface CanteenDashboard {
+  place: DemandPlace;
+  day: string;
+  is_today: boolean;
+  has_records: boolean;
+  meals_sold: number;
+  meals_prepared: number;
+  leftover: number | null;
+  leftover_unrecorded: number;
+  revenue_bdt: number;
+  revenue_unpriced_items: number;
+  sold_same_day_last_week: number | null;
+  rating_average: number | null;
+  rating_count: number;
+  student_plans_next_day: number;
+  synthetic: boolean;
+  items: DashboardItem[];
+}
+
+export interface CanteenManager {
+  user_id: string;
+  email: string;
+  display_name: string | null;
+  is_synthetic: boolean;
+  assigned_at: string;
+}
+
+/** Smart meal combo (GET /meal-combos). */
+export type FoodGroup = "rice" | "protein" | "vegetable" | "dal";
+
+export interface ComboItem {
+  id: string;
+  name: string;
+  price_bdt: number;
+  price_checked_at: string | null;
+  groups: FoodGroup[];
+}
+
+export interface ComboPlace {
+  id: string;
+  slug: string;
+  name: string;
+  category_name: string;
+  area_name: string | null;
+  rating_average: number | null;
+  rating_count: number;
+  synthetic_dataset: SyntheticDataset | null;
+}
+
+export interface MealCombo {
+  place: ComboPlace;
+  items: ComboItem[];
+  total_bdt: number;
+  saved_bdt: number;
+  covered: FoodGroup[];
+  missing: FoodGroup[];
+  /** Sum of recorded protein; null unless every item has recorded nutrition. */
+  protein_g?: number | null;
+  protein_basis?: NutritionBasis | null;
+}
+
+export interface ComboResponse {
+  budget_bdt: number;
+  wanted: FoodGroup[];
+  places_considered: number;
+  combos: MealCombo[];
+}
+
+/** Side-by-side comparison (GET /recommendations/compare). */
+export type CompareRow =
+  "price" | "walk" | "quality" | "hygiene" | "environment" | "reviews" | "match";
+
+export interface CompareEntry {
+  eligible: boolean;
+  excluded_reason: string | null;
+  rank: number | null;
+  item: RecommendationItem;
+}
+
+export interface CompareResponse {
+  mode: RecommendationMode;
+  context: RecommendationContext;
+  places: CompareEntry[];
+  best: Partial<Record<CompareRow, string[]>>;
+}
+
+/** Healthy food mode (Feature 06). */
+export type NutritionBasis = "estimate" | "verified";
+
+export interface Nutrition {
+  serving_description: string;
+  serving_grams: number | null;
+  calories_kcal: number;
+  protein_g: number;
+  carbs_g: number;
+  fat_g: number;
+  energy_shares: { protein: number; carbs: number; fat: number } | null;
+  basis: NutritionBasis;
+  source: string;
+  updated_at: string;
+  synthetic_dataset: SyntheticDataset | null;
+}
+
+export interface NutritionInput {
+  serving_description: string;
+  serving_grams: number | null;
+  calories_kcal: number;
+  protein_g: number;
+  carbs_g: number;
+  fat_g: number;
+  basis: NutritionBasis;
+  source: string;
+}
+
+export type HealthTag =
+  "high_protein" | "low_calorie" | "vegetarian" | "less_oily" | "balanced" | "budget_protein";
+
+export type HealthySort = "price" | "protein" | "calories" | "protein_per_taka";
+
+export interface HealthyItem {
+  id: string;
+  name: string;
+  price_bdt: number | null;
+  price_checked_at: string | null;
+  is_vegetarian: boolean | null;
+  place: {
+    slug: string;
+    name: string;
+    category_name: string;
+    area_name: string | null;
+    synthetic_dataset: SyntheticDataset | null;
+  };
+  nutrition: Nutrition;
+  tags: HealthTag[];
+  protein_per_taka: number | null;
+}
+
+export interface HealthyItemsResponse {
+  filters: HealthTag[];
+  rules: Record<HealthTag, string>;
+  items: HealthyItem[];
+  total: number;
+  limit: number;
+  offset: number;
+  items_with_nutrition: number;
+}
+
+// ---- Live crowd and waiting time (Feature 07) ------------------------------------------------
+
+export type CrowdLevel = "low" | "moderate" | "busy";
+export type WaitBand = "under_5" | "5_to_10" | "10_to_20" | "over_20";
+export type CrowdSource = "staff" | "student";
+
+export interface CrowdStatus {
+  live: boolean;
+  level: CrowdLevel | null;
+  wait_band: WaitBand | null;
+  wait_min_minutes: number | null;
+  wait_max_minutes: number | null;
+  source: CrowdSource | null;
+  reports: number;
+  confidence: "high" | "medium" | "low" | null;
+  updated_at: string | null;
+  age_minutes: number | null;
+  live_minutes: number;
+}
+
+export interface CrowdPlace {
+  id: string;
+  slug: string;
+  name: string;
+  category_name: string;
+  area_name: string | null;
+  synthetic_dataset: SyntheticDataset | null;
+  status: CrowdStatus;
+}
+
+export interface CrowdList {
+  live: CrowdPlace[];
+  not_live: CrowdPlace[];
+  live_minutes: number;
+  generated_at: string;
+}
+
+export interface PlaceCrowd {
+  status: CrowdStatus;
+  you: {
+    can_report: boolean;
+    reason: string | null;
+    source: CrowdSource | null;
+    next_report_at: string | null;
+  } | null;
+}
+
+// ---- Hall and department picks (Feature 08) --------------------------------------------------
+
+export type CampusSectionKey =
+  "department_popular" | "hall_popular" | "near_department" | "trending_near_you" | "hidden_gems";
+export type CampusSectionStatus =
+  "ok" | "empty" | "needs_department" | "needs_hall" | "needs_location" | "no_department_area";
+
+export interface CampusPick {
+  item: RecommendationItem;
+  final_score: number;
+  popularity: number;
+  students: number | null;
+  signal: string;
+}
+
+export interface CampusSection {
+  key: CampusSectionKey;
+  title: string;
+  rule: string;
+  status: CampusSectionStatus;
+  anchor: { slug: string; name: string; kind: string } | null;
+  picks: CampusPick[];
+}
+
+export interface CampusPicksResponse {
+  department: string | null;
+  hall: string | null;
+  context: RecommendationContext;
+  popularity_weight: number;
+  min_students: number;
+  sections: CampusSection[];
+  notes: string[];
+}
+
+// ---- Meal budget planner (Feature 09) --------------------------------------------------------
+
+export type BudgetMeal = "breakfast" | "lunch" | "snacks" | "dinner";
+export type MealShares = Record<BudgetMeal, number>;
+
+export interface BudgetPlan {
+  saved: boolean;
+  total_bdt: number;
+  days: number;
+  per_day_bdt: number;
+  shares: MealShares;
+  meals: { meal: BudgetMeal; share_pct: number; amount_bdt: number }[];
+  updated_at: string | null;
+}
+
+export interface BudgetPlanInput {
+  total_bdt: number;
+  days: number;
+  shares: MealShares;
+}
+
+export interface MealOption {
+  item_id: string;
+  item_name: string;
+  price_bdt: number;
+  place: {
+    id: string;
+    slug: string;
+    name: string;
+    area_name: string | null;
+    rating_average: number | null;
+    rating_count: number;
+    synthetic_dataset: SyntheticDataset | null;
+  };
+}
+
+export interface MealOptions {
+  meal: BudgetMeal;
+  amount_bdt: number;
+  items_within: number;
+  places_within: number;
+  options: MealOption[];
+  cheapest_bdt: number | null;
+  shortfall_bdt: number | null;
+}
+
+export interface BudgetOptions {
+  plan: BudgetPlan;
+  meals: MealOptions[];
+  categories: Record<BudgetMeal, string[]>;
+}
+
+// ---- AI Food Assistant (Feature 10) ----------------------------------------------------------
+export type AssistantIntent = "places" | "dish" | "healthy";
+
+export interface AssistantQuery {
+  query: string;
+  near_area?: string;
+  near_lat?: number;
+  near_lon?: number;
+}
+
+export interface AssistantChip {
+  field: string;
+  value: string;
+  matched_text: string | null;
+}
+
+export interface AssistantDish {
+  id: string;
+  name: string;
+  price_bdt: number | null;
+  price_checked_at: string | null;
+  is_vegetarian: boolean | null;
+  place: {
+    slug: string;
+    name: string;
+    category_name: string;
+    area_name: string | null;
+    rating: RatingBrief | null;
+    synthetic_dataset: SyntheticDataset | null;
+  };
+  distance: DistanceInfo | null;
+}
+
+export interface AssistantResponse {
+  intent: AssistantIntent;
+  /** Always the local rule parser; no external AI service is called. */
+  parser: {
+    kind: "rules";
+    model: null;
+    fallback_reason: null;
+  };
+  interpretation: {
+    budget_bdt: number | null;
+    max_walk_minutes: number | null;
+    origin: { source: "none" | "area" | "coordinates"; area: AreaRef | null };
+    origin_reason: "question" | "department" | "chosen" | "saved" | "none";
+    department: string | null;
+    dish: string | null;
+    health_tags: HealthTag[];
+    vegetarian_only: boolean;
+    mode: RecommendationModeKey;
+    chips: AssistantChip[];
+  };
+  notes: string[];
+  recommendations: RecommendationResponse | null;
+  dishes: AssistantDish[];
+  healthy: { item: HealthyItem; distance: DistanceInfo | null }[];
+  total: number;
+}

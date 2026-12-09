@@ -10,6 +10,7 @@ const BUDGETS = [
   { href: "/places?budget=50", label: "Under Tk 50" },
   { href: "/places?budget=80", label: "Meals under Tk 80" },
   { href: "/places?budget=120", label: "Under Tk 120" },
+  { href: "/combo", label: "Build a meal for Tk 100" },
 ];
 
 const KINDS = [
@@ -19,6 +20,12 @@ const KINDS = [
   { href: "/places?category=street-food", label: "Street food" },
   { href: "/places?category=cafe", label: "Cafés" },
   { href: "/places?view=map", label: "Map view" },
+  { href: "/compare", label: "Compare places" },
+  { href: "/healthy", label: "Healthy food" },
+  { href: "/crowd", label: "Crowd now" },
+  { href: "/campus", label: "Campus picks" },
+  { href: "/budget", label: "Budget planner" },
+  { href: "/assistant", label: "Ask MealMind" },
 ];
 
 /** Dishes students search for; each tile runs a real dish search. */
@@ -45,6 +52,10 @@ const SIGNALS = [
   {
     title: "Every rating shows its count",
     text: "Taste, quality, hygiene, environment and value from students, with how many rated. Few ratings are pulled toward typical.",
+  },
+  {
+    title: "Defaults from 51 DU students",
+    text: "Without your own settings, price, distance, quality, hygiene, environment and reviews are weighted the way surveyed students rated them.",
   },
   {
     title: "Hygiene is student impressions",
@@ -122,7 +133,7 @@ export default function HomePage() {
             </nav>
           </div>
           <FoodPhoto
-            image="tsc-tea-stall"
+            image="curzon-hall"
             large
             priority
             credit
@@ -197,6 +208,12 @@ export default function HomePage() {
             className="mt-3 inline-block text-sm font-medium text-teal underline underline-offset-4"
           >
             Read how data and ratings work
+          </Link>
+          <Link
+            href="/about/survey"
+            className="mt-3 ml-4 inline-block text-sm font-medium text-teal underline underline-offset-4"
+          >
+            Survey results
           </Link>
         </section>
       </div>

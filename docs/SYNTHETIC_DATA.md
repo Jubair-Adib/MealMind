@@ -22,7 +22,9 @@ seed command.
 **Real reference geography is not synthetic.** University of Dhaka neighbourhoods (TSC, Nilkhet,
 Palashi, Shahbagh, Azimpur, Chankharpul, Bakshibazar, Katabon, Doel Chattar, Arts Faculty,
 Science Library, Charukola, DU Metro Station), 17 residential halls and 46 departments/institutes
-are inserted by migration `0009` with `data_source = public_record`. Coordinates come from
+are inserted by migration `0009` with `data_source = public_record`; migration `0019` adds the
+two departments named in the student survey (Pharmacy, Disaster Science and Climate Resilience;
+names only). Coordinates come from
 OpenStreetMap (Overpass API, data timestamp 2026-12-01T11:43:06Z; © OpenStreetMap contributors,
 ODbL) and record the OSM element in `location_source`. Hall points are a representative feature
 inside the hall (building, mosque, entrance road) — approximate and unsurveyed. Three halls had
@@ -69,8 +71,11 @@ DEMO_MODE=true make dev       # show it in the app (add DEMO_MODE=true to .env t
 ## 4. Methodology and assumptions
 
 All numbers below are **engineering assumptions chosen to look plausible**, not measurements and
-not survey results. The pilot survey (21 respondents) only informed the general direction
-(e.g. most students spend ≤ Tk 80); it was not used to fit any distribution.
+not survey results, **except the synthetic students' mix** (generator 1.1.0, ADR 0022): their
+archetype shares, budgets (per archetype, smoothed toward the overall mix), comfortable walking
+limits and residency are drawn from the `demo_calibration` block of the DU survey summary
+(51 respondents, `docs/SURVEY.md`). Only shares are used; every demo student stays fictional.
+Archetype weight centres, places, prices and ratings remain assumptions.
 
 **Places (80).** 14 canteens, 10 hall-dining rooms, 14 restaurants, 12 cafés, 14 tong shops,
 16 street-food stalls, spread over 12 real neighbourhood hubs, 40–380 m from the hub point in a

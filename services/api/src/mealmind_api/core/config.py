@@ -136,6 +136,11 @@ class Settings(BaseSettings):
             raise ValueError("ROUTING_PROVIDER=test_fixture is only allowed when ENVIRONMENT=test")
         return self
 
+    # ---- AI Food Assistant (docs/adr/0021) -------------------------------------------------
+    # Questions are read by the local rule parser only; no external AI service is called and
+    # no student text leaves the server (the optional Claude parser was removed).
+    assistant_queries_per_ip: int = Field(default=60, ge=1)  # per RATE_LIMIT_WINDOW_SECONDS
+
     # ---- Institutions, demo mode and reviews (Phase 5) ----------------------------------
     # The institution this deployment serves (University of Dhaka). Multi-institution
     # switching is not exposed yet; every query is still scoped by institution.
@@ -189,8 +194,16 @@ class Settings(BaseSettings):
     # Hard cap on any request body (413 above it); must exceed the import size + JSON overhead.
     max_request_body_bytes: int = Field(default=2_500_000, ge=10_000, le=50_000_000)
 
-    email_backend: Literal["dev_outbox", "disabled"] = "dev_outbox"
+    email_backend: Literal["dev_outbox", "smtp", "disabled"] = "dev_outbox"
     dev_mail_outbox_dir: str = ".tmp/mail"
+    # SMTP delivery (EMAIL_BACKEND=smtp), e.g. Gmail: smtp.gmail.com, port 587, STARTTLS, an
+    # App Password (not the account password). Port 465 uses implicit TLS instead.
+    smtp_host: str | None = None
+    smtp_port: int = Field(default=587, ge=1, le=65535)
+    smtp_username: str | None = None
+    smtp_password: SecretStr | None = None
+    smtp_from: str | None = None
+    smtp_timeout_seconds: float = Field(default=15.0, gt=0, le=120)
     public_web_url: str = "http://127.0.0.1:3000"
 
     @property
@@ -215,6 +228,23 @@ class Settings(BaseSettings):
         if isinstance(value, str):
             return [ip.strip() for ip in value.split(",") if ip.strip()]
         return value
+
+    @model_validator(mode="after")
+    def _smtp_complete(self) -> Settings:
+        if self.email_backend == "smtp":
+            missing = [
+                name
+                for name, value in (
+                    ("SMTP_HOST", self.smtp_host),
+                    ("SMTP_FROM", self.smtp_from),
+                )
+                if not value
+            ]
+            if bool(self.smtp_username) != bool(self.smtp_password):
+                missing.append("both SMTP_USERNAME and SMTP_PASSWORD (or neither)")
+            if missing:
+                raise ValueError("EMAIL_BACKEND=smtp needs " + ", ".join(missing))
+        return self
 
     @model_validator(mode="after")
     def _production_safety(self) -> Settings:

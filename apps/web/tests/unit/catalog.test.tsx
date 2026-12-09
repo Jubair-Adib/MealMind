@@ -4,7 +4,7 @@ import { PlacesExplorer } from "@/app/places/places-explorer";
 import { LocationProvider } from "@/components/location/location-provider";
 import { dhakaLocalToIso } from "@/lib/admin-options";
 import { formatBdt, priceRangeLabel, verificationLine } from "@/lib/catalog-format";
-import { placeQueryString } from "@/services/catalog";
+import { mapQueryString, placeQueryString } from "@/services/catalog";
 import type { PlaceListItem } from "@/types/api";
 
 vi.mock("next/navigation", () => ({
@@ -56,6 +56,16 @@ describe("catalogue formatting", () => {
     expect(qs.get("offset")).toBe("40");
     expect(qs.get("sort")).toBe("price_low");
     expect(new URLSearchParams(placeQueryString({})).get("sort")).toBeNull();
+  });
+
+  it("asks the map for every match: same filters, no sort or paging", () => {
+    const qs = new URLSearchParams(
+      mapQueryString({ q: "khichuri", budget: 80, area: "nilkhet", sort: "price_low", page: 3 }),
+    );
+    expect(qs.get("q")).toBe("khichuri");
+    expect(qs.get("budget_bdt")).toBe("80");
+    expect(qs.get("area")).toBe("nilkhet");
+    expect(qs.has("limit") || qs.has("offset") || qs.has("sort")).toBe(false);
   });
 
   it("converts Dhaka local times to explicit +06:00 timestamps", () => {

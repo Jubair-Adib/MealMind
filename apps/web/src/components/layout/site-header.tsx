@@ -15,9 +15,11 @@ const LINKS = [
     label: "For you",
     match: (p: string) => p.startsWith("/recommendations"),
   },
+  { href: "/combo", label: "Build a meal", match: (p: string) => p.startsWith("/combo") },
+  { href: "/plan", label: "Plan a meal", match: (p: string) => p.startsWith("/plan") },
 ];
 
-/** Slim top bar: brand, the two student destinations, a search field (desktop), account. */
+/** Slim top bar: brand, the student destinations, a search field (desktop), account. */
 export function SiteHeader() {
   const pathname = usePathname() ?? "/";
   if (pathname.startsWith("/admin")) return <AdminHeader />;
@@ -42,7 +44,8 @@ export function SiteHeader() {
                 aria-current={active ? "page" : undefined}
                 className={cn(
                   "relative flex items-center px-2.5 text-[0.95rem] font-medium transition-colors sm:px-3",
-                  l.href === "/recommendations" && "max-sm:hidden",
+                  l.href !== "/places" && "max-sm:hidden",
+                  l.href === "/combo" && "max-lg:hidden",
                   active ? "text-foreground" : "text-muted-foreground hover:text-foreground",
                   "after:absolute after:inset-x-2.5 after:bottom-0 after:h-[3px] after:rounded-t-sm after:bg-teal after:transition-transform after:duration-200 sm:after:inset-x-3",
                   active ? "after:scale-x-100" : "after:scale-x-0",

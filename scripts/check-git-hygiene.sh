@@ -15,7 +15,8 @@ must_ignore=(
   apps/web/.next/x apps/web/.next-e2e/x apps/web/next-env.d.ts apps/web/tsconfig.tsbuildinfo
   .tmp/mail/20261201-x.json .tmp/e2e-mail/x.json .env.tmp
   services/api/src/mealmind_api/__pycache__/x.pyc .pytest_cache/x .mypy_cache/x .ruff_cache/x
-  data/raw/survey.csv data/processed/features.parquet
+  data/raw/survey.csv data/raw/survey/responses_2026-12-07.csv data/processed/features.parquet
+  data/processed/survey/du_food_survey_2026_anonymised.csv
   artifacts/models/model.joblib artifacts/reports/metrics.json
   key.pem id_ed25519 secrets/x.key credentials.json service-account.json .npmrc
   db.dump backup.sql.gz playwright-report/index.html test-results/x
@@ -62,6 +63,19 @@ if grep -nIE '(-----BEGIN [A-Z ]*PRIVATE KEY-----|AKIA[0-9A-Z]{16}|ghp_[A-Za-z0-
   "${files[@]}" 2>/dev/null; then
   err "secret-like pattern found (see lines above)"
 fi
+
+echo "6) Row-level survey responses must not be committable (docs/SURVEY.md §2)"
+# Any spreadsheet-like file carrying the survey form's question columns is a response export,
+# with or without the name column. Only the aggregate summary JSON may be committed.
+for f in "${files[@]}"; do
+  [ -f "$f" ] || continue
+  case "$f" in
+    *.csv|*.tsv|*.xls|*.xlsx|*.ods|*.txt)
+      if grep -qiE 'What matters most when choosing a food place|how far is this place from where you normally' "$f"; then
+        err "survey response export committable: $f"
+      fi ;;
+  esac
+done
 
 if [ "$fail" -ne 0 ]; then echo "git hygiene: FAILED"; exit 1; fi
 echo "git hygiene: OK (${#files[@]} committable files checked)"

@@ -1,6 +1,13 @@
 "use client";
 
-import { Compass, House, MessageSquareText, Sparkles, UserRound } from "lucide-react";
+import {
+  CalendarCheck,
+  Compass,
+  House,
+  MessageSquareText,
+  Sparkles,
+  UserRound,
+} from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ComponentType } from "react";
@@ -32,6 +39,14 @@ export function MobileNav() {
       icon: Sparkles,
       match: (p) => p.startsWith("/recommendations"),
     },
+    me
+      ? {
+          href: "/plan",
+          label: "Plan",
+          icon: CalendarCheck,
+          match: (p) => p.startsWith("/plan"),
+        }
+      : null,
     me
       ? {
           href: "/account/reviews",

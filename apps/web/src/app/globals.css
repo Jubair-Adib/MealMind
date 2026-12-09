@@ -190,6 +190,8 @@
   --color-chart-3: var(--chart-3);
   --color-chart-2: var(--chart-2);
   --color-chart-1: var(--chart-1);
+  --color-chart-actual: var(--chart-actual);
+  --color-chart-forecast: var(--chart-forecast);
   --color-ring: var(--ring);
   --color-rating: var(--rating);
   --color-input: var(--input);
@@ -253,6 +255,9 @@
   --chart-3: #f2b21b;
   --chart-4: #2e7d4f;
   --chart-5: #565c78;
+  /* Actual vs. forecast lines (validated pair: CVD and normal-vision separation, contrast). */
+  --chart-actual: #00819f;
+  --chart-forecast: #b47f00;
   --radius: 0.375rem;
   --sidebar: #ffffff;
   --sidebar-foreground: #22264b;
@@ -296,6 +301,8 @@
   --chart-3: #f2b21b;
   --chart-4: #6cc58f;
   --chart-5: #b4b8d2;
+  --chart-actual: #2eabbd;
+  --chart-forecast: #c98f14;
   --sidebar: #1e2140;
   --sidebar-foreground: #eef0fa;
   --sidebar-primary: #f2b21b;

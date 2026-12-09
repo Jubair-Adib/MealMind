@@ -7,7 +7,7 @@ from datetime import datetime
 
 from fastapi import APIRouter, Query
 from pydantic import BaseModel, ConfigDict, Field
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 
 from mealmind_api.core.errors import ConflictError, NotFoundError
 from mealmind_api.db.enums import AccountStatus, DuVerificationStatus, UserRole
@@ -93,6 +93,17 @@ def update_user(
     changes: dict[str, str] = {}
     if body.role is not None and body.role != user.role:
         changes["role"] = f"{user.role.value}->{body.role.value}"
+        if user.role == UserRole.CANTEEN_MANAGER:
+            # Leaving the manager role ends every canteen assignment, so a later promotion
+            # never silently restores access to old canteens' sales data.
+            from mealmind_api.modules.canteen_demand.models import CanteenManagerAssignment
+
+            mine = CanteenManagerAssignment.user_id == user.id
+            removed = db.scalar(
+                select(func.count()).select_from(CanteenManagerAssignment).where(mine)
+            )
+            db.execute(delete(CanteenManagerAssignment).where(mine))
+            changes["canteen_assignments_removed"] = str(removed or 0)
         user.role = body.role
         revoke_user_sessions(db, user.id, "role_changed")
     if body.status is not None and body.status != user.status:

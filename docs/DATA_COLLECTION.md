@@ -244,6 +244,25 @@ At least one observation value is required per row.
 3. API (scripts): `POST /api/v1/admin/imports/preview` and `/commit` with
    `{"kind", "filename", "content"}` (admin session + CSRF), see `docs/API.md`.
 4. Templates: `data/templates/*.csv` or **Download template** in the UI.
+4a. **Draft from OpenStreetMap** (food places only): `make osm-food-places` sends one Overpass
+   request for named restaurants, cafés, fast food, food courts and food-related
+   `amenity=fixme` notes in the DU area, and writes
+   `data/processed/osm/food_places_osm_<date>.csv` (git-ignored; the raw response goes to
+   `data/raw/osm/`). `make osm-food-places json=data/raw/osm/<file>.json` rebuilds it offline.
+   The draft copies only OSM facts (name, point, address, opening hours) with
+   `data_source=public_record`, `coordinate_method=external_reference`, `verified=no`,
+   `publish=no` and the OSM element plus "© OpenStreetMap contributors (ODbL)" in
+   `source_note`. No rating, review, hygiene value, menu or price is created. Only places
+   within 500 m of a DU area are kept; a name that mentions a DU hall gets that hall's area,
+   a name that mentions any other hall (e.g. BUET halls) is left out and listed, bare names
+   like "Canteen" or "Hall Dining" are left out, and spacing/punctuation in names is tidied. **Check every
+   row** (OSM points can be outdated or misplaced; `amenity=fixme` rows are flagged), delete
+   wrong ones, then import it like any other file and publish places individually.
+   Review decisions can also be kept in a small CSV (`place_ref,decision,area,note`;
+   decisions `publish`, `keep_unpublished`, `exclude`) and applied with
+   `make osm-review draft=<draft.csv> decisions=<review.csv> [default=publish]`, which writes
+   `<draft>_reviewed.csv`. `verified` always stays `no`: only an on-site check or the owner
+   can verify a place.
 5. Every commit is recorded in **Recent imports** with counts and a link to the original file,
    and in the audit log.
 
@@ -257,5 +276,6 @@ At least one observation value is required per row.
 - [ ] Hygiene/environment values described as team observations with dates, never as
       certification or official inspection results.
 - [ ] Synthetic data never mixed with real data, and excluded from evaluation datasets.
-- [ ] Survey/pilot data (21 respondents, mostly CSE) is not part of this dataset and is not
-      treated as representative of all DU students.
+- [ ] Survey data (51 respondents, `docs/SURVEY.md`) is not part of this dataset and is not
+      treated as representative of all DU students. Its place mentions (admin "Survey field
+      list") only set the order of field visits; they are never place ratings.

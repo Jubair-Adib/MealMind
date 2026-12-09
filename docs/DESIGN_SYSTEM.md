@@ -30,6 +30,22 @@ A dark palette (`.dark`) mirrors these roles: ink `#15172B` background, turmeric
 primary. Category marks use six fixed tints (canteen teal, hall-dining indigo, restaurant red,
 café brown, tong-shop turmeric, street-food green), each pairing ≥ 4.5:1 for its icon.
 
+### Chart colours
+
+These are used only in data charts; the first user is the canteen-demand chart.
+
+| Token | Light | Dark | Use |
+| --- | --- | --- | --- |
+| `--chart-actual` | `#00819F` | `#2EABBD` | Recorded values (solid line) |
+| `--chart-forecast` | `#B47F00` | `#C98F14` | Model predictions (dashed line) |
+
+- **Validation:** both pairs passed the dataviz palette validator (CVD and normal-vision
+  separation, contrast against the card surface) in light and dark mode. Teal paired with leaf
+  failed normal-vision separation and was rejected.
+- **Never colour alone:** each series also has a line style, a legend, an end label and a table
+  view.
+- **Text colour:** text uses text tokens, never the series colours.
+
 ### Typography
 
 | Role | Face | Weight | Size |

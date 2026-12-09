@@ -51,7 +51,7 @@ Base path `/api/v1`. Live, authoritative schema: `GET /api/v1/openapi.json` (Swa
 | POST | `/admin/verification-requests/{id}/approve` | admin | ✓ | `{decision_note}` (3–1000 chars) |
 | POST | `/admin/verification-requests/{id}/reject` | admin | ✓ | `{decision_note}` |
 | GET | `/admin/users` | admin | | `?q=<email prefix>` + pagination |
-| PATCH | `/admin/users/{id}` | admin | ✓ | `{role?, status?, reason}`; revokes target's sessions; not on self |
+| PATCH | `/admin/users/{id}` | admin | ✓ | `{role?, status?, reason}`; revokes target's sessions; not on self; moving a user away from `canteen_manager` removes all their canteen assignments |
 
 Key response shapes (see OpenAPI for full schemas):
 
@@ -73,6 +73,7 @@ Key response shapes (see OpenAPI for full schemas):
 | Method | Path | Description |
 | --- | --- | --- |
 | GET | `/places` | Paginated discovery of **published, non-archived** places |
+| GET | `/map/places` | Every matching place **with coordinates** for the map: same filters as `GET /places`, no sort or paging, ordered by name, at most 500 (`truncated`, `total`, `places_without_location`) |
 | GET | `/places/{slug}` | Place details incl. coordinates, provenance, price summary, field-observation summary (404 for drafts/archived) |
 | GET | `/places/{slug}/menu` | Non-archived menu items; `price_bdt: null` = unknown |
 | GET | `/areas` | Campus areas with kind, optional centroid and public place count |
@@ -281,6 +282,144 @@ Fallback reasons: `requested_weighted`, `mode_uses_rules`, `disabled_by_configur
 | DELETE | `/me/favorites/{slug}` | signed in + CSRF | Remove a saved place (204; 404 if not saved) |
 
 `save` feedback on a recommendation (Phase 7) also adds the place to the saved places.
+
+> **Scope.** The sections below cover the ten extended features approved by the owners on
+> 2026-12-09 (ADRs 0012–0021). Every state-changing endpoint requires the session-bound CSRF
+> token.
+
+## Implemented endpoints (canteen demand prediction, 2026-12-05)
+
+See [ADR 0012](adr/0012-canteen-demand-prediction.md).
+
+- **Access:** administrators only. Every response is `Cache-Control: private, no-store`.
+- **Places:** only `canteen` and `hall-dining` places of the admin's own institution that are
+  visible in the current mode.
+
+| Method | Path | Auth | Description |
+| --- | --- | --- | --- |
+| GET | `/admin/canteen-demand/places` | admin | Places available for demand records |
+| GET | `/admin/canteen-demand/places/{id}/days/{YYYY-MM-DD}` | admin | Day sheet: calendar flags plus one row per (item, meal time) with price, pre-orders, prepared, sold, leftover and sold-out. Items default to meal times by category |
+| PUT | `/admin/canteen-demand/places/{id}/days/{YYYY-MM-DD}` | admin + CSRF | Save the sheet. An empty row clears it. Future days (at most 14 ahead) accept pre-orders only. 422 on rule violations or another place's item. Rows inherit the place's provenance. Audit-logged |
+| GET | `/admin/canteen-demand/places/{id}/forecast?target_date&shortage_cost&waste_cost` | admin | Forecast for the target date (default: tomorrow in Asia/Dhaka, at most 7 days ahead). Costs are > 0 and ≤ 10 (defaults 1.5 and 1.0) |
+
+The forecast response includes:
+- `method`: `model`, `baseline` or `insufficient_history`;
+- `model_version`, `trained_through`, `history_days`, `training_rows`;
+- `critical_ratio`;
+- `calendar`;
+- per item: `predicted`, `range_low`, `range_high` (the q10 and q90 values from the learned model
+  only), `recommended_prep`, `pre_orders`, `sold_same_day_last_week`, and `actual_sold` for
+  past dates (values are null when there is no history);
+- `totals` and per-meal `meals`;
+- `evaluation`: hold-out MAE, RMSE, WAPE and bias for the model and both baselines, model range
+  coverage, and out-of-sample daily `actual`/`predicted`/`baseline` points;
+- `notes`.
+
+## Implemented endpoints (student meal plans, 2026-12-05)
+
+A meal plan (intention) is a student's non-binding note of what they will probably eat at a
+canteen in one meal period: no payment and no order (ADR 0013). All routes need a signed-in
+account; writes need the CSRF header. Responses are `Cache-Control: private, no-store`.
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| GET | `/api/v1/meal-plans/options` | Plannable canteens and hall dining rooms, their available items (`price_bdt`, `meal_times`) and the allowed days (`first_day` = today, `last_day` = today + 7, Asia/Dhaka) |
+| GET | `/api/v1/me/meal-intentions` | Your plans from today on, ordered by day and meal |
+| PUT | `/api/v1/me/meal-intentions/{day}/{meal_time}` | Body `{place_id, menu_item_id}`; creates or replaces your plan for that meal (200). 403 until the account's email is confirmed (when `REVIEW_REQUIRES_VERIFIED_EMAIL`, as for reviews: plans count as pre-orders); 422 when the item is not offered at that meal time (the `meal_times` of `/meal-plans/options`) |
+| DELETE | `/api/v1/me/meal-intentions/{day}/{meal_time}` | Withdraws the plan (204) |
+
+Errors: 401 when signed out; 403 when the CSRF header is missing or a demonstration account
+targets a real canteen; 404 for an unknown or hidden canteen or an item not at that canteen;
+422 for a day outside the window or an unknown `meal_time`.
+
+The canteen demand endpoints now report `student_plans` on each forecast item, in the forecast
+totals and on each day-sheet row. A forecast's `pre_orders` includes the student plans.
+
+## Implemented endpoints (canteen managers, 2026-12-05)
+
+Role `canteen_manager` (ADR 0014). The canteen demand routes above now accept admins **and**
+canteen managers. A manager sees only assigned canteens: `GET /places` lists only those, and
+every other canteen returns 404.
+
+| Method | Path | Who | Purpose |
+| --- | --- | --- | --- |
+| GET | `/api/v1/admin/canteen-demand/places/{place_id}/dashboard?day=` | admin, manager | One day's `meals_sold`, `meals_prepared`, `leftover` (+ `leftover_unrecorded`), `revenue_bdt` (estimated: sold × price; `revenue_unpriced_items`), `sold_same_day_last_week`, `rating_average` + `rating_count`, `student_plans_next_day`, `items[]` (sold, prepared, leftover, sold_out, revenue_bdt). Default day: today if recorded, else the latest recorded day; future days return 404. |
+| GET | `/api/v1/admin/canteen-demand/places/{place_id}/managers` | admin | The canteen's managers |
+| POST | `/api/v1/admin/canteen-demand/places/{place_id}/managers` | admin | Body `{email}`: make a student (or manager) of the admin's institution a manager of this canteen; returns the list. 404 unknown email, 409 admin/moderator or inactive account, 403 synthetic account for a real canteen |
+| DELETE | `/api/v1/admin/canteen-demand/places/{place_id}/managers/{user_id}` | admin | Remove; the last canteen turns the account back into a student (204) |
+
+Role changes end the account's sessions. Writes need the CSRF header and are audit-logged.
+
+## Implemented endpoints (smart meal combos, 2026-12-05)
+
+Public, no sign-in (ADR 0015). `Cache-Control: public, max-age=60`.
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| GET | `/api/v1/meal-combos?budget_bdt=&groups=&limit=` | `budget_bdt` 10–1000 (hard limit), `groups` repeated from `rice`, `protein`, `vegetable`, `dal` (default all four), `limit` 1–20 (default 5). Returns `budget_bdt`, `wanted`, `places_considered` and `combos[]`: per place the cheapest set of priced, available items that covers the most wanted groups — `place` (id, slug, name, category, area, rating average and count, `synthetic_dataset`), `items[]` (name, `price_bdt`, `price_checked_at`, `groups`), `total_bdt`, `saved_bdt`, `covered`, `missing`. Ranked by groups covered, total, rating, name. 422 on invalid input. |
+
+## Implemented endpoints (place comparison, 2026-12-05)
+
+ADR 0016. Optional sign-in (saved preferences are used when signed in); `Cache-Control: private,
+no-store`.
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| GET | `/api/v1/recommendations/compare?places=&places=[&places=]` | Two or three different slugs (422 otherwise; 404 if one is not a visible published place), plus the usual recommendation query (`near_area` or `near_lat`/`near_lon`, `budget_bdt`, `mode`, `imp_*` …). Returns `mode`, `context`, `places[]` in the order requested (`eligible`, `excluded_reason`, `rank`, `item` = the same item as `/recommendations/places/{slug}`) and `best`: row (`price`, `walk`, `quality`, `hygiene`, `environment`, `reviews`, `match`) → slugs of the best place(s), present only when at least two places have evidence. |
+
+## Implemented endpoints (healthy food and nutrition, 2026-12-05)
+
+ADR 0017. Values are per serving and always carry `basis` (`estimate` or `verified`) and `source`.
+
+| Method | Path | Who | Purpose |
+| --- | --- | --- | --- |
+| GET | `/api/v1/healthy-items?filters=&budget_bdt=&verified_only=&sort=&limit=&offset=` | public | Available items of visible published places **with recorded nutrition**. `filters` repeated from `high_protein`, `low_calorie`, `vegetarian`, `less_oily`, `balanced`, `budget_protein` (AND); `sort` `price` (default), `protein`, `calories`, `protein_per_taka`. Returns `items[]` (price, place, `nutrition`, matched `tags`, `protein_per_taka`), `total`, `rules` (the rule text per tag) and `items_with_nutrition`. `Cache-Control: public, max-age=60`. |
+| PUT | `/api/v1/admin/menu-items/{item_id}/nutrition` | admin | Body `serving_description`, `serving_grams?`, `calories_kcal`, `protein_g`, `carbs_g`, `fat_g`, `basis`, `source` (≥ 3 chars). 422 when calories do not match the macros. Returns the admin menu item. Audit-logged. |
+| DELETE | `/api/v1/admin/menu-items/{item_id}/nutrition` | admin | Remove the values (the item then matches no nutrition filter). Audit-logged. |
+
+### AI Food Assistant (Feature 10, ADR 0021)
+
+| Method | Path | Who | Purpose |
+| --- | --- | --- | --- |
+| POST | `/api/v1/assistant/search` | public, CSRF, rate-limited per IP | Body `query` (2–300 chars, Bangla/English/Banglish; never stored), optional `near_area` or `near_lat`+`near_lon` (used when the question names no place). Returns `intent` (`places`, `dish`, `healthy`), `parser` (`kind` always `rules`; `model` and `fallback_reason` always null — no external LLM is called), `interpretation` (`budget_bdt`, `max_walk_minutes`, `origin`, `origin_reason`, `department`, `dish`, `health_tags`, `vegetarian_only`, `mode`, `chips[]` with `matched_text`), `notes`, and one result kind: `recommendations` (a normal recommendation response, top 5), `dishes[]` (menu items of open places with price, check date, place, rating, walking estimate) or `healthy[]` (healthy-food items with walking estimate), plus `total`. Results come only from the database. `private, no-store`. |
+
+### Meal budget planner (Feature 09, ADR 0020)
+
+| Method | Path | Who | Purpose |
+| --- | --- | --- | --- |
+| GET | `/api/v1/me/budget-plan` | signed in | The saved plan, or the example allocation with `saved=false`: `total_bdt`, `days`, `per_day_bdt`, `shares` (`breakfast`, `lunch`, `snacks`, `dinner` %) and `meals[]` (`meal`, `share_pct`, `amount_bdt`; whole taka, sum = per day). `private, no-store`. |
+| PUT | `/api/v1/me/budget-plan` | signed in, CSRF | Body `total_bdt`, `days` (1–31), `shares` (sum 100). Tk 20–2,000 per day. 422 otherwise. |
+| DELETE | `/api/v1/me/budget-plan` | signed in, CSRF | Forget the plan (returns the example). |
+| GET | `/api/v1/budget-plan/options?total_bdt=&days=&breakfast_pct=&lunch_pct=&snacks_pct=&dinner_pct=` | public | `plan` (the allocation, as above) and `meals[]`: `amount_bdt`, `items_within`, `places_within`, `options[]` (one item per place, the dearest within the amount, best adjusted rating first, max 3), `cheapest_bdt`, `shortfall_bdt` (when nothing fits). `categories` lists the menu categories counted per meal. `Cache-Control: public, max-age=60`. |
+
+### Hall and department picks (Feature 08, ADR 0019)
+
+| Method | Path | Who | Purpose |
+| --- | --- | --- | --- |
+| GET | `/api/v1/recommendations/campus?near_area=&near_lat=&near_lon=&budget_bdt=&max_walk_minutes=&vegetarian_only=&use_saved_area=` | signed in | Five `sections` (`department_popular`, `hall_popular`, `near_department`, `trending_near_you`, `hidden_gems`), each with `title`, `rule`, `status` (`ok`, `empty`, `needs_department`, `needs_hall`, `needs_location`, `no_department_area`), `anchor` (area distances are measured from) and `picks[]` (`item` = a normal recommendation item, `final_score` = 0.7 × score + 0.3 × popularity, `popularity`, `students`, `signal`). Hard filters (budget, walking limit from the anchor) apply before popularity. Popularity counts other students' published reviews of 4★+ with at least 3 students per group. Also returns `department`, `hall`, `context`, `popularity_weight`, `min_students`, `notes`. `private, no-store`. |
+
+### Live crowd and waiting time (Feature 07, ADR 0018)
+
+| Method | Path | Who | Purpose |
+| --- | --- | --- | --- |
+| GET | `/api/v1/crowd` | public | `live[]`: places with a report in the last 30 min (`live_minutes`), quietest first, each with `status` (`level` low/moderate/busy, `wait_band`, `wait_min_minutes`, `wait_max_minutes` (null = open-ended), `source` staff/student, `reports`, `confidence`, `updated_at`, `age_minutes`). `not_live[]`: reported in the last 12 h but not in the live window (no level shown). `no-store`. |
+| GET | `/api/v1/places/{slug}/crowd` | public | One place's `status` (not live: `level` null, `updated_at` = last report), and `you` (signed in: `can_report`, `reason`, `source`, `next_report_at`; else null). `private, no-store`. 404 for unknown/unpublished places. |
+| POST | `/api/v1/places/{slug}/crowd-reports` | signed in, CSRF | Body `level`, `wait_band` (`under_5`, `5_to_10`, `10_to_20`, `over_20`). Staff (the place's canteen manager or an admin) set the status on their own (audit `crowd.staff_update`); students: 403 until their email is confirmed (when `REVIEW_REQUIRES_VERIFIED_EMAIL`, the same rule as reviews), 429 if they reported the place in the last 10 min, 20 reports per account per hour. 403 for synthetic accounts on real places. Returns the new place crowd (201). |
+
+Also: `MenuItemOut.nutrition` (public menu and admin menu) and, on `/meal-combos`, `protein_g` +
+`protein_basis` per combo (null unless every item has recorded nutrition).
+
+## Implemented endpoints (student survey, 2026-12-08)
+
+ADR 0022, `docs/SURVEY.md`. Aggregates only; the raw responses are never served.
+
+| Method | Path | Who | Purpose |
+| --- | --- | --- | --- |
+| GET | `/api/v1/survey/summary` | public | The committed survey summary without admin fields: `n`, `waves` (size and dates only), `report_pilot_check`, `respondents` (department/hall/living groups < 5 combined), `importance[]` (mean, sd, `ci95`, `top2_share`, distribution), `defaults` (weights + `weights_ci95`, `budget_bdt`, `max_walk_minutes`, `flexibility_pct`, `method`), `spend`, `walking`, `tradeoffs`, `mode_preference`, `current_habits`, `product`, `demo_calibration`, `data_quality`. 404 when `INSTITUTION_SLUG` is not `du`. `public, max-age=3600`. |
+| GET | `/api/v1/admin/survey/field-survey-candidates` | admin (DU) | Places named in Q7/Q8 with `respondents`, `as_go_to`, `as_nearest`, `area_hint`, `unmatched_answers` and a note that these are not ratings. `private, no-store`. |
+
+Also: `GET /recommendation-modes` now lists best overall first, then modes by survey priority
+(Q25), each with `survey_share` (null for best overall).
 
 ## Planned contracts (documented only — NOT implemented yet)
 

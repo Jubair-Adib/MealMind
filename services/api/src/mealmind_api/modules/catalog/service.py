@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 import unicodedata
 import uuid
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from typing import Any, Literal
 
@@ -46,6 +46,8 @@ from mealmind_api.modules.catalog.models import (
 )
 from mealmind_api.modules.geo.distance import estimate_walk, minutes_label
 from mealmind_api.modules.identity.models import User
+from mealmind_api.modules.nutrition.facts import nutrition_out
+from mealmind_api.modules.nutrition.models import MenuItemNutrition
 
 Visibility = Literal["draft", "published", "archived"]
 
@@ -394,6 +396,25 @@ def list_public_places(
     return [_list_item(r, filters.has_price_filter, settings) for r in rows], int(total)
 
 
+MAP_PLACES_MAX = 500
+
+
+def list_public_map_places(
+    db: Session, filters: PlaceFilters, *, settings: Settings | None = None
+) -> tuple[list[s.PlaceListItem], int, int]:
+    """Matching places with coordinates for the map: (items by name, total with
+    coordinates, matching places without coordinates). At most MAP_PLACES_MAX items."""
+    plain = replace(filters, sort="name")
+    stmt, ps, _ = _place_select(plain)
+    located = stmt.where(FoodPlace.location.is_not(None))
+    total = db.execute(
+        select(func.count()).select_from(located.order_by(None).subquery())
+    ).scalar_one()
+    rows = db.execute(_order(located, "name", ps).limit(MAP_PLACES_MAX)).all()
+    items = [_list_item(r, filters.has_price_filter, settings) for r in rows]
+    return items, int(total), count_places_without_location(db, filters)
+
+
 def list_favorite_places(
     db: Session, user_id: uuid.UUID, filters: PlaceFilters
 ) -> list[s.PlaceListItem]:
@@ -488,8 +509,15 @@ def _menu_rows(db: Session, place_id: uuid.UUID, *, include_archived: bool) -> l
         .subquery("latest_price")
     )
     stmt = (
-        select(MenuItem, MealCategory, latest.c.observed_at, latest.c.history_count)
+        select(
+            MenuItem,
+            MealCategory,
+            MenuItemNutrition,
+            latest.c.observed_at,
+            latest.c.history_count,
+        )
         .outerjoin(MealCategory, MealCategory.id == MenuItem.meal_category_id)
+        .outerjoin(MenuItemNutrition, MenuItemNutrition.menu_item_id == MenuItem.id)
         .outerjoin(latest, latest.c.item_id == MenuItem.id)
         .where(MenuItem.place_id == place_id)
         .order_by(MealCategory.id.asc().nulls_last(), func.lower(MenuItem.name), MenuItem.id)
@@ -530,6 +558,7 @@ def _menu_item_fields(row: Any) -> dict[str, Any]:
         "data_source": item.data_source,
         "is_synthetic": item.is_synthetic,
         "updated_at": item.updated_at,
+        "nutrition": nutrition_out(row.MenuItemNutrition) if row.MenuItemNutrition else None,
     }
 
 

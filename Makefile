@@ -26,8 +26,8 @@ export API_PORT WEB_PORT API_INTERNAL_URL
 .PHONY: help setup bootstrap env install e2e-install \
 	db-up db-down db-logs db-psql db-status db-reset \
 	migrate migrate-test migration migrate-history seed seed-test data-validate \
-	seed-demo demo-reset demo-stats rec-eval \
-	ml-train ml-train-test ml-models ml-activate ml-deactivate ml-rollback ml-real-check \
+	seed-demo demo-reset demo-stats rec-eval survey-build survey-check \
+	ml-train ml-train-test ml-train-e2e ml-models ml-activate ml-deactivate ml-rollback ml-real-check \
 	dev api web stop \
 	lint format typecheck test test-api test-ml test-web test-db e2e build check \
 	audit audit-deps audit-git
@@ -90,6 +90,16 @@ data-validate: ## Offline CSV check: make data-validate kind=food_places file=da
 	@if [ -z "$${kind:-}" ] || [ -z "$${file:-}" ]; then echo 'Usage: make data-validate kind=<campus_areas|food_places|menu_items|field_observations> file=<path>'; exit 2; fi
 	@cd services/api && $(ENV) uv run python -m mealmind_api.modules.data_import validate --kind "$$kind" "$(ROOT)/$$file"
 
+osm-food-places: ## One OpenStreetMap request -> draft data/processed/osm/food_places_osm_<date>.csv for review (never imported automatically)
+	@cd services/api && $(ENV) uv run python -m mealmind_api.modules.data_import osm-food-places $(if $(json),--from-json "$(ROOT)/$(json)",)
+
+osm-review: ## Apply review decisions: make osm-review draft=data/processed/osm/x.csv decisions=data/processed/osm/review.csv [default=publish]
+	@cd services/api && $(ENV) uv run python -m mealmind_api.modules.data_import osm-apply-review "$(ROOT)/$(draft)" "$(ROOT)/$(decisions)" $(if $(default),--default $(default),)
+
+data-import: ## Import like Admin > Imports: make data-import kind=food_places file=data/osm/x.csv admin=EMAIL [commit=1]
+	@if [ -z "$${kind:-}" ] || [ -z "$${file:-}" ] || [ -z "$${admin:-}" ]; then echo 'Usage: make data-import kind=<kind> file=<path> admin=<admin email> [commit=1]'; exit 2; fi
+	@cd services/api && $(ENV) uv run python -m mealmind_api.modules.data_import import --kind "$$kind" "$(ROOT)/$$file" --admin-email "$$admin" $(if $(commit),--commit,)
+
 seed: ## Idempotent SYNTHETIC dev data: [DEV] departments, halls, 3 test accounts, places + menus
 	@cd services/api && $(ENV) SEED_ACCOUNT_PASSWORD="$(SEED_ACCOUNT_PASSWORD)" uv run python -m mealmind_api.seed
 
@@ -105,6 +115,12 @@ demo-reset: ## Remove every demo row (never real data or `make seed` fixtures; r
 demo-stats: ## Print the demo dataset's distribution statistics (no writes)
 	@cd services/api && $(ENV) uv run python -m mealmind_api.modules.demo stats
 
+survey-build: ## Rebuild the committed survey summary from data/raw/survey/ (git-ignored raw export)
+	@cd services/api && $(ENV) uv run python -m mealmind_api.modules.survey build
+
+survey-check: ## Verify the committed survey summary matches the raw export (skips if absent)
+	@cd services/api && $(ENV) uv run python -m mealmind_api.modules.survey check
+
 rec-eval: ## Evaluate the recommendation engine vs baselines on SYNTHETIC data -> artifacts/reports/
 	@cd services/api && $(ENV) uv run python -m mealmind_api.modules.recommendations.evaluate $(if $(seed),--seed $(seed),)
 
@@ -115,6 +131,13 @@ ml-train: ## Train + compare rankers on SYNTHETIC data -> artifacts/models/<vers
 
 ml-train-test: ## Same against the TEST database, reusing an identical existing version (used by `make e2e`)
 	@cd services/api && $(ENV) DATABASE_URL="$(TEST_DATABASE_URL)" $(ML_CLI) train --activate --reuse
+
+ml-train-e2e: ## For `make e2e`: train + evaluate on the TEST DB, then always serve the weighted engine
+	@cd services/api && $(ENV) status=0; \
+	  DATABASE_URL="$(TEST_DATABASE_URL)" $(ML_CLI) train --reuse || status=$$?; \
+	  if [ $$status -ne 0 ] && [ $$status -ne 3 ]; then exit $$status; fi; \
+	  echo "E2E runs with the weighted engine whatever the gate result (docs/ML_EVALUATION.md 3.6)."; \
+	  DATABASE_URL="$(TEST_DATABASE_URL)" $(ML_CLI) deactivate --reason "e2e: weighted engine by design"
 
 ml-models: ## List model versions and the active one
 	@cd services/api && $(ENV) $(ML_CLI) list
@@ -137,14 +160,14 @@ migrate-history: ## Show migration history and current revision
 
 ## ---------- Run ----------
 api: ## Run FastAPI with reload on http://127.0.0.1:$(API_PORT)
-	@cd services/api && $(ENV) uv run uvicorn mealmind_api.main:app --reload --host 127.0.0.1 --port $(API_PORT)
+	@cd services/api && $(ENV) uv run uvicorn mealmind_api.main:app --reload --host 127.0.0.1 --port $(API_PORT) --timeout-keep-alive 65
 
 web: ## Run Next.js dev server on http://127.0.0.1:$(WEB_PORT)
 	@$(ENV) $(WEB_PUBLIC_ENV) pnpm --filter @mealmind/web dev
 
 dev: db-up ## Start DB, API and web together (Ctrl-C stops API + web)
 	@$(ENV) trap 'kill 0' INT TERM EXIT; \
-	  (cd services/api && uv run uvicorn mealmind_api.main:app --reload --host 127.0.0.1 --port $(API_PORT)) & \
+	  (cd services/api && uv run uvicorn mealmind_api.main:app --reload --host 127.0.0.1 --port $(API_PORT) --timeout-keep-alive 65) & \
 	  $(WEB_PUBLIC_ENV) pnpm --filter @mealmind/web dev & \
 	  wait
 
@@ -183,7 +206,7 @@ test-db: ## Database smoke tests (needs `make db-up`)
 E2E_API_PORT ?= 8100
 E2E_WEB_PORT ?= 3100
 
-e2e: db-up migrate-test seed-test ml-train-test ## Self-contained Playwright E2E on the TEST database (ports 8100/3100)
+e2e: db-up migrate-test seed-test ml-train-e2e ## Self-contained Playwright E2E on the TEST database (ports 8100/3100)
 	@$(ENV) NEXT_DIST_DIR=.next-e2e API_INTERNAL_URL=http://127.0.0.1:$(E2E_API_PORT) \
 	  pnpm --filter @mealmind/web build
 	@$(ENV) NEXT_DIST_DIR=.next-e2e E2E_API_PORT=$(E2E_API_PORT) WEB_PORT=$(E2E_WEB_PORT) \
@@ -194,7 +217,7 @@ e2e: db-up migrate-test seed-test ml-train-test ## Self-contained Playwright E2E
 build: ## Production build of the web app
 	@$(ENV) $(WEB_PUBLIC_ENV) pnpm --filter @mealmind/web build
 
-check: lint typecheck test build ## Everything that does not need the database
+check: lint typecheck test survey-check build ## Everything that does not need the database
 
 ## ---------- Security ----------
 audit: audit-deps audit-git ## Supply-chain + vulnerability + git-hygiene checks

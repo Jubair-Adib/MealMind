@@ -43,7 +43,11 @@ export default defineConfig({
   ],
   webServer: [
     {
-      command: `uv run uvicorn mealmind_api.main:app --host 127.0.0.1 --port ${apiPort}`,
+      // The Next.js /api proxy reuses idle keep-alive sockets for about 5 s, the same as
+      // uvicorn's default idle timeout; a socket closed by uvicorn just as Node reuses it gives
+      // `ECONNRESET` and a 500 (seen intermittently on /budget-plan/options). Keep the server's
+      // idle timeout well above the proxy's.
+      command: `uv run uvicorn mealmind_api.main:app --host 127.0.0.1 --port ${apiPort} --timeout-keep-alive 65`,
       cwd: "../../services/api",
       url: `http://127.0.0.1:${apiPort}/api/v1/health`,
       env: apiEnv,

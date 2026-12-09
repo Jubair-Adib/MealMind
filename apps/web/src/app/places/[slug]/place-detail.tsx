@@ -5,6 +5,7 @@ import {
   Bookmark,
   BookmarkCheck,
   Clock,
+  Columns3,
   History,
   MapPin,
   Phone,
@@ -18,6 +19,8 @@ import { CategoryMark } from "@/components/catalog/category-mark";
 import { PriceTicket } from "@/components/catalog/price-ticket";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth";
+import { NutritionFacts } from "@/components/catalog/nutrition-facts";
+import { PlaceCrowd } from "@/components/crowd/place-crowd";
 import { PlaceMatch } from "@/components/recommendations/place-match";
 import { ReviewsSection } from "@/components/reviews/reviews-section";
 import { EmptyState, ErrorState } from "@/components/catalog/states";
@@ -184,6 +187,12 @@ export function PlaceDetailView() {
               >
                 <PenLine className="size-4" aria-hidden="true" /> Reviews
               </a>
+              <Link
+                href={`/compare?places=${encodeURIComponent(place.slug)}`}
+                className="inline-flex h-10 items-center gap-1.5 rounded-md border border-input bg-card px-4 text-sm font-semibold hover:border-foreground/40"
+              >
+                <Columns3 className="size-4" aria-hidden="true" /> Compare
+              </Link>
             </div>
           </dl>
         </div>
@@ -202,6 +211,7 @@ export function PlaceDetailView() {
           aria-label="Plan your visit"
         >
           <PlaceMatch slug={place.slug} />
+          <PlaceCrowd slug={place.slug} />
           <GettingThere place={place} />
           <section aria-labelledby="info-heading" className="space-y-3">
             <h2 id="info-heading" className="text-xl font-bold">
@@ -339,7 +349,7 @@ function MenuSection({ items, slug }: { items: MenuItem[]; slug: string }) {
                   key={item.id}
                   className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2 p-3 sm:p-4"
                 >
-                  <div className="min-w-0">
+                  <div className="min-w-0 flex-1">
                     <p
                       className={
                         item.is_available ? "font-medium" : "font-medium text-muted-foreground"
@@ -361,6 +371,9 @@ function MenuSection({ items, slug }: { items: MenuItem[]; slug: string }) {
                         </span>
                       ) : null}
                       {item.dietary_notes ? <span>{item.dietary_notes}</span> : null}
+                      {item.nutrition ? (
+                        <NutritionFacts nutrition={item.nutrition} compact />
+                      ) : null}
                       {item.price_bdt !== null ? <PriceHistory slug={slug} item={item} /> : null}
                     </div>
                   </div>

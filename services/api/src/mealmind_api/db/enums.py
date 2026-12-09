@@ -9,6 +9,8 @@ class UserRole(enum.StrEnum):
     STUDENT = "student"
     MODERATOR = "moderator"
     ADMIN = "admin"
+    # Runs one or more canteens: sees and records only the canteens assigned to them.
+    CANTEEN_MANAGER = "canteen_manager"
 
 
 class AccountStatus(enum.StrEnum):
@@ -121,6 +123,35 @@ class ReviewStatus(enum.StrEnum):
     WITHDRAWN = "withdrawn"  # by its author; can be re-published by editing
 
 
+class NutritionBasis(enum.StrEnum):
+    """How a menu item's nutrition values were obtained (always shown with the values)."""
+
+    ESTIMATE = "estimate"  # calculated from a cited food-composition table / recipe
+    VERIFIED = "verified"  # measured or confirmed first-hand (e.g. lab analysis, standard recipe)
+
+
+class CrowdLevel(enum.StrEnum):
+    """How busy a place is right now, as reported (Feature 07)."""
+
+    LOW = "low"
+    MODERATE = "moderate"
+    BUSY = "busy"
+
+
+class WaitBand(enum.StrEnum):
+    """Reported waiting time for food, in minutes."""
+
+    UNDER_5 = "under_5"  # 0-5
+    FROM_5_TO_10 = "5_to_10"
+    FROM_10_TO_20 = "10_to_20"
+    OVER_20 = "over_20"
+
+
+class CrowdSource(enum.StrEnum):
+    STAFF = "staff"  # the place's canteen manager or a MealMind admin
+    STUDENT = "student"
+
+
 class SyntheticDataset(enum.StrEnum):
     """Which synthetic dataset a row belongs to. NULL = real data."""
 
@@ -182,3 +213,12 @@ class RecommendationInteractionType(enum.StrEnum):
     TOO_EXPENSIVE = "too_expensive"
     TOO_FAR = "too_far"
     VISIT_INTENT = "visit_intent"  # "I plan to go here" (Phase 7)
+
+
+class MealTime(enum.StrEnum):
+    """Service period of a canteen sales / pre-order record (canteen demand prediction)."""
+
+    BREAKFAST = "breakfast"
+    LUNCH = "lunch"
+    SNACKS = "snacks"
+    DINNER = "dinner"

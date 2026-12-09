@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import re
 import uuid
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Query, status
@@ -120,6 +120,95 @@ SlugQuery = Annotated[list[str], Query(max_length=20)]
 # ---- Public ------------------------------------------------------------------------------
 
 
+@dataclass(frozen=True)
+class PlaceQuery:
+    """Validated discovery filters shared by the list and map endpoints."""
+
+    filters: service.PlaceFilters
+    origin: Origin | None
+    radius_m: int | None
+    max_walk_minutes: int | None
+    effective_radius_m: float | None
+
+
+def place_query(
+    db: DbDep,
+    settings: SettingsDep,
+    scope: PublicScope,
+    q: Annotated[str | None, Query(min_length=1, max_length=100)] = None,
+    area: SlugQuery = [],  # noqa: B006 - FastAPI query list default
+    category: SlugQuery = [],  # noqa: B006
+    status_filter: Annotated[list[PlaceStatus], Query(alias="status", max_length=3)] = [],  # noqa: B006
+    price_min_bdt: Annotated[int | None, Query(ge=1, le=100_000)] = None,
+    price_max_bdt: Annotated[int | None, Query(ge=1, le=100_000)] = None,
+    budget_bdt: Annotated[int | None, Query(ge=1, le=100_000)] = None,
+    near_lat: Annotated[float | None, Query(ge=-90, le=90)] = None,
+    near_lon: Annotated[float | None, Query(ge=-180, le=180)] = None,
+    near_area: Annotated[str | None, Query(max_length=64)] = None,
+    radius_m: Annotated[int | None, Query(ge=50, le=50_000)] = None,
+    max_walk_minutes: Annotated[int | None, Query(ge=1, le=60)] = None,
+) -> PlaceQuery:
+    if price_min_bdt is not None and price_max_bdt is not None and price_min_bdt > price_max_bdt:
+        raise service.field_error(
+            "price_min_bdt", "price_min_bdt must not exceed price_max_bdt.", "query"
+        )
+    for slug in (*area, *category, *((near_area,) if near_area else ())):
+        if not re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)*", slug) or len(slug) > 64:
+            raise service.field_error("area", f"Invalid slug '{slug[:64]}'.", "query")
+    origin = resolve_origin(db, settings, near_lat, near_lon, near_area, scope)
+    if origin is None and (radius_m is not None or max_walk_minutes is not None):
+        raise service.field_error(
+            "near_lat", "radius_m, max_walk_minutes and sort=nearest need a location.", "query"
+        )
+    radius: float | None = None
+    if origin is not None:
+        requested = radius_m or settings.nearby_default_radius_m
+        if requested > settings.nearby_max_radius_m:
+            raise service.field_error(
+                "radius_m", f"radius_m must be at most {settings.nearby_max_radius_m}.", "query"
+            )
+        radius = float(requested)
+        if max_walk_minutes is not None:
+            radius = min(radius, max_straight_line_for_minutes(max_walk_minutes, settings))
+    filters = service.PlaceFilters(
+        q=q.strip() or None if q else None,
+        areas=tuple(area),
+        categories=tuple(category),
+        statuses=tuple(status_filter),
+        price_min_bdt=price_min_bdt,
+        price_max_bdt=price_max_bdt,
+        budget_bdt=budget_bdt,
+        origin=(origin.latitude, origin.longitude) if origin else None,
+        radius_m=radius,
+        institution_id=scope.institution_id,
+        datasets=scope.datasets,
+    )
+    return PlaceQuery(filters, origin, radius_m, max_walk_minutes, radius)
+
+
+PlaceQueryDep = Annotated[PlaceQuery, Depends(place_query)]
+
+
+def _location(db: Session, settings: Settings, query: PlaceQuery) -> s.LocationContext | None:
+    origin, radius = query.origin, query.effective_radius_m
+    if origin is None or radius is None:
+        return None
+    return s.LocationContext(
+        origin_source=origin.source,
+        area=origin.area,
+        latitude=origin.latitude,
+        longitude=origin.longitude,
+        requested_radius_m=query.radius_m or settings.nearby_default_radius_m,
+        effective_radius_m=round(radius),
+        max_walk_minutes=query.max_walk_minutes,
+        places_without_location=service.count_places_without_location(db, query.filters),
+        estimation=s.EstimationInfo(
+            walking_speed_mps=settings.walking_speed_mps,
+            detour_factor=settings.walk_detour_factor,
+        ),
+    )
+
+
 @public_router.get(
     "/places",
     response_model=s.PlaceListResponse,
@@ -147,82 +236,49 @@ SlugQuery = Annotated[list[str], Query(max_length=20)]
 def list_places(
     db: DbDep,
     settings: SettingsDep,
-    scope: PublicScope,
-    q: Annotated[str | None, Query(min_length=1, max_length=100)] = None,
-    area: SlugQuery = [],  # noqa: B006 - FastAPI query list default
-    category: SlugQuery = [],  # noqa: B006
-    status_filter: Annotated[list[PlaceStatus], Query(alias="status", max_length=3)] = [],  # noqa: B006
-    price_min_bdt: Annotated[int | None, Query(ge=1, le=100_000)] = None,
-    price_max_bdt: Annotated[int | None, Query(ge=1, le=100_000)] = None,
-    budget_bdt: Annotated[int | None, Query(ge=1, le=100_000)] = None,
-    near_lat: Annotated[float | None, Query(ge=-90, le=90)] = None,
-    near_lon: Annotated[float | None, Query(ge=-180, le=180)] = None,
-    near_area: Annotated[str | None, Query(max_length=64)] = None,
-    radius_m: Annotated[int | None, Query(ge=50, le=50_000)] = None,
-    max_walk_minutes: Annotated[int | None, Query(ge=1, le=60)] = None,
+    query: PlaceQueryDep,
     sort: s.PlaceSort = "name",
     limit: Annotated[int, Query(ge=1, le=50)] = 20,
     offset: Annotated[int, Query(ge=0, le=10_000)] = 0,
 ) -> s.PlaceListResponse:
-    if price_min_bdt is not None and price_max_bdt is not None and price_min_bdt > price_max_bdt:
-        raise service.field_error(
-            "price_min_bdt", "price_min_bdt must not exceed price_max_bdt.", "query"
-        )
-    for slug in (*area, *category, *((near_area,) if near_area else ())):
-        if not re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)*", slug) or len(slug) > 64:
-            raise service.field_error("area", f"Invalid slug '{slug[:64]}'.", "query")
-    origin = resolve_origin(db, settings, near_lat, near_lon, near_area, scope)
-    if origin is None and (
-        radius_m is not None or max_walk_minutes is not None or sort == "nearest"
-    ):
+    if query.origin is None and sort == "nearest":
         raise service.field_error(
             "near_lat", "radius_m, max_walk_minutes and sort=nearest need a location.", "query"
         )
-    location: s.LocationContext | None = None
-    radius: float | None = None
-    if origin is not None:
-        requested = radius_m or settings.nearby_default_radius_m
-        if requested > settings.nearby_max_radius_m:
-            raise service.field_error(
-                "radius_m", f"radius_m must be at most {settings.nearby_max_radius_m}.", "query"
-            )
-        radius = float(requested)
-        if max_walk_minutes is not None:
-            radius = min(radius, max_straight_line_for_minutes(max_walk_minutes, settings))
-    filters = service.PlaceFilters(
-        q=q.strip() or None if q else None,
-        areas=tuple(area),
-        categories=tuple(category),
-        statuses=tuple(status_filter),
-        price_min_bdt=price_min_bdt,
-        price_max_bdt=price_max_bdt,
-        budget_bdt=budget_bdt,
-        sort=sort,
-        origin=(origin.latitude, origin.longitude) if origin else None,
-        radius_m=radius,
-        institution_id=scope.institution_id,
-        datasets=scope.datasets,
-    )
+    filters = replace(query.filters, sort=sort)
     items, total = service.list_public_places(
         db, filters, limit=limit, offset=offset, settings=settings
     )
-    if origin is not None and radius is not None:
-        location = s.LocationContext(
-            origin_source=origin.source,
-            area=origin.area,
-            latitude=origin.latitude,
-            longitude=origin.longitude,
-            requested_radius_m=radius_m or settings.nearby_default_radius_m,
-            effective_radius_m=round(radius),
-            max_walk_minutes=max_walk_minutes,
-            places_without_location=service.count_places_without_location(db, filters),
-            estimation=s.EstimationInfo(
-                walking_speed_mps=settings.walking_speed_mps,
-                detour_factor=settings.walk_detour_factor,
-            ),
-        )
     return s.PlaceListResponse(
-        items=items, total=total, limit=limit, offset=offset, sort=sort, location=location
+        items=items,
+        total=total,
+        limit=limit,
+        offset=offset,
+        sort=sort,
+        location=_location(db, settings, query),
+    )
+
+
+@public_router.get(
+    "/map/places",
+    response_model=s.PlaceMapResponse,
+    responses=PUBLIC_ERRORS,
+    summary="Every matching place that has coordinates, for the map (same filters as /places)",
+    description=(
+        "Takes the same filters as `GET /places` but no paging: returns every matching "
+        "published place **with coordinates**, ordered by name, up to "
+        f"{service.MAP_PLACES_MAX} (`truncated` is true when more match). "
+        "`places_without_location` counts matching places that cannot be shown on a map."
+    ),
+)
+def map_places(db: DbDep, settings: SettingsDep, query: PlaceQueryDep) -> s.PlaceMapResponse:
+    items, total, without = service.list_public_map_places(db, query.filters, settings=settings)
+    return s.PlaceMapResponse(
+        items=items,
+        total=total,
+        truncated=total > len(items),
+        places_without_location=without,
+        location=_location(db, settings, query),
     )
 
 
