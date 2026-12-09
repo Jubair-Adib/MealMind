@@ -17,7 +17,6 @@ from sqlalchemy.orm import Session
 from mealmind_api.core.config import Settings
 from mealmind_api.core.errors import AppError
 from mealmind_api.db.enums import PlaceStatus
-from mealmind_api.modules.assistant import llm
 from mealmind_api.modules.assistant import parser as p
 from mealmind_api.modules.assistant import schemas as s
 from mealmind_api.modules.catalog import schemas as cs
@@ -94,18 +93,9 @@ def vocabulary(db: Session, scope: PlaceFilters) -> p.Vocabulary:
     )
 
 
-def interpret(
-    query: str, vocab: p.Vocabulary, settings: Settings, client: Any | None = None
-) -> tuple[p.ParsedQuery, s.ParserOut]:
-    """Claude when configured (filters only), otherwise, or on any failure, the rules."""
-    reason = None
-    if settings.assistant_llm_provider == "anthropic":
-        try:
-            parsed = llm.parse(query, vocab, settings, client)
-            return parsed, s.ParserOut(kind="llm", model=settings.assistant_llm_model)
-        except llm.LlmUnavailable as exc:
-            reason = exc.reason
-    return p.parse(query, vocab), s.ParserOut(kind="rules", fallback_reason=reason)
+def interpret(query: str, vocab: p.Vocabulary) -> tuple[p.ParsedQuery, s.ParserOut]:
+    """The built-in rule parser. The question never leaves the server (ADR 0021, amended)."""
+    return p.parse(query, vocab), s.ParserOut(kind="rules")
 
 
 # ---- Start point -----------------------------------------------------------------------------
@@ -354,10 +344,9 @@ def ask(
     scope: PlaceFilters,
     user: User | None,
     body: s.AssistantQueryIn,
-    client: Any | None = None,
 ) -> s.AssistantResponse:
     vocab = vocabulary(db, scope)
-    q, parser_out = interpret(body.query, vocab, settings, client)
+    q, parser_out = interpret(body.query, vocab)
     notes = list(q.notes)
     origin, origin_reason, department = _start(db, settings, scope, user, q, body, notes)
     mode = q.priority or "best_overall"
@@ -366,8 +355,6 @@ def ask(
         mode = "best_overall"
     if q.max_walk_minutes is not None and origin is None:
         notes.append("Choose an area to apply the walking limit; it needs a starting point.")
-    if parser_out.fallback_reason is not None:
-        notes.append("The AI parser was unavailable, so the built-in rules read your question.")
     if q.is_empty:
         notes.append(
             "No budget, area, dish or preference was recognised, so these are the best "

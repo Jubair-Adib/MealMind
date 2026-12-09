@@ -137,21 +137,9 @@ class Settings(BaseSettings):
         return self
 
     # ---- AI Food Assistant (docs/adr/0021) -------------------------------------------------
-    # The rule-based parser always works. "anthropic" lets Claude extract the SEARCH FILTERS
-    # only (never places or prices); it needs ANTHROPIC_API_KEY and the `anthropic` package,
-    # and falls back to the rules on any error.
-    assistant_llm_provider: Literal["none", "anthropic"] = "none"
-    anthropic_api_key: SecretStr | None = None
-    assistant_llm_model: str = Field(default="claude-opus-5-5", pattern=r"^[a-z0-9.-]{3,64}$")
-    assistant_llm_timeout_seconds: float = Field(default=10.0, ge=1, le=60)
+    # Questions are read by the local rule parser only; no external AI service is called and
+    # no student text leaves the server (the optional Claude parser was removed).
     assistant_queries_per_ip: int = Field(default=60, ge=1)  # per RATE_LIMIT_WINDOW_SECONDS
-
-    @model_validator(mode="after")
-    def _assistant_llm(self) -> Settings:
-        key = self.anthropic_api_key.get_secret_value() if self.anthropic_api_key else ""
-        if self.assistant_llm_provider == "anthropic" and not key.strip():
-            raise ValueError("ASSISTANT_LLM_PROVIDER=anthropic requires ANTHROPIC_API_KEY")
-        return self
 
     # ---- Institutions, demo mode and reviews (Phase 5) ----------------------------------
     # The institution this deployment serves (University of Dhaka). Multi-institution

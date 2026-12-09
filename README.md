@@ -368,9 +368,8 @@ Canteen Alpha`). For a long sales history, use demo mode (`DEMO_MODE=true` + `ma
     Bangla, English or Banglish, e.g. "TSC er ashepashe ৮০ takar moddhe bhalo khabar dekhao"
     or "Ajke khichuri kothay pawa jabe?", or click an example. **What I understood** shows the
     budget, place, walking limit, dish and preferences taken from the question; the results
-    come only from MealMind's listings. The built-in rules need no setup. Optional AI parsing:
-    set `ASSISTANT_LLM_PROVIDER=anthropic` and `ANTHROPIC_API_KEY` in `.env` (after the
-    `anthropic` package is approved and added); it falls back to the rules on any error.
+    come only from MealMind's listings. Questions are read by built-in rules on the server; no
+    external AI service is called and nothing needs to be set up.
 
 ## Environment variables
 

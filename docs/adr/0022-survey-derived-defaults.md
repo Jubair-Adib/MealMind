@@ -13,8 +13,11 @@
    and the tests read that file. `make survey-check` (in `make check`) fails if it drifts from
    the raw export.
 2. **Privacy by construction.** Names and timestamps are dropped on read. Free text becomes
-   canonical labels. Groups smaller than 3 are merged. Only aggregates are committed or served.
-   The raw-file hash and the place-mention list are admin-only.
+   canonical labels. Every categorical answer, department and hall chosen by fewer than 3
+   respondents is combined, and places named by fewer than 3 are left out (summary version 2).
+   Only aggregates are committed or served; no row-level responses are published in any form,
+   because name-less rows were re-identifiable by department, hall and living status. The
+   raw-file hash and the place-mention list are admin-only.
 3. **Cohort default weights = mean of per-respondent Q20 importance shares** (1–5 shifted to
    0–4, quality = mean of taste and food quality). This replaces the Phase 6 mix of two pilot
    ratios and engineering assumptions. Budget, flexibility and comfortable-walk defaults are

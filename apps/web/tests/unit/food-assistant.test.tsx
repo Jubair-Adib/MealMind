@@ -91,11 +91,10 @@ describe("FoodAssistant", () => {
     expect(screen.getByRole("status")).toHaveTextContent("1 match.");
   });
 
-  it("submits a typed question, shows ranked places and an LLM parser label", async () => {
+  it("submits a typed question, shows ranked places and the rule parser label", async () => {
     api.askAssistant.mockResolvedValue(
       base({
         intent: "places",
-        parser: { kind: "llm", model: "claude-opus-5-5", fallback_reason: null },
         dishes: [],
         total: 9,
         recommendations: {
@@ -117,7 +116,8 @@ describe("FoodAssistant", () => {
       expect.any(AbortSignal),
     );
     expect(await screen.findByText("card: Place A")).toBeInTheDocument();
-    expect(screen.getByText(/claude-opus-5-5 via Anthropic's API/)).toBeInTheDocument();
+    expect(screen.getByText("Filters read by MealMind's built-in rules")).toBeInTheDocument();
+    expect(screen.queryByText(/Anthropic|Claude/)).not.toBeInTheDocument();
     expect(screen.getByRole("status")).toHaveTextContent("9 matches, top 2 shown.");
   });
 

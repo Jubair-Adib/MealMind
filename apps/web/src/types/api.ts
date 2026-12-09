@@ -1316,10 +1316,11 @@ export interface AssistantDish {
 
 export interface AssistantResponse {
   intent: AssistantIntent;
+  /** Always the local rule parser; no external AI service is called. */
   parser: {
-    kind: "rules" | "llm";
-    model: string | null;
-    fallback_reason: string | null;
+    kind: "rules";
+    model: null;
+    fallback_reason: null;
   };
   interpretation: {
     budget_bdt: number | null;

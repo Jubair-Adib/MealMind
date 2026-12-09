@@ -8,11 +8,10 @@
 
 Rules:
 
-- No real data is bundled with the repository. The student survey export (51 respondents, with
-  names) belongs in the git-ignored `raw/survey/`; `make survey-build` writes anonymised rows to
-  the git-ignored `processed/survey/` and the committed aggregate summary (`docs/SURVEY.md`).
-- `survey/` (committed): the 51 survey responses without the name column (team decision,
-  2026-12-08); see `docs/SURVEY.md` §2.
+- The student survey export (51 respondents, with names) belongs only in the git-ignored
+  `raw/survey/`. `make survey-build` writes just the committed aggregate summary, with
+  small-cell suppression (`docs/SURVEY.md` §2). Never commit survey responses at row level,
+  even without names: they are re-identifiable.
 - `osm/` (committed): reviewed real food places drafted from OpenStreetMap (ODbL), ready to
   import with `make data-import`; see `osm/README.md`.
 - `make osm-food-places` saves the OpenStreetMap response in `raw/osm/` and a draft

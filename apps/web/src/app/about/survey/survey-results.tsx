@@ -10,7 +10,7 @@ import type { CountShare, SurveySummary } from "@/types/survey";
 
 const shareBars = (rows: CountShare[], n: number): BarItem[] =>
   rows.map((r) => ({
-    label: r.value,
+    label: r.groups ? `${r.value}, ${r.groups} combined` : r.value,
     value: r.count,
     display: `${pct(r.share)} (${r.count})`,
     detail: `${r.count} of ${n} respondents`,

@@ -177,13 +177,37 @@ def test_summary_groups_small_cells_and_has_no_personal_data(tmp_path: Path) -> 
     assert "P1" not in text and "Test Person" not in text
     assert sum(summary["defaults"]["weights"].values()) == pytest.approx(1, abs=1e-9)
     assert summary["mode_preference"][0]["mode"] == "best_quality_within_budget"
-    anon = an.anonymised_rows(responses)
-    assert "name" not in anon[0] and "timestamp" not in anon[0]
-    assert (
-        anon[0]["nearest_places"]
-        == "Tong stalls near CSE / Mokarram Bhaban;TSC cafeteria / TSC area"
-    )
     assert an.summarize(responses, quality, "0" * 64) == summary  # deterministic
+    # Small-cell suppression: the single Law respondent's daytime area/visit answers etc. are
+    # not distinguishable; places named by fewer than 3 respondents are left out.
+    places = summary["field_survey_candidates"]["places"]
+    assert all(p["respondents"] >= an.SMALL_CELL for p in places)
+
+
+def test_small_cells_are_combined_and_suppression_is_idempotent() -> None:
+    items = [
+        {"value": "a", "count": 10, "share": 0.5},
+        {"value": "b", "count": 2, "share": 0.1},
+        {"value": "c", "count": 1, "share": 0.05},
+        {"value": "d", "count": 0, "share": 0.0},
+    ]
+    out = an.suppress_small_cells(items, 20)
+    assert [i["value"] for i in out] == ["a", "d", an.OTHER_ANSWERS]
+    assert out[-1] == {"value": an.OTHER_ANSWERS, "count": 3, "groups": 2, "share": 0.15}
+    assert an.suppress_small_cells(out, 20) == out
+
+
+def test_cli_build_writes_only_the_summary(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    raw = write_export(
+        tmp_path / "raw.csv",
+        rows(*[{"timestamp": f"2026/09/29 9:0{i}:00 PM GMT+6", "name": f"P{i}"} for i in range(4)]),
+    )
+    out = tmp_path / "summary.json"
+    monkeypatch.setattr(cli, "SUMMARY_PATH", out)
+    assert cli.main(["build", "--raw", str(raw)]) == 0
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["raw.csv", "summary.json"]
+    text = out.read_text(encoding="utf-8")
+    assert "P1" not in text and "Test Person" not in text and "9:01:00" not in text
 
 
 # ---- The committed summary -------------------------------------------------------------------
@@ -201,6 +225,21 @@ def test_committed_summary_reproduces_the_report_pilot_figures() -> None:
     assert pilot["hygiene_importance_mean"] == 4.00
     assert pilot["travel_farther_share"] == 0.762
     assert pilot["would_use_yes_share"] == 0.714
+
+
+def test_committed_summary_has_no_small_cells() -> None:
+    data = survey.load()
+    assert data["summary_version"] == an.SUMMARY_VERSION
+    for section, key in an.SUPPRESSED_LISTS:
+        for item in data[section][key]:
+            assert "groups" in item or not 0 < item["count"] < an.SMALL_CELL, (section, key, item)
+    for key in ("departments", "halls"):
+        for item in data["respondents"][key]:
+            assert "groups" in item or item["count"] >= an.SMALL_CELL
+    assert all(m["count"] >= an.SMALL_CELL for m in data["mode_preference"])
+    places = data["field_survey_candidates"]["places"]
+    assert all(p["respondents"] >= an.SMALL_CELL for p in places)
+    assert an.apply_disclosure_control(data) == data
 
 
 def test_public_summary_hides_admin_fields() -> None:

@@ -58,7 +58,7 @@ function Distance({ distance }: { distance: DistanceInfo | null }) {
 }
 
 function Understood({ data }: { data: AssistantResponse }) {
-  const { interpretation: info, parser } = data;
+  const { interpretation: info } = data;
   const origin = info.origin.area?.name;
   return (
     <section aria-labelledby="understood-heading" className="space-y-3 rounded-lg border p-4">
@@ -67,9 +67,7 @@ function Understood({ data }: { data: AssistantResponse }) {
           What I understood
         </h2>
         <span className="text-xs text-muted-foreground">
-          {parser.kind === "llm"
-            ? `Filters read by ${parser.model ?? "Claude"} via Anthropic's API (it never supplies results)`
-            : "Filters read by MealMind's built-in rules"}
+          Filters read by MealMind&apos;s built-in rules
         </span>
       </div>
       {info.chips.length ? (

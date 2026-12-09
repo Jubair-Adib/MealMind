@@ -71,7 +71,8 @@ export function FieldSurveyList() {
         </table>
       </div>
       <p className="text-xs text-muted-foreground">
-        {data.unmatched_answers} answer(s) named no recognisable place. Out of {data.n} respondents.
+        {data.unmatched_answers} answer(s) named no recognisable place. {data.suppressed_places}{" "}
+        place(s) named by fewer than three students are left out. Out of {data.n} respondents.
       </p>
     </div>
   );

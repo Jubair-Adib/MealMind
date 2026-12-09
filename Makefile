@@ -160,14 +160,14 @@ migrate-history: ## Show migration history and current revision
 
 ## ---------- Run ----------
 api: ## Run FastAPI with reload on http://127.0.0.1:$(API_PORT)
-	@cd services/api && $(ENV) uv run uvicorn mealmind_api.main:app --reload --host 127.0.0.1 --port $(API_PORT)
+	@cd services/api && $(ENV) uv run uvicorn mealmind_api.main:app --reload --host 127.0.0.1 --port $(API_PORT) --timeout-keep-alive 65
 
 web: ## Run Next.js dev server on http://127.0.0.1:$(WEB_PORT)
 	@$(ENV) $(WEB_PUBLIC_ENV) pnpm --filter @mealmind/web dev
 
 dev: db-up ## Start DB, API and web together (Ctrl-C stops API + web)
 	@$(ENV) trap 'kill 0' INT TERM EXIT; \
-	  (cd services/api && uv run uvicorn mealmind_api.main:app --reload --host 127.0.0.1 --port $(API_PORT)) & \
+	  (cd services/api && uv run uvicorn mealmind_api.main:app --reload --host 127.0.0.1 --port $(API_PORT) --timeout-keep-alive 65) & \
 	  $(WEB_PUBLIC_ENV) pnpm --filter @mealmind/web dev & \
 	  wait
 

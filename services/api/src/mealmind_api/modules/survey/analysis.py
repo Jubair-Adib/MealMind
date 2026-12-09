@@ -1,4 +1,4 @@
-"""Deterministic analysis of the survey export -> anonymised rows + aggregate summary.
+"""Deterministic analysis of the survey export -> aggregate summary (no row-level output).
 
 Pure functions (no database). ``python -m mealmind_api.modules.survey build`` runs them on the
 git-ignored raw export and writes the committed summary JSON. Every number MealMind shows or
@@ -20,11 +20,34 @@ from typing import Any
 
 from mealmind_api.modules.survey import codebook as cb
 
-SUMMARY_VERSION = 1
+SUMMARY_VERSION = 2  # 2: small-cell suppression on all categorical lists
 DHAKA = timezone(timedelta(hours=6), "Asia/Dhaka")
 BOOTSTRAP_SEED = 20261208
 BOOTSTRAP_RESAMPLES = 2000
-SMALL_CELL = 3  # department/hall counts below this are grouped (k-anonymity for small groups)
+SMALL_CELL = 3  # categorical counts below this are combined (small-cell suppression, k = 3)
+OTHER_ANSWERS = "Other answers (fewer than 3 each)"
+# Frequency lists in the published summary that small-cell suppression applies to. Ordinal
+# 1-5 distributions, means and the derived defaults are left exact: they are single-question
+# marginals and no cross-tabulation with department, hall or living status is published.
+SUPPRESSED_LISTS = (
+    ("respondents", "living_status"),
+    ("respondents", "daytime_area"),
+    ("spend", "bands"),
+    ("spend", "pay_more"),
+    ("walking", "goto_distance"),
+    ("walking", "travel_farther"),
+    ("tradeoffs", "near_vs_better"),
+    ("tradeoffs", "preferred_option"),
+    ("tradeoffs", "limited_budget_priority"),
+    ("tradeoffs", "similar_price_tiebreak"),
+    ("current_habits", "visit_frequency"),
+    ("current_habits", "eat_where"),
+    ("current_habits", "choice_reasons"),
+    ("product", "would_use"),
+    ("product", "wants"),
+    ("product", "styles"),
+    ("product", "would_contribute"),
+)
 FACTORS = tuple(cb.FACTOR_ITEMS)
 TEAM_CONFIRMATION = (
     "On 2026-12-08 the MealMind team confirmed that all 51 responses were submitted by real "
@@ -224,6 +247,50 @@ def _grouped(values: Iterable[str], other_label: str) -> list[dict[str, Any]]:
     out = [{"value": k, "count": c[k]} for k in big]
     if small:
         out.append({"value": other_label, "count": sum(c[k] for k in small), "groups": len(small)})
+    return out
+
+
+def suppress_small_cells(items: list[dict[str, Any]], n: int) -> list[dict[str, Any]]:
+    """Combine answers chosen by 1-2 respondents into one "Other answers" row.
+
+    Zero counts stay (they disclose nothing) and an already combined row is kept as is, so the
+    function is idempotent. Shares are recomputed from the combined count.
+    """
+    keep = [i for i in items if "groups" in i or not 0 < i["count"] < SMALL_CELL]
+    small = [i for i in items if "groups" not in i and 0 < i["count"] < SMALL_CELL]
+    if not small:
+        return items
+    combined: dict[str, Any] = {
+        "value": OTHER_ANSWERS,
+        "count": sum(i["count"] for i in small),
+        "groups": len(small),
+    }
+    if any("share" in i for i in items):
+        combined["share"] = _share(combined["count"], n)
+    return [*keep, combined]
+
+
+def apply_disclosure_control(summary: dict[str, Any]) -> dict[str, Any]:
+    """Small-cell suppression for everything committed to the (public) repository.
+
+    - frequency lists in :data:`SUPPRESSED_LISTS`: answers with fewer than ``SMALL_CELL``
+      respondents are combined;
+    - the admin field-survey list keeps only places named by at least ``SMALL_CELL``
+      respondents; the rest are reported as one total.
+    Idempotent: applying it to an already controlled summary changes nothing.
+    """
+    n = int(summary["n"])
+    out = {**summary}
+    for section, key in SUPPRESSED_LISTS:
+        block = {**out[section]}
+        block[key] = suppress_small_cells(block[key], n)
+        out[section] = block
+    fsc = {**out["field_survey_candidates"]}
+    places = fsc["places"]
+    fsc["places"] = [p for p in places if p["respondents"] >= SMALL_CELL]
+    dropped = [p for p in places if p["respondents"] < SMALL_CELL]
+    fsc["suppressed_places"] = fsc.get("suppressed_places", 0) + len(dropped)
+    out["field_survey_candidates"] = fsc
     return out
 
 
@@ -435,7 +502,7 @@ def summarize(
                     for r in responses)  # fmt: skip
     useful = [int(r.answers["verified_reviews_useful"]) for r in responses]
     walks = [comfortable_walk_min(r) for r in responses]
-    return {
+    summary: dict[str, Any] = {
         "survey_id": cb.SURVEY_ID,
         "title": cb.SURVEY_TITLE,
         "summary_version": SUMMARY_VERSION,
@@ -447,9 +514,12 @@ def summarize(
             "team_confirmation": TEAM_CONFIRMATION,
             "consent_text_in_repository": False,
             "anonymisation": (
-                "Names and exact timestamps are dropped; free-text place answers are reduced "
-                f"to canonical place labels; department and hall groups with fewer than "
-                f"{SMALL_CELL} respondents are combined."
+                "Aggregates only: no row-level responses are published. Names, timestamps "
+                "and free text are dropped; free-text place answers are reduced to canonical "
+                "place labels; department, hall and every other categorical answer chosen by "
+                f"fewer than {SMALL_CELL} respondents are combined, and places named by fewer "
+                f"than {SMALL_CELL} respondents are left out. No cross-tabulation of answers "
+                "with department, hall or living status is published."
             ),
             "representativeness": (
                 "Convenience sample. Not representative of all University of Dhaka students; "
@@ -564,6 +634,7 @@ def summarize(
             "unmatched_department_names": unknown_departments,
         },
     }
+    return apply_disclosure_control(summary)
 
 
 # Reference names from migrations 0009 and 0019 (public record) used to flag unmatched survey names.
@@ -598,26 +669,3 @@ KNOWN_DEPARTMENTS = frozenset(
         "Pharmacy", "Disaster Science and Climate Resilience",
     }
 )  # fmt: skip
-
-
-def anonymised_rows(responses: Sequence[Response]) -> list[dict[str, str]]:
-    """Row-level export without names, timestamps or free text (git-ignored data/processed)."""
-    rows = []
-    for r in responses:
-        row: dict[str, str] = {"respondent_id": r.respondent_id, "wave": r.wave}
-        for code in cb.COLUMN_CODES:
-            if code in ("name", "timestamp"):
-                continue
-            if code in ("goto_place", "nearest_places"):
-                labels, _ = cb.match_places(r.answers[code])
-                row[code] = ";".join(labels)
-            elif code in cb.MULTI_SELECT:
-                row[code] = ";".join(r.multi[code])
-            elif code == "department":
-                row[code] = cb.DEPARTMENT_ALIASES.get(r.answers[code], r.answers[code])
-            elif code == "hall":
-                row[code] = cb.HALL_ALIASES.get(r.answers[code], r.answers[code])
-            else:
-                row[code] = r.answers[code]
-        rows.append(row)
-    return rows

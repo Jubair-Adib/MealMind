@@ -732,8 +732,9 @@ Phase 2 lists. Decision record: [ADR 0012](adr/0012-canteen-demand-prediction.md
   records, 66,203 pre-orders, 63 calendar days), and `make demo-reset` removes it.
 - **Design:** the chart tokens `--chart-actual` and `--chart-forecast` were validated with the
   palette validator. `UI_REVIEW.md` records the review as C1–C6.
-- **Prototype:** `sara/` is the standalone prototype written before the integration. It is not
-  used by the app.
+- **Prototype:** the standalone `sara/` prototype (its own FastAPI app on port 8100) was removed
+  on 2026-12-09 after a feature-parity check against this integrated module (see the
+  remediation entry at the end of this file).
 
 ### Synthetic demo result (pipeline check, not validation)
 
@@ -1211,3 +1212,22 @@ ML dashboard still shows the trained versions and their evaluation.
 
 - None from the survey name check: "Ruqayyah Hall" is Rokeya Hall's English name (OpenStreetMap
   way 686319396), now an alias; migration 0019 adds the two missing departments.
+
+## `Sara` branch remediation (2026-12-09, branch `sara-remediation`, not merged)
+
+Review and decisions: [`SARA_MERGE_REVIEW.md`](SARA_MERGE_REVIEW.md); history plan:
+[`SURVEY_HISTORY_REMEDIATION.md`](SURVEY_HISTORY_REMEDIATION.md).
+
+- **Survey privacy:** removed the committed row-level responses (`data/survey/`); the build
+  writes only the aggregate summary; summary version 2 adds small-cell suppression (k = 3) to
+  every categorical list and leaves out places named by fewer than 3 respondents; defaults,
+  weights, mode order and demo calibration are unchanged. New hygiene check 6 blocks committable
+  survey exports. Strict policy restored in `CLAUDE.md`/`AGENTS.md`.
+- **Assistant:** the optional Claude API parser was removed; questions are parsed only by the
+  local rules and never leave the server (ADR 0021 amended).
+- **`sara/`:** standalone prototype removed after a parity check; port 8100 is again used only
+  by the E2E API.
+- **E2E stability:** the budget planner failure was an `ECONNRESET` between the Next.js proxy
+  and uvicorn (keep-alive race); uvicorn now uses `--timeout-keep-alive 65`.
+- **Open:** scope approval for the ten features, the history rewrite of `jubair/Sara`, and the
+  `minimatch` 11.0.10 update all need the owners' approval.

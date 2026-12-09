@@ -2,15 +2,8 @@
 
 from __future__ import annotations
 
-import importlib.util
-import json
-from types import SimpleNamespace
-from typing import Any
-
 import pytest
 
-from mealmind_api.core.config import Settings
-from mealmind_api.modules.assistant import llm
 from mealmind_api.modules.assistant import parser as p
 from mealmind_api.modules.assistant.service import dish_terms, interpret
 
@@ -147,117 +140,20 @@ def test_dish_terms_are_latin_whole_words() -> None:
     assert dish_terms("fried rice") == ["fried rice"]
 
 
-# ---- Optional Claude parser --------------------------------------------------------------------
+# ---- No external AI service ----------------------------------------------------------------
 
 
-def settings(**extra: Any) -> Settings:
-    return Settings(
-        _env_file=None,
-        environment="test",
-        assistant_llm_provider="anthropic",
-        anthropic_api_key="test-key",
-        **extra,
-    )
+def test_interpret_uses_only_the_local_rules() -> None:
+    q, parser = interpret("TSC er kache sasta khichuri", VOCAB)
+    assert parser.kind == "rules" and parser.model is None and parser.fallback_reason is None
+    assert q == parse("TSC er kache sasta khichuri")
 
 
-class FakeMessages:
-    def __init__(self, result: Any) -> None:
-        self.result = result
-        self.calls: list[dict[str, Any]] = []
+def test_no_external_llm_client_or_settings_remain() -> None:
+    import importlib.util
 
-    def create(self, **kwargs: Any) -> Any:
-        self.calls.append(kwargs)
-        if isinstance(self.result, Exception):
-            raise self.result
-        return self.result
+    from mealmind_api.core.config import Settings
 
-
-class FakeClient:
-    def __init__(self, result: Any) -> None:
-        self.messages = FakeMessages(result)
-        self.beta = SimpleNamespace(messages=self.messages)
-
-
-def reply(data: Any, stop: str = "end_turn") -> SimpleNamespace:
-    text = data if isinstance(data, str) else json.dumps(data)
-    blocks = [
-        SimpleNamespace(type="thinking", thinking=""),
-        SimpleNamespace(type="text", text=text),
-    ]
-    return SimpleNamespace(stop_reason=stop, content=blocks)
-
-
-FILTERS = {
-    "budget_bdt": 80,
-    "max_walk_minutes": None,
-    "area_slug": "tsc",
-    "department": None,
-    "my_department": False,
-    "dish": "khichuri",
-    "health_tags": ["high_protein"],
-    "vegetarian_only": False,
-    "priority": "cheapest_acceptable",
-    "mentions_today": True,
-}
-
-
-def test_llm_filters_are_used_and_validated_against_the_vocabulary() -> None:
-    client = FakeClient(reply(FILTERS))
-    q, parser = interpret("TSC er kache sasta khichuri", VOCAB, settings(), client)
-    assert parser.kind == "llm" and parser.model == "claude-opus-5-5"
-    assert (q.budget_bdt, q.area_slug, q.dish, q.priority) == (
-        80,
-        "tsc",
-        "khichuri",
-        "cheapest_acceptable",
-    )
-    assert all(c.matched_text is None for c in q.chips)
-    call = client.messages.calls[0]
-    assert call["model"] == "claude-opus-5-5" and call["fallbacks"] == "default"
-    assert call["messages"] == [{"role": "user", "content": "TSC er kache sasta khichuri"}]
-    schema = call["output_config"]["format"]["schema"]
-    assert schema["properties"]["area_slug"]["anyOf"][0]["enum"] == [a.slug for a in VOCAB.areas]
-    assert "khichuri" in schema["properties"]["dish"]["anyOf"][0]["enum"]
-    assert call["output_config"]["effort"] == "low"
-
-    invented = {**FILTERS, "area_slug": "gulshan", "dish": "lobster", "budget_bdt": 1}
-    q2 = llm.to_parsed(invented, VOCAB)
-    assert (q2.area_slug, q2.dish, q2.budget_bdt) == (None, None, None)
-
-
-@pytest.mark.parametrize(
-    ("result", "reason"),
-    [
-        (reply(FILTERS, stop="refusal"), "refusal"),
-        (reply(FILTERS, stop="max_tokens"), "invalid_output"),
-        (reply("not json"), "invalid_output"),
-        (reply([1, 2]), "invalid_output"),
-        (type("APITimeoutError", (Exception,), {})(), "timeout"),
-        (type("RateLimitError", (Exception,), {})(), "rate_limited"),
-        (RuntimeError("boom"), "api_error"),
-    ],
-)
-def test_llm_failures_fall_back_to_the_rules(result: Any, reason: str) -> None:
-    q, parser = interpret("TSC er kache 80 takar moddhe", VOCAB, settings(), FakeClient(result))
-    assert parser.kind == "rules" and parser.fallback_reason == reason
-    assert (q.area_slug, q.budget_bdt) == ("tsc", 80)
-
-
-def test_missing_package_and_disabled_provider() -> None:
-    if importlib.util.find_spec("anthropic") is None:
-        _q, parser = interpret("cha", VOCAB, settings())
-        assert parser.fallback_reason == "package_missing"
-    off = Settings(_env_file=None, environment="test")
-    _q, parser = interpret("cha", VOCAB, off, FakeClient(RuntimeError("unused")))
-    assert parser.kind == "rules" and parser.fallback_reason is None
-
-
-def test_anthropic_provider_needs_a_key() -> None:
-    with pytest.raises(ValueError, match="ANTHROPIC_API_KEY"):
-        Settings(_env_file=None, environment="test", assistant_llm_provider="anthropic")
-
-
-def test_other_models_skip_the_fallback_beta() -> None:
-    client = FakeClient(reply(FILTERS))
-    interpret("cha", VOCAB, settings(assistant_llm_model="claude-haiku-5-5"), client)
-    assert "fallbacks" not in client.messages.calls[0]
+    assert importlib.util.find_spec("mealmind_api.modules.assistant.llm") is None
+    fields = set(Settings.model_fields)
+    assert not {f for f in fields if "anthropic" in f or "llm" in f}

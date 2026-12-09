@@ -5,6 +5,8 @@ export interface CountShare {
   count: number;
   share: number;
   code?: string;
+  /** Set on the combined row for answers chosen by fewer than 3 respondents each. */
+  groups?: number;
 }
 
 export interface ImportanceItem {
@@ -105,5 +107,7 @@ export interface FieldSurveyCandidates {
     as_nearest: number;
   }[];
   unmatched_answers: number;
+  /** Places named by fewer than 3 respondents, left out of the list. */
+  suppressed_places: number;
   note: string;
 }

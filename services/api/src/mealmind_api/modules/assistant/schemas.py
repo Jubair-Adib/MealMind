@@ -16,10 +16,8 @@ from mealmind_api.modules.recommendations import schemas as rs
 from mealmind_api.schemas.common import StrictModel
 
 Intent = Literal["places", "dish", "healthy"]
-ParserKind = Literal["rules", "llm"]
-FallbackReason = Literal[
-    "package_missing", "timeout", "api_error", "refusal", "invalid_output", "rate_limited"
-]
+# Only the local rule parser exists: no external AI service is called (ADR 0021, amended).
+ParserKind = Literal["rules"]
 
 
 class AssistantQueryIn(StrictModel):
@@ -43,10 +41,8 @@ class ChipOut(BaseModel):
 
 class ParserOut(BaseModel):
     kind: ParserKind
-    model: str | None = None
-    fallback_reason: FallbackReason | None = Field(
-        default=None, description="Why the configured LLM parser was not used (rules ran)."
-    )
+    model: None = Field(default=None, description="Always null: no model is used.")
+    fallback_reason: None = Field(default=None, description="Always null (kept for API shape).")
 
 
 class InterpretationOut(BaseModel):

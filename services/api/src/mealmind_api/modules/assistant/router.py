@@ -28,8 +28,8 @@ router = APIRouter(tags=["assistant"])
     summary="Ask in Bangla, English or Banglish; get database-backed food suggestions",
     description=(
         "The question is turned into search filters only (budget, walking limit, start area "
-        "or department, dish, healthy-food tags, vegetarian, priority) by deterministic rules, "
-        "or by Claude when ASSISTANT_LLM_PROVIDER=anthropic (rules on any failure). Results "
+        "or department, dish, healthy-food tags, vegetarian, priority) by deterministic rules "
+        "on the server; no external AI service is called. Results "
         "come from the recommendation engine, the healthy-food list or a menu-item search: "
         "the assistant never invents places, dishes or prices. The question is not stored and "
         "is sent in the body so it stays out of URLs and access logs."

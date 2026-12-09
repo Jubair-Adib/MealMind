@@ -32,6 +32,9 @@ class FieldSurveyCandidates(BaseModel):
     n: int
     places: list[FieldSurveyPlace]
     unmatched_answers: int
+    suppressed_places: int = Field(
+        description="Places named by fewer than 3 respondents, left out to protect respondents."
+    )
     note: str
 
 
@@ -73,6 +76,7 @@ def field_survey_candidates(response: Response, ctx: AdminAuth) -> FieldSurveyCa
         n=data["n"],
         places=[FieldSurveyPlace(**p) for p in block["places"]],
         unmatched_answers=block["unmatched_answers"],
+        suppressed_places=block.get("suppressed_places", 0),
         note=(
             "Mentions only: where students say they eat. Survey answers are never turned into "
             "ratings, reviews or hygiene values for these real places; collect real data with "
