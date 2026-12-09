@@ -91,9 +91,18 @@ Role/status changes revoke the target's sessions and are audit-logged with a rea
   expiry, bound to the current email address) and a link `PUBLIC_WEB_URL/verify-email?token=…`
   is sent.
 - **Delivery architecture:** `modules/identity/email.py`. `EMAIL_BACKEND=dev_outbox` writes each
-  message as a mode-600 JSON file under `.tmp/mail/` (gitignored) — development/test only;
-  `disabled` drops messages. A real provider must be added before deployment (settings
-  validation refuses `dev_outbox` outside development/test).
+  message as a mode-600 JSON file under `.tmp/mail/` (gitignored) — development/test only, no
+  real email is sent; `smtp` sends real email through any SMTP server (Python standard
+  library: STARTTLS on 587 or implicit TLS on 465, certificates verified); `disabled` drops
+  messages. Settings validation refuses `dev_outbox` outside development/test and an
+  incomplete SMTP configuration. Recipients, bodies and credentials are never logged.
+- After "Send confirmation link" the API returns `delivery` (`email`, `dev_outbox` or
+  `disabled`) and the account page says where the link went. If the mail server fails, resend
+  returns `503 email_unavailable`; registration still succeeds and the student can resend.
+- **Gmail:** `EMAIL_BACKEND=smtp`, `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=587`,
+  `SMTP_USERNAME` and `SMTP_FROM` = the Gmail address, `SMTP_PASSWORD` = a Google App Password
+  (Google Account → Security → 2-Step Verification → App passwords), never the account
+  password. Keep it only in the untracked `.env`.
 - The confirm page requires a button press (link scanners cannot consume the token) and removes
   the token from the address bar; the page sets `Referrer-Policy: no-referrer`.
 - Confirming an email sets `users.email_verified_at` only. **It never changes DU-student status,
@@ -138,7 +147,8 @@ passwords, tokens, raw IPs or evidence text (verified by `test_secret_leakage.py
 | `PASSWORD_MIN_LENGTH` | 10 | |
 | `RATE_LIMIT_WINDOW_SECONDS`, `LOGIN_ATTEMPTS_PER_ACCOUNT`, `LOGIN_ATTEMPTS_PER_IP`, `REGISTRATIONS_PER_IP`, `EMAIL_VERIFICATION_REQUESTS_PER_USER` | see above | |
 | `TRUSTED_PROXY_IPS` | `127.0.0.1,::1` | Whose `X-Forwarded-For` is trusted |
-| `EMAIL_BACKEND` | `dev_outbox` | `dev_outbox` (dev/test only) or `disabled` |
+| `EMAIL_BACKEND` | `dev_outbox` | `dev_outbox` (dev/test only), `smtp` or `disabled` |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_FROM`, `SMTP_TIMEOUT_SECONDS` | –, `587`, –, –, –, `15` | Required for `smtp` (username and password together, or neither) |
 | `PUBLIC_WEB_URL` | `http://127.0.0.1:3000` | Used in emailed links |
 
 ## Known limitations
