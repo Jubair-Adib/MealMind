@@ -3,8 +3,11 @@
 - Reviewed branch: `jubair/Sara` at `0b059e7` (6 commits by Sandra-Sara, 2026-12-06 → 12-09),
   based on `main` at `8ecc986`.
 - Remediation branch: `sara-remediation` (local only, never pushed; its history still contains
-  the survey CSV). Clean branch: `sara-clean`, rebuilt from `main` without it (§5).
-- Status: **decisions recorded on 2026-12-09** (§4).
+  the survey CSV). Clean branch: `sara-clean`, rebuilt from `main` without it
+  (`SURVEY_HISTORY_REMEDIATION.md` §2).
+- Status: **decisions recorded on 2026-12-09** (§4); `sara-clean` merged into `main` as `ec670ae`
+  and published with fast-forward pushes. Remaining: the cleanup of the public `Sara` branch
+  (`SURVEY_HISTORY_REMEDIATION.md` §3).
 
 ## 1. Issues found in the first review and what was done
 

@@ -1238,4 +1238,7 @@ Review and decisions: [`SARA_MERGE_REVIEW.md`](SARA_MERGE_REVIEW.md); history pl
 - **Approved 2026-12-09:** the ten features (expanded scope), aggregates-only survey,
   rule-based assistant, `minimatch` 11.0.10 (exact override; `make audit` clean), a clean local
   branch `sara-clean` rebuilt without the survey CSV in its history, and a local merge into
-  `main`. **Open:** the remote cleanup of `jubair/Sara` (`SURVEY_HISTORY_REMEDIATION.md`).
+  `main`. Merged as `ec670ae` after full verification (no sensitive survey data or secrets in
+  any commit reachable from `main`) and published with fast-forward pushes. **Open:** replacing
+  the public `jubair/Sara` branch, closing PR #1, GitHub cache removal and local cleanup
+  (`SURVEY_HISTORY_REMEDIATION.md` §3), each with separate approval.
