@@ -415,3 +415,26 @@ def test_expired_or_unknown_email_tokens_rejected(api: Api, mail_dir: Path, db: 
         assert r.status_code == 400
     user = db.execute(select(User).where(User.email == "late@example.com")).scalar_one()
     assert user.email_verified_at is None and user.status == AccountStatus.ACTIVE
+
+
+def test_resend_reports_where_the_link_went(api: Api, mail_dir: Path) -> None:
+    assert _register(api, "resend-me@example.com").status_code == 201
+    resent = api.post("/auth/email-verification/request")
+    assert resent.status_code == 202
+    assert resent.json() == {"status": "sent", "delivery": "dev_outbox"}
+
+
+def test_mail_server_failure_never_blocks_registration_but_resend_reports_it(
+    api: Api, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from mealmind_api.modules.identity import email as mail
+    from mealmind_api.modules.identity import service as identity_service
+
+    def broken(message: mail.EmailMessage, settings: object) -> None:
+        raise mail.EmailDeliveryError("The email could not be sent right now.")
+
+    monkeypatch.setattr(identity_service, "send_email", broken)
+    assert _register(api, "smtp-down@example.com").status_code == 201
+    resent = api.post("/auth/email-verification/request")
+    assert resent.status_code == 503
+    assert resent.json()["error"]["code"] == "email_unavailable"

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import uuid
 
 from fastapi import APIRouter, Request, Response, status
@@ -21,6 +22,7 @@ from mealmind_api.modules.identity.deps import (
     set_session_cookies,
     user_agent,
 )
+from mealmind_api.modules.identity.email import EmailDeliveryError, delivery_mode
 from mealmind_api.modules.identity.models import User
 from mealmind_api.modules.identity.rate_limit import enforce_rate_limit
 from mealmind_api.modules.identity.schemas import (
@@ -105,7 +107,10 @@ def register(
         user_agent=user_agent(request),
         rotated_from=ctx.session if ctx else None,
     )
-    service.send_email_verification(db, settings, user)
+    # A mail-server failure never blocks registration: the student can resend the link from
+    # Account > DU verification.
+    with contextlib.suppress(EmailDeliveryError):
+        service.send_email_verification(db, settings, user)
     db.commit()
     set_session_cookies(
         response, settings, session_token=issued.token, csrf_token=issued.csrf_token
@@ -299,7 +304,7 @@ def request_email_verification(
     )
     service.send_email_verification(db, settings, ctx.user)
     db.commit()
-    return EmailVerificationRequestResult(status="sent")
+    return EmailVerificationRequestResult(status="sent", delivery=delivery_mode(settings))
 
 
 @router.post(

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -85,3 +86,6 @@ class SessionOut(BaseModel):
 
 class EmailVerificationRequestResult(BaseModel):
     status: str = Field(examples=["sent", "already_verified"])
+    # Where the link went: a real email, the development outbox (.tmp/mail/, no email is
+    # sent), or nowhere because email is not set up on this server.
+    delivery: Literal["email", "dev_outbox", "disabled"] | None = None

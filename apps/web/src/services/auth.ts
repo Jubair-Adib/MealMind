@@ -26,7 +26,10 @@ export const changePassword = (currentPassword: string, newPassword: string) =>
   });
 
 export const requestEmailVerification = () =>
-  apiFetch<{ status: "sent" | "already_verified" }>("/auth/email-verification/request", {
+  apiFetch<{
+    status: "sent" | "already_verified";
+    delivery?: "email" | "dev_outbox" | "disabled" | null;
+  }>("/auth/email-verification/request", {
     method: "POST",
   });
 
