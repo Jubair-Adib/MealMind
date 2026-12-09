@@ -123,20 +123,15 @@ export function SurveyResults() {
         <p className="font-semibold">Read these numbers as a class survey, not a census</p>
         <p className="mt-1">
           {data.provenance.representativeness} Answers were collected in two rounds:{" "}
-          {waves
-            .map(
-              (w) =>
-                `${w.n} between ${w.first_date} and ${w.last_date} (${pct(w.cse_share)} from CSE)`,
-            )
-            .join("; ")}
-          . Ranges in brackets are 95% bootstrap intervals.
+          {waves.map((w) => `${w.n} between ${w.first_date} and ${w.last_date}`).join("; ")}. Ranges
+          in brackets are 95% bootstrap intervals.
         </p>
       </div>
 
       <Section
         id="who"
         title="Who answered"
-        lead="Department and hall groups with fewer than 3 students are combined, so no one can be picked out."
+        lead="Departments and halls with fewer than 5 students are combined, so no one can be picked out."
       >
         <div className="grid gap-4 lg:grid-cols-2">
           <Panel title="Where they live">

@@ -20,18 +20,32 @@ from typing import Any
 
 from mealmind_api.modules.survey import codebook as cb
 
-SUMMARY_VERSION = 2  # 2: small-cell suppression on all categorical lists
+SUMMARY_VERSION = 3  # 3: k = 5 for identifying data and subgroups, secondary suppression
 DHAKA = timezone(timedelta(hours=6), "Asia/Dhaka")
 BOOTSTRAP_SEED = 20261208
 BOOTSTRAP_RESAMPLES = 2000
-SMALL_CELL = 3  # categorical counts below this are combined (small-cell suppression, k = 3)
-OTHER_ANSWERS = "Other answers (fewer than 3 each)"
-# Frequency lists in the published summary that small-cell suppression applies to. Ordinal
-# 1-5 distributions, means and the derived defaults are left exact: they are single-question
-# marginals and no cross-tabulation with department, hall or living status is published.
-SUPPRESSED_LISTS = (
+# Disclosure control (docs/SURVEY.md §2). Two thresholds:
+# - SUBGROUP_MIN (k = 5): identifying characteristics (department, hall, living status,
+#   residency, daytime area, where students eat, places named) and every statistic computed
+#   over a subgroup of respondents;
+# - SMALL_CELL (k = 3): opinion answers counted over all respondents (no subgroup).
+# Combined rows must hold at least k respondents and at least two answers (secondary
+# suppression), so a hidden count cannot be recovered by subtracting the shown ones from n.
+SUBGROUP_MIN = 5
+SMALL_CELL = 3
+OTHER_ANSWERS = "Other answers (combined)"
+OTHER_GROUPS = "Other (combined)"
+# Lists of identifying characteristics: k = SUBGROUP_MIN.
+IDENTIFYING_LISTS = (
     ("respondents", "living_status"),
     ("respondents", "daytime_area"),
+    ("current_habits", "eat_where"),
+)
+# Opinion lists over all respondents: k = SMALL_CELL. Ordinal 1-5 distributions, means with
+# bootstrap intervals, the derived defaults and the mode preference (needed to order the
+# modes; every count >= SMALL_CELL, checked by tests) stay exact: they are whole-sample
+# single-question marginals, and no answer is cross-tabulated with an identifying list.
+SUPPRESSED_LISTS = (
     ("spend", "bands"),
     ("spend", "pay_more"),
     ("walking", "goto_distance"),
@@ -41,7 +55,6 @@ SUPPRESSED_LISTS = (
     ("tradeoffs", "limited_budget_priority"),
     ("tradeoffs", "similar_price_tiebreak"),
     ("current_habits", "visit_frequency"),
-    ("current_habits", "eat_where"),
     ("current_habits", "choice_reasons"),
     ("product", "would_use"),
     ("product", "wants"),
@@ -242,53 +255,75 @@ def _with_shares(items: list[dict[str, Any]], n: int) -> list[dict[str, Any]]:
 
 def _grouped(values: Iterable[str], other_label: str) -> list[dict[str, Any]]:
     c = Counter(values)
-    big = sorted((k for k in c if c[k] >= SMALL_CELL), key=lambda k: (-c[k], k))
-    small = [k for k in c if c[k] < SMALL_CELL]
-    out = [{"value": k, "count": c[k]} for k in big]
-    if small:
-        out.append({"value": other_label, "count": sum(c[k] for k in small), "groups": len(small)})
-    return out
+    items = [{"value": k, "count": c[k]} for k in sorted(c, key=lambda k: (-c[k], k))]
+    return suppress_small_cells(items, sum(c.values()), k=SUBGROUP_MIN, label=other_label)
 
 
-def suppress_small_cells(items: list[dict[str, Any]], n: int) -> list[dict[str, Any]]:
-    """Combine answers chosen by 1-2 respondents into one "Other answers" row.
+def suppress_small_cells(
+    items: list[dict[str, Any]], n: int, *, k: int = SMALL_CELL, label: str = OTHER_ANSWERS
+) -> list[dict[str, Any]]:
+    """Combine answers chosen by fewer than ``k`` respondents into one row.
 
-    Zero counts stay (they disclose nothing) and an already combined row is kept as is, so the
-    function is idempotent. Shares are recomputed from the combined count.
+    Secondary suppression: while the combined row holds fewer than ``k`` respondents or a single
+    answer (whose count could be recovered from ``n`` or from the known answer options), the
+    smallest remaining answer is added to it. Zero counts stay (they disclose nothing). An
+    existing combined row (``groups``) is folded in, so the function is idempotent. Shares are
+    recomputed from the combined count.
     """
-    keep = [i for i in items if "groups" in i or not 0 < i["count"] < SMALL_CELL]
-    small = [i for i in items if "groups" not in i and 0 < i["count"] < SMALL_CELL]
-    if not small:
+    prior = [i for i in items if "groups" in i]
+    plain = [i for i in items if "groups" not in i]
+    small = [i for i in plain if 0 < i["count"] < k]
+    keep = [i for i in plain if not 0 < i["count"] < k]
+    if not small and not prior:
         return items
-    combined: dict[str, Any] = {
-        "value": OTHER_ANSWERS,
-        "count": sum(i["count"] for i in small),
-        "groups": len(small),
-    }
+    count = sum(i["count"] for i in small) + sum(i["count"] for i in prior)
+    groups = len(small) + sum(i["groups"] for i in prior)
+    while (count < k or groups < 2) and any(i["count"] > 0 for i in keep):
+        nxt = min((i for i in keep if i["count"] > 0), key=lambda i: (i["count"], i["value"]))
+        keep.remove(nxt)
+        count += nxt["count"]
+        groups += 1
+    combined: dict[str, Any] = {"value": prior[0]["value"] if prior else label}
+    combined |= {"count": count, "groups": groups}
     if any("share" in i for i in items):
-        combined["share"] = _share(combined["count"], n)
+        combined["share"] = _share(count, n)
     return [*keep, combined]
 
 
 def apply_disclosure_control(summary: dict[str, Any]) -> dict[str, Any]:
     """Small-cell suppression for everything committed to the (public) repository.
 
-    - frequency lists in :data:`SUPPRESSED_LISTS`: answers with fewer than ``SMALL_CELL``
-      respondents are combined;
-    - the admin field-survey list keeps only places named by at least ``SMALL_CELL``
-      respondents; the rest are reported as one total.
-    Idempotent: applying it to an already controlled summary changes nothing.
+    - identifying lists (:data:`IDENTIFYING_LISTS`): k = ``SUBGROUP_MIN``; opinion lists
+      (:data:`SUPPRESSED_LISTS`): k = ``SMALL_CELL``; both with secondary suppression;
+    - the admin field-survey list keeps only places named by at least ``SUBGROUP_MIN``
+      respondents (the rest are one total), and hides go-to/nearest splits below it.
+    Department/hall groups, wave blocks and the demo calibration are controlled where they are
+    computed. Idempotent: applying it to an already controlled summary changes nothing.
     """
     n = int(summary["n"])
     out = {**summary}
-    for section, key in SUPPRESSED_LISTS:
-        block = {**out[section]}
-        block[key] = suppress_small_cells(block[key], n)
-        out[section] = block
+    for lists, k, label in (
+        (IDENTIFYING_LISTS, SUBGROUP_MIN, OTHER_GROUPS),
+        (SUPPRESSED_LISTS, SMALL_CELL, OTHER_ANSWERS),
+    ):
+        for section, key in lists:
+            block = {**out[section]}
+            block[key] = suppress_small_cells(block[key], n, k=k, label=label)
+            out[section] = block
     fsc = {**out["field_survey_candidates"]}
     places = fsc["places"]
-    fsc["places"] = [p for p in places if p["respondents"] >= SMALL_CELL]
-    dropped = [p for p in places if p["respondents"] < SMALL_CELL]
+    dropped = [p for p in places if p["respondents"] < SUBGROUP_MIN]
+    fsc["places"] = [
+        {
+            **p,
+            **{
+                key: p[key] if p[key] is None or p[key] >= SUBGROUP_MIN else None
+                for key in ("as_go_to", "as_nearest")
+            },
+        }
+        for p in places
+        if p["respondents"] >= SUBGROUP_MIN
+    ]
     fsc["suppressed_places"] = fsc.get("suppressed_places", 0) + len(dropped)
     out["field_survey_candidates"] = fsc
     return out
@@ -347,8 +382,10 @@ def demo_calibration(responses: Sequence[Response]) -> dict[str, Any]:
     """Distributions the synthetic demo generator samples from (docs/SYNTHETIC_DATA.md).
 
     Archetype shares follow Q25; each archetype's spend bands are its respondents' Q19 answers
-    smoothed toward the overall mix (small groups); comfortable walk and residency follow
-    Q18+Q22 and Q4. Shares only -- no row-level data.
+    smoothed toward the overall mix, but only for archetypes with at least ``SUBGROUP_MIN``
+    respondents (smaller ones use the overall mix, so no small subgroup is described);
+    comfortable walk follows Q18+Q22; residency follows Q3/Q4 with categories below
+    ``SUBGROUP_MIN`` folded into the largest one. Shares only -- no row-level data.
     """
     n = len(responses)
     band_code = {k: b.code for k, b in cb.SPEND_BANDS.items()}
@@ -359,6 +396,8 @@ def demo_calibration(responses: Sequence[Response]) -> dict[str, Any]:
         groups.setdefault(arch, []).append(r)
     bands: dict[str, list[dict[str, Any]]] = {}
     for arch, members in sorted(groups.items()):
+        if len(members) < SUBGROUP_MIN:
+            members = list(responses)  # small subgroup: overall mix only
         c = Counter(band_code[r.answers["meal_spend"]] for r in members)
         denom = len(members) + CALIBRATION_SMOOTHING
         bands[arch] = [
@@ -374,17 +413,23 @@ def demo_calibration(responses: Sequence[Response]) -> dict[str, Any]:
     walks = Counter(comfortable_walk_min(r) for r in responses)
     living = Counter(cb.LIVING_STATUS[r.answers["living"]] for r in responses)
     unaffiliated = sum(r.answers["hall"] == "Not affiliated with a hall" for r in responses)
+    residency = {
+        "resident": living["resident"],
+        "attached": n - living["resident"] - unaffiliated,
+        "non_resident": unaffiliated,
+    }
+    largest = max(residency, key=lambda key: residency[key])
+    for key, count in list(residency.items()):
+        if key != largest and 0 < count < SUBGROUP_MIN:
+            residency[largest] += count
+            residency[key] = 0
     return {
         "archetype_shares": {a: round(len(m) / n, 4) for a, m in sorted(groups.items())},
         "budget_bands_by_archetype": bands,
         "comfortable_walk_minutes": {str(k): round(walks[k] / n, 4) for k in sorted(walks)},
         # generator residency: resident (lives in hall) / attached (hall, lives elsewhere) /
         # non_resident (no hall)
-        "residency_shares": {
-            "resident": round(living["resident"] / n, 4),
-            "attached": round((n - living["resident"] - unaffiliated) / n, 4),
-            "non_resident": round(unaffiliated / n, 4),
-        },
+        "residency_shares": {key: round(count / n, 4) for key, count in residency.items()},
     }
 
 
@@ -407,24 +452,13 @@ def _ratings_block(responses: Sequence[Response]) -> list[dict[str, Any]]:
 
 
 def _wave_block(responses: Sequence[Response]) -> dict[str, Any]:
-    n = len(responses)
-    cse = sum(r.answers["department"].startswith("Computer Science") for r in responses)
-    means = {
-        f: round(statistics.fmean(statistics.fmean(importance(r, c) for c in items)
-                                  for r in responses), 2)
-        for f, items in cb.FACTOR_ITEMS.items()
-    }  # fmt: skip
+    """Size and dates only. Per-wave statistics are not published: wave 1 (22) differs from the
+    report's pilot (the first 21, whose figures are public) by one respondent, so any wave-1
+    figure next to the pilot figure would reveal that person's answer."""
     return {
-        "n": n,
+        "n": len(responses),
         "first_date": min(r.responded_on for r in responses).isoformat(),
         "last_date": max(r.responded_on for r in responses).isoformat(),
-        "cse_share": _share(cse, n),
-        "factor_importance_mean": means,
-        "spend_at_or_below_80_share": _share(sum(budget_bdt(r) <= 80 for r in responses), n),
-        "would_use_yes_share": _share(
-            sum(r.answers["would_use"] in ("Definitely yes", "Probably yes") for r in responses),
-            n,
-        ),
     }
 
 
@@ -516,10 +550,13 @@ def summarize(
             "anonymisation": (
                 "Aggregates only: no row-level responses are published. Names, timestamps "
                 "and free text are dropped; free-text place answers are reduced to canonical "
-                "place labels; department, hall and every other categorical answer chosen by "
-                f"fewer than {SMALL_CELL} respondents are combined, and places named by fewer "
-                f"than {SMALL_CELL} respondents are left out. No cross-tabulation of answers "
-                "with department, hall or living status is published."
+                "place labels. Identifying characteristics (department, hall, living status, "
+                "residency, daytime area, where students eat, places named) are shown only for "
+                f"groups of at least {SUBGROUP_MIN} respondents; opinion answers chosen by "
+                f"fewer than {SMALL_CELL} are combined; combined rows always hold several "
+                "answers so hidden counts cannot be recovered by subtraction. No answer is "
+                "cross-tabulated with an identifying characteristic, and survey waves are "
+                "described by size and dates only."
             ),
             "representativeness": (
                 "Convenience sample. Not representative of all University of Dhaka students; "

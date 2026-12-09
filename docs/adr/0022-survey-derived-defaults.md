@@ -13,8 +13,10 @@
    and the tests read that file. `make survey-check` (in `make check`) fails if it drifts from
    the raw export.
 2. **Privacy by construction.** Names and timestamps are dropped on read. Free text becomes
-   canonical labels. Every categorical answer, department and hall chosen by fewer than 3
-   respondents is combined, and places named by fewer than 3 are left out (summary version 2).
+   canonical labels. Identifying characteristics and subgroup statistics need at least 5
+   respondents, rare opinion answers (fewer than 3) are combined, combined rows are protected
+   against subtraction, waves are published by size and dates only, and places named by fewer
+   than 5 are left out (summary version 3, amended 2026-12-09).
    Only aggregates are committed or served; no row-level responses are published in any form,
    because name-less rows were re-identifiable by department, hall and living status. The
    raw-file hash and the place-mention list are admin-only.

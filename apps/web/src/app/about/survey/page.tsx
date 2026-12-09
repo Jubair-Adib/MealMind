@@ -14,8 +14,8 @@ export default function SurveyPage() {
       <h1 className="text-3xl font-bold tracking-tight">What DU students told us</h1>
       <p className="mt-2 max-w-2xl text-muted-foreground">
         Results of the MealMind food-preference survey of University of Dhaka students. Only totals
-        are shown: no names or individual answers, and answers given by fewer than three students
-        are combined.
+        are shown: no names or individual answers. Departments, halls and other details about
+        students appear only for groups of at least five, and rare answers are combined.
       </p>
       <div className="mt-8">
         <SurveyResults />

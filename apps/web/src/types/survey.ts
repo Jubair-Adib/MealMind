@@ -5,7 +5,7 @@ export interface CountShare {
   count: number;
   share: number;
   code?: string;
-  /** Set on the combined row for answers chosen by fewer than 3 respondents each. */
+  /** Set on the combined row (rare answers, or groups below 5 for details about students). */
   groups?: number;
 }
 
@@ -33,10 +33,6 @@ export interface SurveyWave {
   n: number;
   first_date: string;
   last_date: string;
-  cse_share: number;
-  factor_importance_mean: Record<string, number>;
-  spend_at_or_below_80_share: number;
-  would_use_yes_share: number;
 }
 
 export interface SurveySummary {
@@ -103,11 +99,12 @@ export interface FieldSurveyCandidates {
     label: string;
     area_hint: string | null;
     respondents: number;
-    as_go_to: number;
-    as_nearest: number;
+    /** Null when fewer than 5 respondents (not shown). */
+    as_go_to: number | null;
+    as_nearest: number | null;
   }[];
   unmatched_answers: number;
-  /** Places named by fewer than 3 respondents, left out of the list. */
+  /** Places named by fewer than 5 respondents, left out of the list. */
   suppressed_places: number;
   note: string;
 }

@@ -24,8 +24,8 @@ class FieldSurveyPlace(BaseModel):
     label: str = Field(description="Canonical name built from free-text answers.")
     area_hint: str | None
     respondents: int = Field(description="Respondents who named the place in Q7 or Q8.")
-    as_go_to: int
-    as_nearest: int
+    as_go_to: int | None = Field(description="Null when fewer than 5 (not shown).")
+    as_nearest: int | None = Field(description="Null when fewer than 5 (not shown).")
 
 
 class FieldSurveyCandidates(BaseModel):
@@ -33,7 +33,7 @@ class FieldSurveyCandidates(BaseModel):
     places: list[FieldSurveyPlace]
     unmatched_answers: int
     suppressed_places: int = Field(
-        description="Places named by fewer than 3 respondents, left out to protect respondents."
+        description="Places named by fewer than 5 respondents, left out to protect respondents."
     )
     note: str
 

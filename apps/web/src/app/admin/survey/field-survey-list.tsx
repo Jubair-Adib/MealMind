@@ -63,8 +63,8 @@ export function FieldSurveyList() {
                 <td className="px-3 py-2">{p.label}</td>
                 <td className="px-3 py-2 text-muted-foreground">{p.area_hint ?? "—"}</td>
                 <td className="px-3 py-2 text-right tabular-nums">{p.respondents}</td>
-                <td className="px-3 py-2 text-right tabular-nums">{p.as_go_to}</td>
-                <td className="px-3 py-2 text-right tabular-nums">{p.as_nearest}</td>
+                <td className="px-3 py-2 text-right tabular-nums">{p.as_go_to ?? "<5"}</td>
+                <td className="px-3 py-2 text-right tabular-nums">{p.as_nearest ?? "<5"}</td>
               </tr>
             ))}
           </tbody>
@@ -72,7 +72,8 @@ export function FieldSurveyList() {
       </div>
       <p className="text-xs text-muted-foreground">
         {data.unmatched_answers} answer(s) named no recognisable place. {data.suppressed_places}{" "}
-        place(s) named by fewer than three students are left out. Out of {data.n} respondents.
+        place(s) named by fewer than five students are left out; counts below five show as
+        &ldquo;&lt;5&rdquo;. Out of {data.n} respondents.
       </p>
     </div>
   );

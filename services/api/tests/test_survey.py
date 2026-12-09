@@ -172,7 +172,8 @@ def test_summary_groups_small_cells_and_has_no_personal_data(tmp_path: Path) -> 
     responses, quality = an.read_export(path)
     summary = an.summarize(responses, quality, "0" * 64)
     deps = {d["value"]: d["count"] for d in summary["respondents"]["departments"]}
-    assert deps == {"Computer Science and Engineering": 4, "Other departments": 1}
+    # 4 CSE + 1 Law: both below k = 5, so they are only reported combined.
+    assert deps == {"Other departments": 5}
     text = json.dumps(summary)
     assert "P1" not in text and "Test Person" not in text
     assert sum(summary["defaults"]["weights"].values()) == pytest.approx(1, abs=1e-9)
@@ -181,7 +182,9 @@ def test_summary_groups_small_cells_and_has_no_personal_data(tmp_path: Path) -> 
     # Small-cell suppression: the single Law respondent's daytime area/visit answers etc. are
     # not distinguishable; places named by fewer than 3 respondents are left out.
     places = summary["field_survey_candidates"]["places"]
-    assert all(p["respondents"] >= an.SMALL_CELL for p in places)
+    assert all(p["respondents"] >= an.SUBGROUP_MIN for p in places)
+    # Waves are described by size and dates only (no per-wave statistics).
+    assert all(set(w) == {"n", "first_date", "last_date"} for w in summary["waves"].values())
 
 
 def test_small_cells_are_combined_and_suppression_is_idempotent() -> None:
@@ -195,6 +198,44 @@ def test_small_cells_are_combined_and_suppression_is_idempotent() -> None:
     assert [i["value"] for i in out] == ["a", "d", an.OTHER_ANSWERS]
     assert out[-1] == {"value": an.OTHER_ANSWERS, "count": 3, "groups": 2, "share": 0.15}
     assert an.suppress_small_cells(out, 20) == out
+
+
+def test_secondary_suppression_prevents_recovery_by_subtraction() -> None:
+    # One small answer alone could be recovered as n minus the shown counts: the next
+    # smallest answer is combined with it.
+    items = [{"value": v, "count": c} for v, c in (("a", 30), ("b", 18), ("c", 2), ("d", 1))]
+    out = an.suppress_small_cells(items[:3], 50)
+    assert out == [
+        {"value": "a", "count": 30},
+        {"value": an.OTHER_ANSWERS, "count": 20, "groups": 2},
+    ]
+    # A combined row below k grows until it reaches k.
+    out = an.suppress_small_cells(items, 51, k=5, label="Other")
+    assert out[-1]["count"] >= 5 and out[-1]["groups"] >= 2
+    assert all(i["count"] >= 5 for i in out[:-1])
+    assert an.suppress_small_cells(out, 51, k=5) == out
+
+
+def test_small_calibration_subgroups_use_the_overall_mix(tmp_path: Path) -> None:
+    overrides = [
+        {"timestamp": f"2026/09/29 9:0{i}:00 PM GMT+6", "name": f"P{i}"} for i in range(6)
+    ] + [
+        {
+            "timestamp": "2026/09/29 9:30:00 PM GMT+6",
+            "name": "Q",
+            "limited_budget_priority": "Lowest possible price",
+            "meal_spend": "৳121–180",
+            "hall": "Not affiliated with a hall",
+        }
+    ]
+    responses, _ = an.read_export(write_export(tmp_path / "s.csv", rows(*overrides)))
+    cal = an.demo_calibration(responses)
+    bands = cal["budget_bands_by_archetype"]
+    # The single "Lowest possible price" respondent's spend band is not described on its own:
+    # the archetype gets the overall mix (6 of 7 in Tk 50-80, 1 of 7 in Tk 121-180).
+    shares = {b["band"]: b["share"] for b in bands["budget_first"]}
+    assert shares == {"50_80": round(6 / 7, 4), "121_180": round(1 / 7, 4)}
+    assert cal["residency_shares"]["non_resident"] == 0.0
 
 
 def test_cli_build_writes_only_the_summary(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -230,15 +271,26 @@ def test_committed_summary_reproduces_the_report_pilot_figures() -> None:
 def test_committed_summary_has_no_small_cells() -> None:
     data = survey.load()
     assert data["summary_version"] == an.SUMMARY_VERSION
-    for section, key in an.SUPPRESSED_LISTS:
-        for item in data[section][key]:
-            assert "groups" in item or not 0 < item["count"] < an.SMALL_CELL, (section, key, item)
+    for lists, k in ((an.IDENTIFYING_LISTS, an.SUBGROUP_MIN), (an.SUPPRESSED_LISTS, an.SMALL_CELL)):
+        for section, key in lists:
+            for item in data[section][key]:
+                if "groups" in item:
+                    assert item["count"] >= k and item["groups"] >= 2, (section, key, item)
+                else:
+                    assert not 0 < item["count"] < k, (section, key, item)
     for key in ("departments", "halls"):
         for item in data["respondents"][key]:
-            assert "groups" in item or item["count"] >= an.SMALL_CELL
+            assert item["count"] >= an.SUBGROUP_MIN
+            assert item.get("groups", 2) >= 2
     assert all(m["count"] >= an.SMALL_CELL for m in data["mode_preference"])
     places = data["field_survey_candidates"]["places"]
-    assert all(p["respondents"] >= an.SMALL_CELL for p in places)
+    assert all(p["respondents"] >= an.SUBGROUP_MIN for p in places)
+    for p in places:
+        assert all(p[k] is None or p[k] >= an.SUBGROUP_MIN for k in ("as_go_to", "as_nearest"))
+    # No per-wave statistics: wave 1 differs from the public pilot figures by one person.
+    assert all(set(w) == {"n", "first_date", "last_date"} for w in data["waves"].values())
+    shares = data["demo_calibration"]["residency_shares"].values()
+    assert all(s == 0 or s * data["n"] >= an.SUBGROUP_MIN - 1e-6 for s in shares)
     assert an.apply_disclosure_control(data) == data
 
 
