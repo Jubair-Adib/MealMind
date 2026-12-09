@@ -17,6 +17,23 @@ export interface FoodImage {
 }
 
 export const FOOD_IMAGES = {
+  "curzon-hall": {
+    key: "curzon-hall",
+    title: "Curzon Hall, University of Dhaka",
+    alt: "The red-brick northern facade of Curzon Hall at the University of Dhaka, with its central tower, domed turrets and arched windows, two palm trees and a green lawn in front.",
+    src: "/images/food/curzon-hall-640.jpg",
+    srcLarge: "/images/food/curzon-hall-1280.jpg",
+    width: 640,
+    height: 480,
+    objectPosition: "50% 40%",
+    credit: {
+      author: "Biswarup Ganguly",
+      license: "CC BY 3.0",
+      licenseUrl: "https://creativecommons.org/licenses/by/3.0",
+      source:
+        "https://commons.wikimedia.org/wiki/File:Curzon_Hall_-_Northern_Facade_-_University_of_Dhaka_-_Dhaka_2015-05-31_1992.JPG",
+    },
+  },
   "tsc-tea-stall": {
     key: "tsc-tea-stall",
     title: "Tea stall at TSC",

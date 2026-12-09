@@ -133,7 +133,7 @@ export default function HomePage() {
             </nav>
           </div>
           <FoodPhoto
-            image="tsc-tea-stall"
+            image="curzon-hall"
             large
             priority
             credit
