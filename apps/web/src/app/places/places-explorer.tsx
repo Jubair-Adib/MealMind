@@ -277,7 +277,7 @@ export function PlacesExplorer() {
         </Button>
         <div
           id="filters"
-          className={`${filtersOpen ? "grid" : "hidden"} gap-4 rounded-md border bg-card p-3 sm:grid sm:grid-cols-2 sm:border-0 sm:bg-transparent sm:p-0 lg:grid-cols-1`}
+          className={`${filtersOpen ? "grid" : "hidden"} gap-4 rounded-(--radius-surface) border bg-card p-3 sm:grid sm:grid-cols-2 sm:border-0 sm:bg-transparent sm:p-0 lg:grid-cols-1`}
         >
           <div className="space-y-1.5">
             <Label htmlFor="budget">Budget (Tk per item)</Label>
@@ -373,7 +373,7 @@ export function PlacesExplorer() {
             </label>
           </div>
         </div>
-        <div className="grid gap-4 rounded-md border bg-card p-3 md:grid-cols-2 lg:grid-cols-1 lg:rounded-none lg:border-0 lg:border-t lg:bg-transparent lg:p-0 lg:pt-4">
+        <div className="grid gap-4 rounded-(--radius-surface) border bg-card p-3 md:grid-cols-2 lg:grid-cols-1 lg:rounded-none lg:border-0 lg:border-t lg:bg-transparent lg:p-0 lg:pt-4">
           <LocationSelector
             areas={areas}
             onRequestPin={requestPin}

@@ -241,7 +241,7 @@ export function RecommendationCard({
   if (!featured) {
     return (
       <article
-        className="rounded-xl border bg-card p-4 shadow-xs transition-shadow hover:shadow-sm"
+        className="rounded-(--radius-surface) border bg-card p-4 shadow-xs transition-shadow hover:shadow-sm"
         aria-labelledby={`title-${place.slug}`}
         data-testid="recommendation"
       >

@@ -3,7 +3,7 @@ import { cn } from "@/lib/utils";
 
 const WIDTHS = {
   narrow: "max-w-md",
-  wide: "max-w-5xl",
+  wide: "max-w-(--container)",
   full: "max-w-(--container)",
 } as const;
 

@@ -72,7 +72,7 @@ export function SavedPlaces() {
   return (
     <div className="space-y-3">
       {notice}
-      <ul className="divide-y rounded-md border bg-card">
+      <ul className="divide-y rounded-(--radius-surface) border bg-card">
         {items.map((place) => (
           <li key={place.id} className="flex items-center gap-3 p-4">
             <CategoryMark slug={place.category.slug} />

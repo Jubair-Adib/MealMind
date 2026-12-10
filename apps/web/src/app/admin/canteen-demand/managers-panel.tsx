@@ -53,7 +53,7 @@ export function ManagersPanel({ placeId, placeName }: { placeId: string; placeNa
   }
 
   return (
-    <details className="rounded-lg border bg-card">
+    <details className="rounded-(--radius-surface) border bg-card">
       <summary className="flex cursor-pointer items-center gap-2 p-3 text-sm font-medium">
         <UserCog className="size-4" aria-hidden="true" />
         Canteen managers

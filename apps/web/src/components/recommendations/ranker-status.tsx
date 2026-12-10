@@ -74,7 +74,7 @@ export function RankerStatus({
       {unavailable && ranker ? (
         <p
           role="status"
-          className="flex items-start gap-2 rounded-md border border-dashed p-3 text-sm"
+          className="flex items-start gap-2 rounded-(--radius-surface) border border-dashed p-3 text-sm"
           data-testid="ranker-fallback"
         >
           <Info className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />

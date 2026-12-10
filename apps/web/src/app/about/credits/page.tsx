@@ -43,7 +43,7 @@ export default function CreditsPage() {
         <h2 id="photos-title" className="text-2xl font-bold">
           Photographs (Wikimedia Commons)
         </h2>
-        <ul className="mt-4 divide-y rounded-md border bg-card">
+        <ul className="mt-4 divide-y rounded-(--radius-surface) border bg-card">
           {images.map((key) => {
             const img = FOOD_IMAGES[key];
             return (
@@ -88,7 +88,7 @@ export default function CreditsPage() {
         <h2 id="fonts-title" className="text-2xl font-bold">
           Typefaces
         </h2>
-        <ul className="mt-4 divide-y rounded-md border bg-card">
+        <ul className="mt-4 divide-y rounded-(--radius-surface) border bg-card">
           {FONTS.map((f) => (
             <li key={f.name} className="p-4 text-sm">
               <p className="font-display text-lg font-bold">{f.name}</p>

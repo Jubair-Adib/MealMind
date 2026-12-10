@@ -48,7 +48,7 @@ function Section({
 
 function Panel({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <div className="space-y-3 rounded-lg border bg-card p-4">
+    <div className="space-y-3 rounded-(--radius-surface) border bg-card p-4">
       <h3 className="font-sans text-sm font-semibold">{title}</h3>
       {children}
     </div>
@@ -112,7 +112,7 @@ export function SurveyResults() {
             v: "would definitely or probably use MealMind",
           },
         ].map((s) => (
-          <div key={s.v} className="rounded-lg border bg-card p-4">
+          <div key={s.v} className="rounded-(--radius-surface) border bg-card p-4">
             <p className="font-display text-3xl font-bold tabular-nums">{s.k}</p>
             <p className="mt-1 text-sm text-muted-foreground">{s.v}</p>
           </div>

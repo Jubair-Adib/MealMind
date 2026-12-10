@@ -88,7 +88,7 @@ export function AdminPlaces() {
           <p className="text-sm text-muted-foreground" role="status">
             {page.total} places
           </p>
-          <div className="relative hidden overflow-x-auto rounded-lg border bg-card md:block">
+          <div className="relative hidden overflow-x-auto rounded-(--radius-surface) border bg-card md:block">
             <table className="w-full min-w-[680px] text-sm">
               <caption className="sr-only">Food places catalogue</caption>
               <thead className="bg-muted/50 text-left text-xs text-muted-foreground">
@@ -144,7 +144,7 @@ export function AdminPlaces() {
               </tbody>
             </table>
           </div>
-          <ul className="divide-y rounded-lg border bg-card md:hidden">
+          <ul className="divide-y rounded-(--radius-surface) border bg-card md:hidden">
             {page.items.map((p) => (
               <li key={p.id}>
                 <Link

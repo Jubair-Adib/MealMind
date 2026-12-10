@@ -29,7 +29,7 @@ function dayLabel(iso: string, today: string): string {
 }
 
 const choice =
-  "flex cursor-pointer items-center gap-3 rounded-md border bg-card px-3 py-2.5 transition-colors hover:border-foreground/40 has-[:checked]:border-teal has-[:checked]:bg-teal/5 has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-ring/50 has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-50";
+  "flex cursor-pointer items-center gap-3 rounded-(--radius-surface) border bg-card px-3 py-2.5 transition-colors hover:border-foreground/40 has-[:checked]:border-teal has-[:checked]:bg-teal/5 has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-ring/50 has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-50";
 
 function Group({ legend, children }: { legend: string; children: ReactNode }) {
   return (
@@ -156,7 +156,10 @@ export function MealPlanner() {
 
   return (
     <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_18rem]">
-      <form onSubmit={submit} className="space-y-6 rounded-lg border bg-card p-4 sm:p-6">
+      <form
+        onSubmit={submit}
+        className="space-y-6 rounded-(--radius-surface) border bg-card p-4 sm:p-6"
+      >
         <div className="space-y-2">
           <label htmlFor="plan-day" className="text-sm font-semibold">
             Day
@@ -262,7 +265,7 @@ export function MealPlanner() {
         {plans.length === 0 ? (
           <p className="text-sm text-muted-foreground">No plans yet.</p>
         ) : (
-          <ul className="divide-y rounded-md border bg-card">
+          <ul className="divide-y rounded-(--radius-surface) border bg-card">
             {plans.map((p) => (
               <li key={`${p.service_date}-${p.meal_time}`} className="space-y-1 p-3 text-sm">
                 <p className="font-medium">

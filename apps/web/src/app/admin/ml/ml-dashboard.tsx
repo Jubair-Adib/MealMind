@@ -113,7 +113,7 @@ function Bar({ value, max, muted }: { value: number; max: number; muted?: boolea
 
 function Stat({ label, value }: { label: string; value: string | number }) {
   return (
-    <div className="rounded-lg border bg-card p-3">
+    <div className="rounded-(--radius-surface) border bg-card p-3">
       <p className="text-xs text-muted-foreground">{label}</p>
       <p className="text-lg font-semibold tabular-nums">{value}</p>
     </div>

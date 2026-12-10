@@ -100,7 +100,7 @@ export function AdminOverview() {
   return (
     <div className="space-y-8">
       {isAdmin ? (
-        <div className="flex flex-wrap items-center gap-2 rounded-lg border bg-card p-3">
+        <div className="flex flex-wrap items-center gap-2 rounded-(--radius-surface) border bg-card p-3">
           <span className="mr-auto text-sm font-medium text-muted-foreground">
             Quick management actions
           </span>
@@ -131,7 +131,7 @@ export function AdminOverview() {
           return (
             <li
               key={t.key}
-              className="flex flex-col justify-between rounded-lg border bg-card p-5 transition-colors hover:border-foreground/30"
+              className="flex flex-col justify-between rounded-(--radius-surface) border bg-card p-5 transition-colors hover:border-foreground/30"
             >
               <div>
                 <div className="flex items-start justify-between gap-2">

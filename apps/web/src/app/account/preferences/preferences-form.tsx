@@ -104,7 +104,7 @@ export function PreferencesForm() {
           {error}
         </p>
       ) : null}
-      <fieldset className="space-y-3 rounded-xl border bg-card p-4">
+      <fieldset className="space-y-3 rounded-(--radius-surface) border bg-card p-4">
         <legend className="px-1 font-medium">How much does each factor matter?</legend>
         <p className="text-xs text-muted-foreground">
           {prefs.weights_source === "custom"
@@ -114,7 +114,7 @@ export function PreferencesForm() {
         </p>
         <ImportanceSliders value={importance} onChange={setImportance} idPrefix="pref" />
       </fieldset>
-      <fieldset className="grid gap-4 rounded-xl border bg-card p-4 sm:grid-cols-2">
+      <fieldset className="grid gap-4 rounded-(--radius-surface) border bg-card p-4 sm:grid-cols-2">
         <legend className="px-1 font-medium">Limits</legend>
         <div className="space-y-1.5">
           <Label htmlFor="pref-budget">Usual budget per item (Tk)</Label>

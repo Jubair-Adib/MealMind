@@ -10,7 +10,7 @@ export function MapConsent({ children }: { children: ReactNode }) {
   const { mapConsent, setMapConsent } = useLocation();
   if (mapConsent) return <>{children}</>;
   return (
-    <div className="flex flex-col items-start gap-3 rounded-lg border border-dashed p-4 text-sm">
+    <div className="flex flex-col items-start gap-3 rounded-(--radius-surface) border border-dashed p-4 text-sm">
       <p className="flex items-center gap-2 font-medium">
         <MapIcon className="size-4" aria-hidden="true" /> Map is off
       </p>

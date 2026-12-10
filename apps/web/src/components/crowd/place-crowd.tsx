@@ -12,7 +12,7 @@ import type { CrowdLevel, PlaceCrowd as PlaceCrowdData, WaitBand } from "@/types
 import { BANDS, CrowdMeter, LEVELS, ageLabel, basisLabel } from "./crowd-meter";
 
 const choice =
-  "flex cursor-pointer items-start gap-2 rounded-md border bg-card px-3 py-2 text-sm transition-colors hover:border-foreground/40 has-[:checked]:border-teal has-[:checked]:bg-teal/5 has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-ring/50";
+  "flex cursor-pointer items-start gap-2 rounded-(--radius-surface) border bg-card px-3 py-2 text-sm transition-colors hover:border-foreground/40 has-[:checked]:border-teal has-[:checked]:bg-teal/5 has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-ring/50";
 
 function timeOf(iso: string): string {
   return new Intl.DateTimeFormat("en-GB", {
@@ -82,7 +82,7 @@ export function PlaceCrowd({ slug }: { slug: string }) {
       ) : !s ? (
         <Skeleton className="h-16 w-full rounded-lg" />
       ) : s.live ? (
-        <div className="space-y-2 rounded-lg border bg-card p-4">
+        <div className="space-y-2 rounded-(--radius-surface) border bg-card p-4">
           <CrowdMeter status={s} />
           <p className="text-xs text-muted-foreground">
             {basisLabel(s)} · updated {ageLabel(s.age_minutes)}
@@ -127,7 +127,7 @@ export function PlaceCrowd({ slug }: { slug: string }) {
           {you.source === "staff" ? "Update crowd (staff)" : "Report the crowd here"}
         </Button>
       ) : (
-        <form onSubmit={submit} className="space-y-4 rounded-lg border bg-card p-4">
+        <form onSubmit={submit} className="space-y-4 rounded-(--radius-surface) border bg-card p-4">
           <fieldset className="space-y-2">
             <legend className="mb-1 text-sm font-semibold">How crowded is it?</legend>
             {LEVELS.map((l) => (

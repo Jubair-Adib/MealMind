@@ -249,7 +249,7 @@ export function RecommendationsView() {
           <section
             id="rec-situation"
             aria-label="Your situation"
-            className={`${contextOpen ? "grid" : "hidden"} gap-4 rounded-md border bg-card p-4 sm:grid md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:grid-cols-1`}
+            className={`${contextOpen ? "grid" : "hidden"} gap-4 rounded-(--radius-surface) border bg-card p-4 sm:grid md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:grid-cols-1`}
           >
             <LocationSelector areas={areas} idPrefix="rec" />
             <div className="space-y-4">
@@ -318,7 +318,10 @@ export function RecommendationsView() {
             </div>
           </section>
 
-          <section aria-labelledby="adjust-heading" className="rounded-md border bg-card">
+          <section
+            aria-labelledby="adjust-heading"
+            className="rounded-(--radius-surface) border bg-card"
+          >
             <button
               type="button"
               className="flex w-full items-center justify-between gap-2 p-4 text-left focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
@@ -494,7 +497,7 @@ export function RecommendationsView() {
           {signedIn && consent !== null ? (
             <section
               aria-labelledby="consent-heading"
-              className="rounded-md border bg-card p-4 text-sm"
+              className="rounded-(--radius-surface) border bg-card p-4 text-sm"
             >
               <h2 id="consent-heading" className="font-medium">
                 Recommendation history

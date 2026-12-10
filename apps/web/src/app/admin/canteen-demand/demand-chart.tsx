@@ -227,7 +227,7 @@ export function DemandChart({ points }: { points: DemandDailyPoint[] }) {
         {current && active !== null ? (
           <div
             role="status"
-            className="pointer-events-none absolute top-1 rounded-md border bg-card px-2.5 py-1.5 text-xs shadow-sm"
+            className="pointer-events-none absolute top-1 rounded-(--radius-surface) border bg-card px-2.5 py-1.5 text-xs shadow-sm"
             style={{
               left: Math.min(Math.max(geo.x(active) - 70, 0), width - 150),
             }}

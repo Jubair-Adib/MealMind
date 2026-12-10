@@ -343,7 +343,7 @@ function MenuSection({ items, slug }: { items: MenuItem[]; slug: string }) {
         [...groups.entries()].map(([group, groupItems]) => (
           <div key={group} className="space-y-1.5">
             <h3 className="font-sans text-sm font-semibold text-muted-foreground">{group}</h3>
-            <ul className="divide-y rounded-md border bg-card">
+            <ul className="divide-y rounded-(--radius-surface) border bg-card">
               {groupItems.map((item) => (
                 <li
                   key={item.id}

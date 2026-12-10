@@ -265,7 +265,7 @@ export function FoodAssistant() {
         <form
           role="search"
           aria-label="Ask MealMind"
-          className="space-y-3 rounded-lg border bg-card p-4 sm:p-5"
+          className="space-y-3 rounded-(--radius-surface) border bg-card p-4 sm:p-5"
           onSubmit={(e) => {
             e.preventDefault();
             ask(text);
@@ -312,7 +312,7 @@ export function FoodAssistant() {
             Answer
           </h2>
           {!asked ? (
-            <div className="flex items-start gap-3 rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
+            <div className="flex items-start gap-3 rounded-(--radius-surface) border border-dashed p-4 text-sm text-muted-foreground">
               <Sparkles className="mt-0.5 size-5 shrink-0 text-teal" aria-hidden="true" />
               <p>
                 Mention a budget (৮০ টাকা, Tk 80), a place (TSC, Nilkhet, your hall or department),
@@ -344,7 +344,7 @@ export function FoodAssistant() {
       </div>
 
       <aside className="space-y-4 self-start" aria-label="Start point and how answers work">
-        <div className="space-y-2 rounded-lg border bg-card p-4">
+        <div className="space-y-2 rounded-(--radius-surface) border bg-card p-4">
           <p className="text-sm font-semibold">Start point</p>
           <p className="text-xs text-muted-foreground">
             Used when your question names no place. Optional.

@@ -144,7 +144,7 @@ export function ReviewsSection({ slug, placeName }: { slug: string; placeName: s
       ) : null}
 
       {editing ? (
-        <div className="animate-enter rounded-xl border bg-card p-4 sm:p-5">
+        <div className="animate-enter rounded-(--radius-surface) border bg-card p-4 sm:p-5">
           <h3 className="mb-4 font-medium">
             {ownActive ? "Edit your review" : `Rate ${placeName}`}
           </h3>

@@ -37,7 +37,7 @@ export function RequireAuth({ children, roles }: { children: ReactNode; roles?: 
     return (
       <div
         role="alert"
-        className="mx-auto my-8 max-w-md space-y-4 rounded-lg border bg-card p-6 text-center"
+        className="mx-auto my-8 max-w-md space-y-4 rounded-(--radius-surface) border bg-card p-6 text-center"
       >
         <div className="mx-auto flex size-10 items-center justify-center rounded-full bg-destructive/10 text-destructive">
           <ShieldAlert className="size-5" aria-hidden="true" />

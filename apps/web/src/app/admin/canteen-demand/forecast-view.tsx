@@ -43,7 +43,7 @@ function MetricCard({
   note?: string;
 }) {
   return (
-    <div className="rounded-lg border bg-card p-3">
+    <div className="rounded-(--radius-surface) border bg-card p-3">
       <p className="text-xs text-muted-foreground">{title}</p>
       <p className="mt-1 text-sm">
         <span className="font-semibold tabular-nums">{num(metric.mae)}</span> meals average error ·{" "}
@@ -268,7 +268,7 @@ export function ForecastView({ placeId }: { placeId: string }) {
               </h2>
               <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
                 {data.meals.map((m) => (
-                  <li key={m.meal_time} className="rounded-lg border bg-card p-3">
+                  <li key={m.meal_time} className="rounded-(--radius-surface) border bg-card p-3">
                     <p className="text-sm font-medium">{MEAL_LABEL[m.meal_time]}</p>
                     <p className="text-sm text-muted-foreground tabular-nums">
                       Prepare{" "}

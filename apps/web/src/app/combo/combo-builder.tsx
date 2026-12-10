@@ -28,7 +28,7 @@ const GROUP_LABEL = Object.fromEntries(GROUPS.map((g) => [g.id, g.label])) as Re
 >;
 
 const choice =
-  "flex cursor-pointer items-start gap-3 rounded-md border bg-card px-3 py-2.5 transition-colors hover:border-foreground/40 has-[:checked]:border-teal has-[:checked]:bg-teal/5 has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-ring/50";
+  "flex cursor-pointer items-start gap-3 rounded-(--radius-surface) border bg-card px-3 py-2.5 transition-colors hover:border-foreground/40 has-[:checked]:border-teal has-[:checked]:bg-teal/5 has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-ring/50";
 
 function groupList(groups: FoodGroup[]): string {
   return groups.map((g) => GROUP_LABEL[g].toLowerCase()).join(" · ");
@@ -86,7 +86,7 @@ export function ComboBuilder({ initialBudget = 100 }: { initialBudget?: number }
   return (
     <div className="grid gap-8 lg:grid-cols-[20rem_minmax(0,1fr)]">
       <form
-        className="space-y-6 self-start rounded-lg border bg-card p-4 sm:p-6"
+        className="space-y-6 self-start rounded-(--radius-surface) border bg-card p-4 sm:p-6"
         onSubmit={(e) => e.preventDefault()}
       >
         <div className="space-y-3">
@@ -210,7 +210,7 @@ function PlaceLine({ combo }: { combo: MealCombo }) {
 
 function BestCombo({ combo, wanted }: { combo: MealCombo; wanted: FoodGroup[] }) {
   return (
-    <article className="overflow-hidden rounded-lg border bg-card">
+    <article className="overflow-hidden rounded-(--radius-surface) border bg-card">
       <div className="space-y-1 border-b bg-teal/5 p-4 sm:p-5">
         <p className="text-sm font-semibold text-teal">Best combo</p>
         <PlaceLine combo={combo} />
@@ -280,7 +280,7 @@ function BestCombo({ combo, wanted }: { combo: MealCombo; wanted: FoodGroup[] })
 
 function OtherCombo({ combo }: { combo: MealCombo }) {
   return (
-    <article className="flex h-full flex-col gap-3 rounded-lg border bg-card p-4">
+    <article className="flex h-full flex-col gap-3 rounded-(--radius-surface) border bg-card p-4">
       <PlaceLine combo={combo} />
       <p className="text-sm">{combo.items.map((i) => i.name).join(" + ")}</p>
       {combo.missing.length > 0 ? (

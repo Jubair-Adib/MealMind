@@ -136,7 +136,7 @@ export function BudgetPlanner() {
     <div className="grid gap-8 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]">
       <form
         aria-label="Student meal budget planner"
-        className="space-y-6 self-start rounded-lg border bg-card p-4 sm:p-6"
+        className="space-y-6 self-start rounded-(--radius-surface) border bg-card p-4 sm:p-6"
         onSubmit={(e) => {
           e.preventDefault();
           void save();
@@ -172,7 +172,7 @@ export function BudgetPlanner() {
             {DAY_CHOICES.map((d) => (
               <label
                 key={d}
-                className="cursor-pointer rounded-md border bg-card px-3 py-2 text-sm font-medium transition-colors hover:border-foreground/40 has-[:checked]:border-teal has-[:checked]:bg-teal/10 has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-ring/50"
+                className="cursor-pointer rounded-(--radius-surface) border bg-card px-3 py-2 text-sm font-medium transition-colors hover:border-foreground/40 has-[:checked]:border-teal has-[:checked]:bg-teal/10 has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-ring/50"
               >
                 <input
                   type="radio"
@@ -339,7 +339,7 @@ export function BudgetPlanner() {
 function MealCard({ meal, categories }: { meal: MealOptions; categories: string[] }) {
   const { label, icon: Icon } = MEAL_INFO[meal.meal];
   return (
-    <article className="flex h-full flex-col gap-3 rounded-lg border bg-card p-4">
+    <article className="flex h-full flex-col gap-3 rounded-(--radius-surface) border bg-card p-4">
       <div className="flex items-center justify-between gap-3">
         <h3 className="flex items-center gap-2 font-semibold">
           <Icon className="size-4 text-teal" aria-hidden="true" />

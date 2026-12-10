@@ -117,7 +117,7 @@ export function CampusPicks() {
   return (
     <div className="grid gap-8 lg:grid-cols-[18rem_minmax(0,1fr)]">
       <aside
-        className="space-y-5 self-start rounded-lg border bg-card p-4"
+        className="space-y-5 self-start rounded-(--radius-surface) border bg-card p-4"
         aria-label="Your start and budget"
       >
         <LocationSelector areas={areas} idPrefix="campus" />
@@ -148,7 +148,7 @@ export function CampusPicks() {
         ) : (
           <>
             {needsProfile ? (
-              <p className="rounded-lg border bg-card p-4 text-sm">
+              <p className="rounded-(--radius-surface) border bg-card p-4 text-sm">
                 Add your{" "}
                 {!data.department && !data.hall
                   ? "department and hall"
@@ -189,7 +189,7 @@ function Section({ section }: { section: CampusSection }) {
         <p className="text-sm text-muted-foreground">{section.rule}</p>
       </div>
       {section.status === "ok" ? (
-        <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+        <ul className="grid gap-3 md:grid-cols-2">
           {section.picks.map((p) => (
             <li key={p.item.place.slug}>
               <PickCard pick={p} anchor={section.anchor?.name ?? null} />
@@ -197,7 +197,7 @@ function Section({ section }: { section: CampusSection }) {
           ))}
         </ul>
       ) : section.status === "empty" ? (
-        <p className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
+        <p className="rounded-(--radius-surface) border border-dashed p-4 text-sm text-muted-foreground">
           Nothing here yet within your budget and walking limit.
         </p>
       ) : null}
@@ -209,7 +209,7 @@ function PickCard({ pick, anchor }: { pick: CampusPick; anchor: string | null })
   const { place } = pick.item;
   const match = Math.round(pick.final_score * 100);
   return (
-    <article className="flex h-full flex-col gap-3 rounded-lg border bg-card p-4">
+    <article className="surface flex h-full flex-col gap-3 p-4 sm:p-5">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="flex flex-wrap items-center gap-2 font-semibold">

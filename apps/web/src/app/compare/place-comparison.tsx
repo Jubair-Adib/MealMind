@@ -205,7 +205,10 @@ export function PlaceComparison() {
   return (
     <div className="space-y-6">
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-        <section aria-labelledby="compare-pick" className="space-y-3 rounded-lg border bg-card p-4">
+        <section
+          aria-labelledby="compare-pick"
+          className="space-y-3 rounded-(--radius-surface) border bg-card p-4"
+        >
           <h2 id="compare-pick" className="font-semibold">
             Places ({slugs.length}/{MAX_PLACES})
           </h2>
@@ -237,7 +240,10 @@ export function PlaceComparison() {
             </p>
           )}
         </section>
-        <section aria-label="Your situation" className="space-y-4 rounded-lg border bg-card p-4">
+        <section
+          aria-label="Your situation"
+          className="space-y-4 rounded-(--radius-surface) border bg-card p-4"
+        >
           <LocationSelector areas={areas} idPrefix="cmp" />
           <div className="space-y-1.5">
             <Label htmlFor="compare-budget">Budget (Tk)</Label>
@@ -435,7 +441,7 @@ function cell(row: CompareRow, entry: CompareEntry, hasOrigin: boolean): ReactNo
 
 function ComparisonTable({ data, columns }: { data: CompareResponse; columns: CompareEntry[] }) {
   return (
-    <div className="relative overflow-x-auto rounded-lg border bg-card">
+    <div className="relative overflow-x-auto rounded-(--radius-surface) border bg-card">
       <table className="w-full table-fixed border-collapse text-sm">
         <caption className="sr-only">
           {columns.map((c) => c.item.place.name).join(" compared with ")}

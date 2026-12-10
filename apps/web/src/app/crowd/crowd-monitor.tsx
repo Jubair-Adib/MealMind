@@ -81,7 +81,7 @@ export function CrowdMonitor() {
             Reported earlier today, but nothing in the last {data.live_minutes} minutes, so no
             current status is shown.
           </p>
-          <ul className="divide-y rounded-lg border bg-card">
+          <ul className="divide-y rounded-(--radius-surface) border bg-card">
             {data.not_live.map((p) => (
               <li key={p.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3">
                 <Link href={`/places/${p.slug}`} className="font-medium hover:underline">
@@ -110,7 +110,7 @@ export function CrowdMonitor() {
 function CrowdCard({ place }: { place: CrowdPlace }) {
   const s = place.status;
   return (
-    <article className="flex h-full flex-col gap-3 rounded-lg border bg-card p-4">
+    <article className="flex h-full flex-col gap-3 rounded-(--radius-surface) border bg-card p-4">
       <div className="min-w-0">
         <p className="flex flex-wrap items-center gap-2 font-semibold">
           <Link href={`/places/${place.slug}`} className="break-words hover:underline">

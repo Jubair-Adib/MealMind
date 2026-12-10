@@ -244,7 +244,7 @@ function RouteSummary({ state }: { state: RouteState | null }) {
   }
   return (
     <div
-      className="space-y-1 rounded-lg border border-dashed p-3 text-sm"
+      className="space-y-1 rounded-(--radius-surface) border border-dashed p-3 text-sm"
       role="status"
       data-testid="route-summary"
     >

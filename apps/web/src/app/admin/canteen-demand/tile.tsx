@@ -19,7 +19,7 @@ export function Tile({
       className={
         emphasis
           ? "rounded-lg border-2 border-primary bg-card p-4"
-          : "rounded-lg border bg-card p-4"
+          : "rounded-(--radius-surface) border bg-card p-4"
       }
     >
       <p className="text-sm text-muted-foreground">{label}</p>

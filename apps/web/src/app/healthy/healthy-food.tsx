@@ -111,7 +111,7 @@ export function HealthyFood() {
                   aria-pressed={on}
                   onClick={() => toggle(id)}
                   className={cn(
-                    "flex h-full w-full items-start gap-3 rounded-lg border bg-card p-3 text-left transition-colors hover:border-foreground/40 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none",
+                    "flex h-full w-full items-start gap-3 rounded-(--radius-surface) border bg-card p-3 text-left transition-colors hover:border-foreground/40 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none",
                     on && "border-teal bg-teal/5",
                   )}
                 >
@@ -130,7 +130,7 @@ export function HealthyFood() {
             );
           })}
         </ul>
-        <div className="flex flex-wrap items-end gap-4 rounded-lg border bg-card p-4">
+        <div className="flex flex-wrap items-end gap-4 rounded-(--radius-surface) border bg-card p-4">
           <div className="space-y-1.5">
             <Label htmlFor="healthy-budget">Budget (Tk)</Label>
             <Input
@@ -232,7 +232,7 @@ export function HealthyFood() {
 
 function HealthyCard({ item }: { item: HealthyItem }) {
   return (
-    <article className="flex h-full flex-col gap-3 rounded-lg border bg-card p-4">
+    <article className="flex h-full flex-col gap-3 rounded-(--radius-surface) border bg-card p-4">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h3 className="font-semibold break-words">{item.name}</h3>

@@ -121,7 +121,7 @@ function QueueCard({ item, onDone }: { item: ModerationQueueItem; onDone: () => 
 
   return (
     <li
-      className="space-y-3 rounded-xl border bg-card p-4"
+      className="space-y-3 rounded-(--radius-surface) border bg-card p-4"
       aria-label={`Review of ${review.place.name}`}
     >
       <div className="flex flex-wrap items-center gap-2">

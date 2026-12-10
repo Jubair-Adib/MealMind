@@ -74,7 +74,7 @@ export function MyReviews() {
   }
   return (
     <div className="space-y-3">
-      <ul className="divide-y rounded-xl border bg-card">
+      <ul className="divide-y rounded-(--radius-surface) border bg-card">
         {state.items.map((r) => (
           <li key={r.id} className="space-y-1.5 p-4">
             <div className="flex flex-wrap items-center gap-2">
