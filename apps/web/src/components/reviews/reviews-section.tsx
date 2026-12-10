@@ -15,6 +15,7 @@ import { REVIEW_STATUS_LABELS } from "@/lib/reviews-format";
 import { ApiError } from "@/services/api-client";
 import { getMyReview, listReviews } from "@/services/reviews";
 import type { Review, ReviewListResponse, ReviewSort } from "@/types/api";
+import { compactControlClass } from "@/lib/ui-classes";
 
 const PAGE = 10;
 const SORTS: { value: ReviewSort; label: string }[] = [
@@ -193,7 +194,7 @@ export function ReviewsSection({ slug, placeName }: { slug: string; placeName: s
                       setState({ kind: "loading" });
                       setSort(e.target.value as ReviewSort);
                     }}
-                    className="h-9 rounded-lg border border-input bg-background px-2 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+                    className={compactControlClass}
                   >
                     {SORTS.map((s) => (
                       <option key={s.value} value={s.value}>

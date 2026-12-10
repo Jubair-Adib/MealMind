@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
+import { controlClass } from "@/lib/ui-classes";
 
 interface FieldShellProps {
   id: string;
@@ -56,7 +57,7 @@ export function TextField({ id, label, hint, error, className, ...props }: TextF
         name={id}
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy(id, hint, error)}
-        className={cn("h-10", className)}
+        className={cn("h-11", className)}
         {...props}
       />
     </FieldShell>
@@ -111,10 +112,7 @@ export function SelectField({
         name={id}
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy(id, hint, error)}
-        className={cn(
-          "h-10 w-full rounded-lg border border-input bg-background px-2.5 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 aria-invalid:border-destructive md:text-sm",
-          className,
-        )}
+        className={cn(controlClass, className)}
         {...props}
       >
         {placeholder !== undefined ? <option value="">{placeholder}</option> : null}
@@ -150,7 +148,7 @@ export function SubmitButton({
       type="submit"
       disabled={pending}
       aria-busy={pending}
-      className={cn("h-10 w-full sm:w-auto", className)}
+      className={cn("h-11 w-full px-5 sm:w-auto", className)}
       {...props}
     >
       {pending ? <LoaderCircle className="animate-spin" aria-hidden="true" /> : null}

@@ -248,7 +248,7 @@ export function MLDashboard() {
             Run <code>make ml-train</code> to train and evaluate a ranker on the synthetic dataset.
           </EmptyState>
         ) : (
-          <div className="overflow-x-auto rounded-lg border">
+          <div className="relative overflow-x-auto rounded-lg border">
             <table className="w-full min-w-[640px] text-sm">
               <caption className="sr-only">Trained model versions</caption>
               <thead className="bg-muted/50 text-left text-xs text-muted-foreground">
@@ -440,7 +440,7 @@ function ModelDetailView({
             ML vs. weighted baseline — {cv.folds}-fold user-grouped cross-validation ({cv.students}{" "}
             students, each evaluated once as unseen)
           </h3>
-          <div className="overflow-x-auto rounded-lg border">
+          <div className="relative overflow-x-auto rounded-lg border">
             <table className="w-full min-w-[560px] text-sm">
               <caption className="sr-only">Cross-validated comparison with 95% intervals</caption>
               <thead className="bg-muted/50 text-left text-xs text-muted-foreground">
@@ -580,7 +580,7 @@ function ModelDetailView({
 
       <div className="space-y-2">
         <h3 className="text-sm font-semibold">Model selection (validation students)</h3>
-        <div className="overflow-x-auto rounded-lg border">
+        <div className="relative overflow-x-auto rounded-lg border">
           <table className="w-full min-w-[520px] text-sm">
             <caption className="sr-only">Hyper-parameter trials</caption>
             <thead className="bg-muted/50 text-left text-xs text-muted-foreground">

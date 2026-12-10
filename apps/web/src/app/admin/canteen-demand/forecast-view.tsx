@@ -286,7 +286,7 @@ export function ForecastView({ placeId }: { placeId: string }) {
               <h2 id="items-heading" className="font-semibold">
                 Item by item
               </h2>
-              <div className="overflow-x-auto rounded-lg border">
+              <div className="relative overflow-x-auto rounded-lg border">
                 <table className="w-full min-w-[720px] text-sm">
                   <caption className="sr-only">
                     Forecast and recommended preparation for each item on {data.target_date}

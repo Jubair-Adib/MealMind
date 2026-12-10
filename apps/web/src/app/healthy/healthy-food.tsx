@@ -15,6 +15,7 @@ import { cn } from "@/lib/utils";
 import { ApiError } from "@/services/api-client";
 import { HEALTHY_PAGE, getHealthyItems } from "@/services/nutrition";
 import type { HealthTag, HealthyItem, HealthyItemsResponse, HealthySort } from "@/types/api";
+import { compactControlClass } from "@/lib/ui-classes";
 
 export const TAGS: { id: HealthTag; label: string; icon: LucideIcon }[] = [
   { id: "high_protein", label: "High protein", icon: Dumbbell },
@@ -153,7 +154,7 @@ export function HealthyFood() {
                 setPages(1);
                 setSort(e.target.value as HealthySort);
               }}
-              className="block h-10 rounded-md border border-input bg-card px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/40"
+              className={`block ${compactControlClass}`}
             >
               {SORTS.map((s) => (
                 <option key={s.id} value={s.id}>

@@ -43,6 +43,7 @@ import type {
   PlaceMapResponse,
   PlaceSort,
 } from "@/types/api";
+import { controlClass } from "@/lib/ui-classes";
 
 const BUDGET_PRESETS = [50, 80, 120];
 const SORTS: { value: PlaceSort; label: string }[] = [
@@ -52,8 +53,7 @@ const SORTS: { value: PlaceSort; label: string }[] = [
   { value: "recently_verified", label: "Recently verified" },
 ];
 
-const selectClass =
-  "h-10 w-full rounded-lg border border-input bg-background px-2.5 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm";
+const selectClass = controlClass;
 
 /** Default order: nearest first once a location is chosen, otherwise alphabetical. */
 function effectiveSort(raw: string | null, origin: Origin | null): PlaceSort {
@@ -236,7 +236,7 @@ export function PlacesExplorer() {
       <form
         role="search"
         onSubmit={onSearch}
-        className="space-y-4 lg:sticky lg:top-[calc(var(--header-h)+1rem)] lg:max-h-[calc(100dvh-var(--header-h)-2rem)] lg:overflow-y-auto lg:rounded-md lg:border lg:bg-card lg:p-4"
+        className="space-y-4 lg:sticky lg:top-[calc(var(--header-h)+1rem)] lg:max-h-[calc(100dvh-var(--header-h)-2rem)] lg:overflow-y-auto lg:overscroll-contain lg:rounded-(--radius-surface) lg:border lg:bg-card lg:p-5"
         aria-label="Search food places"
       >
         <div className="flex gap-2">
@@ -496,7 +496,7 @@ export function PlacesExplorer() {
           />
         ) : null}
         {loading ? (
-          <ul className="divide-y rounded-lg border" aria-label="Loading results">
+          <ul className="surface divide-y" aria-label="Loading results">
             {Array.from({ length: 4 }, (_, i) => (
               <li key={i} className="space-y-2 p-4">
                 <Skeleton className="h-5 w-2/3" />
@@ -572,12 +572,12 @@ function ResultList({
           included while results are limited by distance. Clear the location to see every place.
         </p>
       ) : null}
-      <ul className="space-y-3">
+      <ul className="surface divide-y overflow-hidden">
         {data.items.map((place) => (
           <li key={place.id}>
             <Link
               href={`/places/${place.slug}`}
-              className="group grid grid-cols-[2.75rem_minmax(0,1fr)_auto] gap-x-3 rounded-xl border bg-card p-4 shadow-xs transition-all outline-none hover:-translate-y-0.5 hover:border-teal/40 hover:shadow-sm focus-visible:ring-3 focus-visible:ring-ring/40 sm:gap-x-4"
+              className="group grid grid-cols-[2.75rem_minmax(0,1fr)_auto] gap-x-3 px-4 py-4 transition-colors outline-none hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:ring-inset sm:gap-x-4 sm:px-5"
             >
               <CategoryMark slug={place.category.slug} className="row-span-3" />
               <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">

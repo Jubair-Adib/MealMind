@@ -258,7 +258,7 @@ export function DayRecorder({ placeId }: { placeId: string }) {
               Add menu items to this place under “Places and menus” first.
             </EmptyState>
           ) : (
-            <div className="overflow-x-auto rounded-lg border">
+            <div className="relative overflow-x-auto rounded-lg border">
               <table className="w-full min-w-[720px] text-sm">
                 <caption className="sr-only">Sales and pre-orders for {sheet.day}</caption>
                 <thead className="bg-muted/50 text-left text-xs text-muted-foreground">

@@ -46,16 +46,18 @@ export function RatingSummary({ summary }: { summary: Summary }) {
         </ol>
       </div>
       <div className="space-y-3">
-        <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
+        <dl className="divide-y border-y text-sm">
           {DIMENSIONS.map((d) => {
             const dim = summary[d.key];
             return (
-              <div key={d.key} className="flex items-center justify-between gap-3 border-b pb-2">
+              <div key={d.key} className="flex items-baseline justify-between gap-4 py-2.5">
                 <dt className="text-muted-foreground">{d.label}</dt>
-                <dd className="text-right">
-                  <span className="font-medium tabular-nums">{formatMean(dim.mean)}</span>
-                  <span className="ml-1 text-xs text-muted-foreground">
-                    {dim.count ? `(${countLabel(dim.count, "rating")})` : "(no ratings yet)"}
+                <dd className="shrink-0 text-right">
+                  <span className="font-display text-base font-bold tabular-nums">
+                    {formatMean(dim.mean)}
+                  </span>
+                  <span className="ml-1.5 text-xs text-muted-foreground">
+                    {dim.count ? countLabel(dim.count, "rating") : "no ratings yet"}
                   </span>
                 </dd>
               </div>

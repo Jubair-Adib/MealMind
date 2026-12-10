@@ -12,6 +12,7 @@ import { formatDate, SOURCE_LABELS } from "@/lib/catalog-format";
 import { ApiError } from "@/services/api-client";
 import { listAdminPlaces } from "@/services/admin-catalog";
 import type { AdminPlaceListItem, Page, Visibility } from "@/types/api";
+import { controlClass } from "@/lib/ui-classes";
 
 export function AdminPlaces() {
   const [q, setQ] = useState("");
@@ -60,7 +61,7 @@ export function AdminPlaces() {
           <Label htmlFor="visibility">Show</Label>
           <select
             id="visibility"
-            className="h-10 w-full rounded-lg border border-input bg-background px-2.5 text-base md:text-sm"
+            className={controlClass}
             value={applied.visibility}
             onChange={(e) =>
               setApplied({ ...applied, visibility: e.target.value as Visibility | "", offset: 0 })
@@ -87,7 +88,7 @@ export function AdminPlaces() {
           <p className="text-sm text-muted-foreground" role="status">
             {page.total} places
           </p>
-          <div className="hidden overflow-x-auto rounded-lg border bg-card md:block">
+          <div className="relative hidden overflow-x-auto rounded-lg border bg-card md:block">
             <table className="w-full min-w-[680px] text-sm">
               <caption className="sr-only">Food places catalogue</caption>
               <thead className="bg-muted/50 text-left text-xs text-muted-foreground">

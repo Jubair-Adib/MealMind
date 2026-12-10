@@ -13,9 +13,8 @@ import {
   Wallet,
 } from "lucide-react";
 import Link from "next/link";
-import { BrandLockup } from "@/components/brand/logo";
 import { FoodPhoto } from "@/components/media/food-photo";
-import { HomeTeaser } from "@/components/recommendations/home-teaser";
+import { TodaysSlip } from "@/components/recommendations/todays-slip";
 import { ApiStatus } from "@/components/system/api-status";
 import { buttonVariants } from "@/components/ui/button";
 import type { FoodImageKey } from "@/lib/food-images";
@@ -122,32 +121,29 @@ export default function HomePage() {
     <div className="flex flex-1 flex-col">
       <section
         aria-labelledby="home-title"
-        className="relative overflow-hidden border-b bg-gradient-to-br from-hero-from via-card to-hero-to"
+        className="relative overflow-hidden border-b bg-gradient-to-b from-hero-from to-background"
       >
-        <div className="mx-auto grid w-full max-w-6xl gap-10 px-4 py-10 sm:py-14 lg:grid-cols-12 lg:items-center lg:gap-12">
-          <div className="space-y-6 lg:col-span-6">
-            <div className="inline-flex items-center gap-2 rounded-full border border-primary/15 bg-card/90 px-3.5 py-1.5 shadow-2xs">
-              <BrandLockup className="[&_p]:mt-0 [&_p]:text-[0.72rem] [&>span]:text-base sm:[&>span]:text-lg" />
-            </div>
+        <div className="mx-auto grid w-full max-w-(--container) grid-cols-[minmax(0,1fr)] gap-12 px-4 pt-10 pb-12 sm:pt-16 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:items-center lg:gap-14 lg:pb-16">
+          <div className="min-w-0 space-y-7">
             <h1
               id="home-title"
-              className="max-w-xl text-[2.3rem] leading-[1.06] font-extrabold tracking-tight sm:text-5xl lg:text-[3.4rem]"
+              className="max-w-[13ch] font-display text-[2.6rem] leading-[1.02] font-extrabold tracking-[-0.03em] sm:text-6xl lg:text-[4.1rem]"
             >
               Eat well near campus, on a student budget
             </h1>
-            <p className="max-w-lg text-base leading-relaxed text-muted-foreground sm:text-lg">
-              Discover canteens, hall dining rooms, tong stalls, and eateries around TSC, Curzon
-              Hall, Nilkhet, Palashi, and Shahbagh with dated taka prices and walking estimates.
+            <p className="max-w-[34rem] text-[1.0625rem] leading-relaxed text-muted-foreground sm:text-lg">
+              Canteens, hall dining rooms, tong stalls and eateries around TSC, Curzon Hall,
+              Nilkhet, Palashi and Shahbagh, with dated taka prices and walking estimates.
             </p>
             <form
               action="/places"
               role="search"
-              className="flex max-w-xl items-center gap-2 rounded-xl border bg-card p-1.5 shadow-sm focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/25"
+              className="flex max-w-xl items-center gap-2 rounded-2xl border bg-card p-1.5 shadow-[0_10px_30px_-18px_rgb(13_59_49/0.5)] transition-shadow focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/25"
             >
               <label htmlFor="home-q" className="sr-only">
                 Search places or dishes
               </label>
-              <div className="relative flex-1">
+              <div className="relative min-w-0 flex-1">
                 <Search
                   className="pointer-events-none absolute top-1/2 left-3.5 size-5 -translate-y-1/2 text-muted-foreground"
                   aria-hidden="true"
@@ -158,23 +154,23 @@ export default function HomePage() {
                   type="search"
                   maxLength={100}
                   placeholder="Khichuri, malai cha, beef tehari, a canteen…"
-                  className="h-11 w-full rounded-lg bg-transparent pr-3 pl-11 text-base outline-none placeholder:text-muted-foreground"
+                  className="h-12 w-full rounded-xl bg-transparent pr-3 pl-11 text-base outline-none placeholder:text-muted-foreground"
                 />
               </div>
               <button
                 type="submit"
-                className={buttonVariants({ className: "h-11 rounded-lg px-6 text-base" })}
+                className={buttonVariants({ size: "lg", className: "rounded-xl px-6" })}
               >
                 Search
               </button>
             </form>
-            <nav aria-label="Browse by budget" className="space-y-4">
-              <ul className="flex flex-wrap gap-2">
+            <nav aria-label="Browse by budget">
+              <ul className="flex flex-wrap gap-2.5">
                 {BUDGETS.map((b) => (
                   <li key={b.href}>
                     <Link
                       href={b.href}
-                      className="ticket text-[0.92rem] shadow-2xs transition-transform duration-150 hover:-translate-y-0.5 focus-visible:outline-offset-4"
+                      className="ticket text-[0.95rem] transition-transform duration-150 hover:-translate-y-0.5 focus-visible:outline-offset-4"
                     >
                       {b.label}
                     </Link>
@@ -182,36 +178,53 @@ export default function HomePage() {
                 ))}
               </ul>
             </nav>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+              <Link href="/places" className={buttonVariants({ variant: "outline" })}>
+                Explore places
+              </Link>
+              <p className="text-sm text-muted-foreground">
+                New here?{" "}
+                <Link
+                  href="/register"
+                  className="font-semibold text-teal underline underline-offset-4"
+                >
+                  Create a student account
+                </Link>{" "}
+                to save places, plan meals and write reviews.
+              </p>
+            </div>
           </div>
-          <div className="lg:col-span-6">
-            <div className="relative overflow-hidden rounded-2xl border bg-card p-2 shadow-lg">
-              <FoodPhoto
-                image="curzon-hall"
-                large
-                priority
-                credit
-                sizes="(min-width: 1024px) 560px, 100vw"
-                className="aspect-[4/3] rounded-xl"
-              />
+
+          <div className="relative mx-auto w-full max-w-xl min-w-0 lg:mx-0 lg:pb-14">
+            <FoodPhoto
+              image="curzon-hall"
+              large
+              priority
+              credit
+              sizes="(min-width: 1024px) 560px, 100vw"
+              className="aspect-[4/3] rounded-(--radius-surface) ring-1 ring-black/5 lg:aspect-[5/4]"
+            />
+            <div className="relative -mt-14 px-3 sm:px-8 lg:absolute lg:-bottom-6 lg:-left-12 lg:mt-0 lg:px-0">
+              <TodaysSlip />
             </div>
           </div>
         </div>
 
-        <div className="border-t bg-card/80 backdrop-blur-xs">
+        <div className="border-t bg-card/70">
           <nav
             aria-label="Browse by place"
-            className="mx-auto flex w-full max-w-6xl flex-wrap items-center gap-2 px-4 py-3.5"
+            className="rail mx-auto flex w-full max-w-(--container) scroll-px-4 items-center gap-2 overflow-x-auto px-4 py-3.5"
           >
-            <h2 className="mr-1 font-sans text-sm font-semibold text-muted-foreground">
+            <h2 className="mr-1 shrink-0 font-sans text-sm font-semibold text-muted-foreground">
               Browse by place
             </h2>
             {PLACE_TYPES.map(({ href, label, icon: Icon }) => (
               <Link
                 key={href}
                 href={href}
-                className="inline-flex items-center gap-1.5 rounded-full border bg-card px-3 py-1.5 text-xs font-semibold text-foreground shadow-2xs transition-colors hover:border-teal/50 hover:bg-muted/60 hover:text-teal sm:text-sm"
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-full border bg-card px-3.5 py-2 text-sm font-semibold text-foreground transition-colors hover:border-teal/50 hover:text-teal"
               >
-                <Icon className="size-3.5 text-brand-accent" aria-hidden="true" />
+                <Icon className="size-4 text-brand-accent" aria-hidden="true" />
                 {label}
               </Link>
             ))}
@@ -219,77 +232,82 @@ export default function HomePage() {
         </div>
       </section>
 
-      <section aria-labelledby="dishes-title" className="mx-auto w-full max-w-6xl px-4 pt-12">
+      <section
+        aria-labelledby="dishes-title"
+        className="mx-auto w-full max-w-(--container) px-4 pt-16"
+      >
         <div className="flex items-end justify-between gap-4">
-          <div>
-            <h2 id="dishes-title" className="text-2xl font-bold tracking-tight sm:text-3xl">
+          <div className="space-y-1.5">
+            <h2 id="dishes-title" className="text-section-title">
               What are you hungry for?
             </h2>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Jump straight to popular Dhaka University dishes and tea-stall favourites
+            <p className="text-muted-foreground">
+              Each dish opens a search across every listed menu.
             </p>
           </div>
           <Link
             href="/places"
-            className="hidden text-sm font-semibold text-teal underline-offset-4 hover:underline sm:inline-block"
+            className="hidden shrink-0 text-sm font-semibold text-teal underline-offset-4 hover:underline sm:inline-block"
           >
             Browse all menus
           </Link>
         </div>
         <ul
-          className="rail -mx-4 mt-5 flex scroll-px-4 gap-4 overflow-x-auto px-4 pb-2 lg:mx-0 lg:grid lg:grid-cols-4 lg:overflow-visible lg:px-0"
+          className="rail -mx-4 mt-6 flex scroll-px-4 gap-4 overflow-x-auto px-4 pb-2 lg:mx-0 lg:grid lg:grid-cols-4 lg:gap-5 lg:overflow-visible lg:px-0"
           aria-label="Dish searches"
         >
           {DISHES.map((d) => (
             <li key={d.q} className="w-44 shrink-0 lg:w-auto">
               <Link
                 href={`/places?q=${encodeURIComponent(d.q)}`}
-                className="group block overflow-hidden rounded-xl border bg-card p-2 shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-teal/40 hover:shadow-md focus-visible:outline-offset-4"
+                className="group block focus-visible:outline-offset-4"
               >
                 <FoodPhoto
                   image={d.image}
                   sizes="(min-width: 1024px) 260px, 176px"
-                  className="aspect-[4/3] rounded-lg transition-transform duration-300 group-hover:scale-[1.03]"
+                  className="aspect-[4/3] rounded-(--radius-surface) ring-1 ring-black/5 transition-transform duration-300 group-hover:scale-[1.02]"
                 />
-                <div className="flex items-center justify-between px-1.5 pt-2.5 pb-1">
-                  <span className="font-display text-lg leading-tight font-bold group-hover:text-teal">
-                    {d.label}
-                  </span>
-                  <span className="text-xs font-medium text-muted-foreground">Explore</span>
-                </div>
+                <span className="mt-2.5 block font-display text-lg leading-tight font-bold group-hover:text-teal">
+                  {d.label}
+                </span>
               </Link>
             </li>
           ))}
         </ul>
       </section>
 
-      <section aria-labelledby="tools-title" className="mx-auto w-full max-w-6xl px-4 pt-10">
-        <div className="flex flex-wrap items-end justify-between gap-2">
-          <h2 id="tools-title" className="text-2xl font-bold">
+      <section
+        aria-labelledby="tools-title"
+        className="mx-auto w-full max-w-(--container) px-4 pt-16"
+      >
+        <div className="space-y-1.5">
+          <h2 id="tools-title" className="text-section-title">
             More ways to find your next meal
           </h2>
-          <p className="text-sm text-muted-foreground">
-            Compare options, check what fits, or make a plan.
-          </p>
+          <p className="text-muted-foreground">Compare options, check what fits, or make a plan.</p>
         </div>
-        <div className="mt-4 grid gap-8 md:grid-cols-2">
+        <div className="mt-6 grid gap-x-10 gap-y-8 md:grid-cols-2">
           {[
             { title: "Discover", tools: DISCOVERY_TOOLS },
             { title: "Plan", tools: PLANNING_TOOLS },
           ].map(({ title, tools }) => (
             <div key={title}>
-              <h3 className="text-lg font-bold">{title}</h3>
+              <h3 className="font-display text-lg font-bold">{title}</h3>
               <nav aria-label={`${title} tools`}>
-                <ul className="mt-2 divide-y border-y bg-card">
+                <ul className="surface mt-3 divide-y overflow-hidden">
                   {tools.map(({ href, label, description, icon: Icon }) => (
                     <li key={href}>
                       <Link
                         href={href}
-                        className="flex min-h-17 items-center gap-3 px-3 py-3 transition-colors hover:bg-muted/60 focus-visible:bg-muted/60 focus-visible:outline-none"
+                        className="group flex min-h-17 items-center gap-3.5 px-4 py-3.5 transition-colors hover:bg-muted/60 focus-visible:bg-muted/60 focus-visible:outline-none"
                       >
-                        <Icon className="size-5 shrink-0 text-teal" aria-hidden="true" />
+                        <span className="flex size-10 shrink-0 items-center justify-center rounded-(--radius-control) bg-secondary text-teal">
+                          <Icon className="size-5" aria-hidden="true" />
+                        </span>
                         <span className="min-w-0">
-                          <span className="block font-semibold text-foreground">{label}</span>
+                          <span className="block font-semibold text-foreground group-hover:text-teal">
+                            {label}
+                          </span>
                           <span className="block text-sm text-muted-foreground">{description}</span>
                         </span>
                       </Link>
@@ -302,34 +320,18 @@ export default function HomePage() {
         </div>
       </section>
 
-      <div className="mx-auto grid w-full max-w-6xl gap-10 px-4 py-12 lg:grid-cols-12">
-        <div className="rounded-2xl border bg-card p-5 shadow-xs sm:p-6 lg:col-span-7">
-          <HomeTeaser />
-          <div className="mt-6 flex flex-wrap gap-2.5">
-            <Link href="/places" className={buttonVariants({ className: "h-11 px-6" })}>
-              Explore places
-            </Link>
-            <Link
-              href="/register"
-              className={buttonVariants({ variant: "outline", className: "h-11 px-6" })}
-            >
-              Create a student account
-            </Link>
-          </div>
-        </div>
-        <section aria-labelledby="how-title" className="space-y-4 lg:col-span-5">
-          <h2 id="how-title" className="text-2xl font-bold tracking-tight">
+      <section
+        aria-labelledby="how-title"
+        className="mx-auto grid w-full max-w-(--container) gap-8 px-4 pt-16 pb-14 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-14"
+      >
+        <div className="space-y-4">
+          <h2 id="how-title" className="text-section-title">
             How MealMind decides
           </h2>
-          <dl className="space-y-3">
-            {SIGNALS.map((s) => (
-              <div key={s.title} className="rounded-xl border bg-card p-4 shadow-2xs">
-                <dt className="font-semibold text-foreground">{s.title}</dt>
-                <dd className="mt-1 text-sm leading-relaxed text-muted-foreground">{s.text}</dd>
-              </div>
-            ))}
-          </dl>
-          <div className="flex flex-wrap gap-4 pt-1">
+          <p className="max-w-md text-muted-foreground">
+            Every number on MealMind says where it came from. These rules hold on every page.
+          </p>
+          <div className="flex flex-wrap gap-x-5 gap-y-2">
             <Link
               href="/about/data"
               className="text-sm font-semibold text-teal underline underline-offset-4"
@@ -343,11 +345,25 @@ export default function HomePage() {
               Survey results
             </Link>
           </div>
-        </section>
-      </div>
+        </div>
+        <dl className="divide-y border-y">
+          {SIGNALS.map((s) => (
+            <div
+              key={s.title}
+              className="grid gap-1 py-4 sm:grid-cols-[14rem_minmax(0,1fr)] sm:gap-6"
+            >
+              <dt className="font-semibold text-foreground">{s.title}</dt>
+              <dd className="text-sm leading-relaxed text-muted-foreground">{s.text}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
 
-      <section aria-labelledby="system-status" className="mx-auto w-full max-w-6xl px-4 pb-6">
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border bg-card px-4 py-3 shadow-2xs">
+      <section
+        aria-labelledby="system-status"
+        className="mx-auto w-full max-w-(--container) px-4 pb-8"
+      >
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t pt-4 text-sm">
           <h2
             id="system-status"
             className="inline-flex items-center gap-1.5 font-sans text-sm font-semibold text-muted-foreground"

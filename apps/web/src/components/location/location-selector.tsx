@@ -12,9 +12,9 @@ import {
   type Origin,
 } from "@/lib/location";
 import type { Area } from "@/types/api";
+import { controlClass } from "@/lib/ui-classes";
 
-const selectClass =
-  "h-10 w-full rounded-lg border border-input bg-background px-2.5 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm";
+const selectClass = controlClass;
 
 export function originSummary(origin: Origin): string {
   if (origin.kind === "gps")

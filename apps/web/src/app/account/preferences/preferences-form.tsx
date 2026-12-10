@@ -12,9 +12,9 @@ import { ApiError } from "@/services/api-client";
 import { listAreas } from "@/services/catalog";
 import { getPreferences, savePreferences } from "@/services/recommendations";
 import type { Area, FactorValues, Preferences } from "@/types/api";
+import { controlClass } from "@/lib/ui-classes";
 
-const selectClass =
-  "h-10 w-full rounded-lg border border-input bg-background px-2.5 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm";
+const selectClass = controlClass;
 
 export function PreferencesForm() {
   const [prefs, setPrefs] = useState<Preferences | null>(null);

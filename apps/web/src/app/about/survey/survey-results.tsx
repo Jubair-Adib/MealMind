@@ -321,7 +321,7 @@ export function SurveyResults() {
       </Section>
 
       <Section id="use" title="How MealMind uses these answers">
-        <div className="overflow-x-auto rounded-lg border">
+        <div className="relative overflow-x-auto rounded-lg border">
           <table className="w-full min-w-[34rem] text-left text-sm">
             <caption className="sr-only">
               Survey findings and the product behaviour they set

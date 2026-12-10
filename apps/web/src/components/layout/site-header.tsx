@@ -94,21 +94,21 @@ export function SiteHeader() {
 function AdminHeader() {
   return (
     <header className="pt-safe sticky top-0 z-[1000] border-b border-white/15 bg-brand text-white shadow-xs">
-      <div className="mx-auto flex h-(--header-h) w-full max-w-7xl items-center gap-3 px-4">
+      <div className="mx-auto flex h-(--header-h) w-full max-w-7xl min-w-0 items-center gap-2 px-4 sm:gap-3">
         <Link
           href="/admin"
-          className="flex items-center gap-2.5 rounded-lg"
+          className="flex min-w-0 items-center gap-2.5 rounded-lg"
           aria-label="Manage MealMind"
         >
-          <LogoMark className="size-8 ring-1 ring-white/20" />
-          <Wordmark inverted className="text-lg" />
+          <LogoMark className="size-8 shrink-0 ring-1 ring-white/20" />
+          <Wordmark inverted className="text-lg max-[419px]:hidden" />
           <span className="rounded-full bg-ticket px-2 py-0.5 text-[0.7rem] font-semibold text-ticket-foreground">
             Admin
           </span>
         </Link>
         <Link
           href="/"
-          className="ml-auto rounded-full border border-white/20 px-3 py-1 text-xs font-medium text-white/90 transition-colors hover:bg-white/10 hover:text-white"
+          className="ml-auto shrink-0 rounded-full border border-white/20 px-3 py-1.5 text-xs font-medium text-white/90 transition-colors hover:bg-white/10 hover:text-white"
         >
           <span className="sm:hidden">Student app</span>
           <span className="max-sm:hidden">Back to student app</span>

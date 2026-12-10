@@ -212,7 +212,7 @@ function BestCombo({ combo, wanted }: { combo: MealCombo; wanted: FoodGroup[] })
   return (
     <article className="overflow-hidden rounded-lg border bg-card">
       <div className="space-y-1 border-b bg-teal/5 p-4 sm:p-5">
-        <p className="text-xs font-semibold tracking-wide text-teal uppercase">Best combo</p>
+        <p className="text-sm font-semibold text-teal">Best combo</p>
         <PlaceLine combo={combo} />
       </div>
       <ul aria-label="Items in this combo" className="divide-y">

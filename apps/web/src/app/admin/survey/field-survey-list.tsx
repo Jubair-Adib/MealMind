@@ -33,7 +33,7 @@ export function FieldSurveyList() {
   return (
     <div className="space-y-3">
       <p className="rounded-md border-l-4 border-teal bg-muted/60 p-3 text-sm">{data.note}</p>
-      <div className="overflow-x-auto rounded-lg border">
+      <div className="relative overflow-x-auto rounded-lg border">
         <table className="w-full min-w-[36rem] text-left text-sm">
           <caption className="sr-only">
             Places named by {data.n} survey respondents, most mentioned first

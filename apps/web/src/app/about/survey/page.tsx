@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { SurveyResults } from "./survey-results";
+import { PageHeader } from "@/components/layout/page-shell";
 
 export const metadata: Metadata = {
   title: "Student survey",
@@ -10,13 +11,17 @@ export const metadata: Metadata = {
 
 export default function SurveyPage() {
   return (
-    <div className="mx-auto w-full max-w-5xl flex-1 px-4 py-8 sm:py-12">
-      <h1 className="text-3xl font-bold tracking-tight">What DU students told us</h1>
-      <p className="mt-2 max-w-2xl text-muted-foreground">
-        Results of the MealMind food-preference survey of University of Dhaka students. Only totals
-        are shown: no names or individual answers. Departments, halls and other details about
-        students appear only for groups of at least five, and rare answers are combined.
-      </p>
+    <div className="mx-auto w-full max-w-5xl flex-1 px-4 pt-8 pb-16 sm:pt-12">
+      <PageHeader
+        title={"What DU students told us"}
+        description={
+          <>
+            Results of the MealMind food-preference survey of University of Dhaka students. Only
+            totals are shown: no names or individual answers. Departments, halls and other details
+            about students appear only for groups of at least five, and rare answers are combined.
+          </>
+        }
+      />
       <div className="mt-8">
         <SurveyResults />
       </div>

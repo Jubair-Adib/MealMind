@@ -58,7 +58,7 @@ export function SalesByFood({ items }: { items: DashboardItem[] }) {
         <summary className="cursor-pointer font-medium text-teal underline-offset-4 hover:underline">
           Show prepared, leftover and revenue per item
         </summary>
-        <div className="mt-2 overflow-x-auto rounded-lg border">
+        <div className="relative mt-2 overflow-x-auto rounded-lg border">
           <table className="w-full text-sm tabular-nums">
             <caption className="sr-only">Sales per item</caption>
             <thead className="bg-muted/50 text-left text-xs text-muted-foreground">

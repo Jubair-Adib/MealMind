@@ -12,6 +12,7 @@ import { cn } from "@/lib/utils";
 import { ApiError } from "@/services/api-client";
 import { getPlanOptions, listMyPlans, savePlan, withdrawPlan } from "@/services/meal-plans";
 import type { MealIntention, MealTime, PlanOptions } from "@/types/api";
+import { controlClass } from "@/lib/ui-classes";
 
 const MEALS: MealTime[] = ["breakfast", "lunch", "snacks", "dinner"];
 
@@ -164,7 +165,7 @@ export function MealPlanner() {
             id="plan-day"
             value={day}
             onChange={(e) => choose(e.target.value, activeMeal)}
-            className="block h-10 w-full max-w-xs rounded-md border border-input bg-card px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/40"
+            className={`block max-w-xs ${controlClass}`}
           >
             {days.map((d) => (
               <option key={d} value={d}>

@@ -102,7 +102,7 @@ export function CanteenDemand() {
       <div
         role="tablist"
         aria-label="Canteen demand views"
-        className="flex gap-1 overflow-x-auto border-b"
+        className="relative flex gap-1 overflow-x-auto border-b"
       >
         {TABS.map(({ id, label, icon: Icon }) => (
           <button

@@ -103,7 +103,7 @@ test("place pages show how the place matches the student", async ({ page }) => {
 
 test("home page shows recommendations and phones can reach them", async ({ page }, info) => {
   await page.goto("/");
-  const teaser = page.getByRole("region", { name: "Recommended for you" });
+  const teaser = page.getByRole("region", { name: "Today's picks" });
   await expect(teaser.getByRole("listitem").first()).toBeVisible();
   if (info.project.name === "chromium-mobile") {
     await page

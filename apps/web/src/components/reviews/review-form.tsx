@@ -9,6 +9,7 @@ import { todayInDhaka } from "@/lib/reviews-format";
 import { ApiError } from "@/services/api-client";
 import { saveReview, withdrawReview } from "@/services/reviews";
 import type { Review, ReviewInput } from "@/types/api";
+import { controlClass } from "@/lib/ui-classes";
 
 const MAX_COMMENT = 1000;
 
@@ -178,7 +179,7 @@ export function ReviewForm({
             value={form.visited_on ?? ""}
             onChange={(e) => set("visited_on", e.target.value || null)}
             aria-invalid={errors.visited_on ? true : undefined}
-            className="h-10 w-full rounded-lg border border-input bg-background px-2.5 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm"
+            className={controlClass}
           />
           {errors.visited_on ? (
             <p className="text-xs text-destructive">{errors.visited_on}</p>

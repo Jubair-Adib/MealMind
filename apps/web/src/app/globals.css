@@ -229,8 +229,8 @@
  */
 :root {
   --ink: #0d3b31;
-  --canvas: #f4f9f7;
-  --background: #f4f9f7;
+  --canvas: #f4f8f5;
+  --background: #f4f8f5;
   --foreground: #0d3b31;
   --card: #ffffff;
   --card-foreground: #0d3b31;
@@ -238,14 +238,14 @@
   --popover-foreground: #0d3b31;
   --primary: #0d3b31;
   --primary-foreground: #ffffff;
-  --secondary: #e1efe9;
+  --secondary: #e3efe8;
   --secondary-foreground: #0d3b31;
-  --muted: #e8f2ee;
+  --muted: #ebf2ee;
   --muted-foreground: #446058;
   --accent: #fff1e5;
   --accent-foreground: #9a3e00;
   --destructive: #c8283a;
-  --border: #d0e2db;
+  --border: #d6e4dd;
   --input: #759187;
   /* Brand surfaces: the header/footer green stays dark in both themes. */
   --brand: #0d3b31;
@@ -266,7 +266,11 @@
   /* Actual vs. forecast lines (CVD-safe contrast against card surface). */
   --chart-actual: #0f6d56;
   --chart-forecast: #c45d00;
-  --radius: 0.625rem;
+  --radius: 0.75rem;
+  /* Surfaces (panels, lists) are rounder than controls; tickets keep their notch. */
+  --radius-control: 0.625rem;
+  --radius-surface: 0.875rem;
+  --container: 72rem;
   --sidebar: #ffffff;
   --sidebar-foreground: #0d3b31;
   --sidebar-primary: #0d3b31;
@@ -331,6 +335,32 @@
   }
   body {
     @apply bg-background text-foreground;
+    font-size: 1rem;
+    line-height: 1.6;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+  }
+  /* One look for every native control across the app. */
+  input[type="checkbox"],
+  input[type="radio"] {
+    accent-color: var(--teal);
+    width: 1.05rem;
+    height: 1.05rem;
+  }
+  select:not([multiple]):not([size]) {
+    appearance: none;
+    -webkit-appearance: none;
+    background-color: var(--card);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23446058' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.7rem center;
+    background-size: 1rem;
+    padding-right: 2.25rem;
+    border-radius: var(--radius-control);
+    cursor: pointer;
+  }
+  .dark select:not([multiple]):not([size]) {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23a5c7bc' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   }
   html {
     @apply font-sans;
@@ -344,8 +374,12 @@
   h2,
   h3 {
     font-family: var(--font-heading);
-    letter-spacing: -0.01em;
+    letter-spacing: -0.015em;
     text-wrap: balance;
+    line-height: 1.15;
+  }
+  p {
+    text-wrap: pretty;
   }
   a {
     text-underline-offset: 0.2em;
@@ -388,6 +422,51 @@
   .ticket-muted {
     background: var(--muted);
     color: var(--muted-foreground);
+  }
+  /* Type scale (Elements of Typographic Style ratios), one family per role. */
+  .text-page-title {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: clamp(2rem, 1.6rem + 1.6vw, 2.75rem);
+    line-height: 1.08;
+    letter-spacing: -0.02em;
+  }
+  .text-section-title {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: clamp(1.35rem, 1.2rem + 0.6vw, 1.65rem);
+    line-height: 1.2;
+    letter-spacing: -0.012em;
+  }
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+  /* A quiet surface: border, no shadow. Lists inside use row dividers, not nested cards. */
+  .surface {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-surface);
+  }
+  /* Canteen slip: paper card with a torn (zig-zag) bottom edge. */
+  .receipt {
+    background: var(--card);
+    border-radius: var(--radius-surface) var(--radius-surface) 0 0;
+    box-shadow:
+      0 1px 0 var(--border),
+      0 18px 40px -24px rgb(13 59 49 / 0.45);
+    --tear: 9px;
+    mask-image:
+      linear-gradient(black, black) top / 100% calc(100% - var(--tear)) no-repeat,
+      conic-gradient(from -45deg at bottom, transparent, black 1deg 89deg, transparent 90deg)
+        bottom / calc(var(--tear) * 2) var(--tear) repeat-x;
+  }
+  /* Price-board row: name, dotted leader, price (the tong-stall menu board). */
+  .leader {
+    flex: 1 1 auto;
+    min-width: 1.5rem;
+    align-self: baseline;
+    border-bottom: 2px dotted color-mix(in srgb, var(--muted-foreground) 45%, transparent);
+    transform: translateY(-0.3em);
   }
   /* Respect notches and home indicators on installed (standalone) PWAs. */
   .pt-safe {

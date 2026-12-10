@@ -113,7 +113,7 @@ describe("RatingSummary", () => {
     ).toBeInTheDocument();
     const hygiene = screen.getByText("Hygiene (student impression)").closest("div");
     expect(hygiene).toHaveTextContent("—");
-    expect(hygiene).toHaveTextContent("(no ratings yet)");
+    expect(hygiene).toHaveTextContent("no ratings yet");
     expect(screen.getByText("Few reviews so far", { exact: false })).toBeInTheDocument();
   });
 });

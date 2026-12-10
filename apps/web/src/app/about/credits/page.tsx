@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { FoodPhoto } from "@/components/media/food-photo";
 import { FOOD_IMAGES, type FoodImageKey } from "@/lib/food-images";
+import { PageHeader } from "@/components/layout/page-shell";
 
 export const metadata: Metadata = {
   title: "Photo and font credits",
@@ -25,13 +26,18 @@ const FONTS = [
 export default function CreditsPage() {
   const images = Object.keys(FOOD_IMAGES) as FoodImageKey[];
   return (
-    <div className="mx-auto w-full max-w-4xl flex-1 px-4 py-8 sm:py-12">
-      <h1 className="text-3xl font-bold sm:text-4xl">Photo and font credits</h1>
-      <p className="mt-2 max-w-2xl text-muted-foreground">
-        The photographs show Bangladeshi dishes and campus scenes in general. They never show a
-        particular place listed in MealMind, so a photo is not evidence about any place. They are
-        shared under Creative Commons licences; our resized copies are under the same licence.
-      </p>
+    <div className="mx-auto w-full max-w-5xl flex-1 px-4 pt-8 pb-16 sm:pt-12">
+      <PageHeader
+        title={"Photo and font credits"}
+        description={
+          <>
+            The photographs show Bangladeshi dishes and campus scenes in general. They never show a
+            particular place listed in MealMind, so a photo is not evidence about any place. They
+            are shared under Creative Commons licences; our resized copies are under the same
+            licence.
+          </>
+        }
+      />
 
       <section aria-labelledby="photos-title" className="mt-8">
         <h2 id="photos-title" className="text-2xl font-bold">

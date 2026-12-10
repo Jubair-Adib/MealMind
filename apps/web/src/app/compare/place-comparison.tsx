@@ -435,7 +435,7 @@ function cell(row: CompareRow, entry: CompareEntry, hasOrigin: boolean): ReactNo
 
 function ComparisonTable({ data, columns }: { data: CompareResponse; columns: CompareEntry[] }) {
   return (
-    <div className="overflow-x-auto rounded-lg border bg-card">
+    <div className="relative overflow-x-auto rounded-lg border bg-card">
       <table className="w-full table-fixed border-collapse text-sm">
         <caption className="sr-only">
           {columns.map((c) => c.item.place.name).join(" compared with ")}
