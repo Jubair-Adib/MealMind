@@ -70,7 +70,7 @@ export function TodaysSlip() {
                   <span className="w-4 shrink-0 font-display text-sm font-bold text-muted-foreground tabular-nums">
                     {item.rank}
                   </span>
-                  <span className="min-w-0 flex-1">
+                  <span className="min-w-0">
                     <span className="line-clamp-2 block leading-snug font-semibold group-hover:text-teal">
                       {item.place.name}
                     </span>

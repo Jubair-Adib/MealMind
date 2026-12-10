@@ -204,7 +204,7 @@ export default function HomePage() {
               sizes="(min-width: 1024px) 560px, 100vw"
               className="aspect-[4/3] rounded-(--radius-surface) ring-1 ring-black/5 lg:aspect-[5/4]"
             />
-            <div className="relative -mt-14 px-3 sm:px-8 lg:absolute lg:-bottom-6 lg:-left-12 lg:mt-0 lg:px-0">
+            <div className="relative -mt-14 px-3 sm:px-8 lg:absolute lg:-bottom-6 lg:-left-12 lg:mt-0 lg:w-[22rem] lg:px-0">
               <TodaysSlip />
             </div>
           </div>
