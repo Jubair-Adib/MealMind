@@ -180,3 +180,20 @@ Checked on the dev server at 1280 px and 360 px (`.tmp/screenshots/healthy-*.png
 | A1 | `/assistant` was not screenshotted because the dev server was stopped. It is in the 360–1440 px overflow sweep, and the E2E spec runs on desktop and mobile viewports. | To check on the next run |
 | A2 | Understood filters are neutral outline chips with a field label; the turmeric ticket stays for taka prices only, and red only for the error state. | OK by design |
 | A3 | Each chip's tooltip shows the words it came from, and the parser in use (rules or Claude) is named above the chips, so students can see why results were chosen. | OK by design |
+
+## Team integration review (2026-12-10)
+
+Screenshots in `.tmp/screenshots/integration/` (not committed), desktop 1280 px and Pixel 7, of
+the home page, sign-in, register and the Student email page after merging Jubair's redesign and
+Anisha's homepage hierarchy.
+
+| # | Finding | Resolution |
+| --- | --- | --- |
+| I1 | Redesign hard-coded colours (`#0d3b31`, `#ea6c00`, gradient stops) | Replaced by tokens `brand`, `brand-accent`, `hero-from/hero-to` (`DESIGN_SYSTEM.md`) |
+| I2 | Home search button white on `#ea6c00` (3.2:1) and the Admin badge | Primary button (12.5:1); badge uses the ticket pair (4.8:1) |
+| I3 | Dark-mode input border 2.4:1 | `--input` `#4D7B70` (3.1:1) |
+| I4 | Home tools listed twice (pill strip and Anisha's tool lists) | Pills hold only the place types under "Browse by place"; tools live in "More ways to find your next meal" |
+| I5 | Fixed home statistics ("80+ spots", "12 hubs") not backed by data; "verified taka prices" | Removed; prices described as dated |
+| I6 | Synthetic-data banner removed from the root layout | Restored |
+| I7 | Footer link to `/account/verification` was prefetched while signed out, so sign-in with `?next=` returned to `/login` | `prefetch={false}` on the footer link |
+| I8 | Student email page | One explanation card and the email-confirmation card; no upload, form or approval step |

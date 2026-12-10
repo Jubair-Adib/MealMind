@@ -1242,3 +1242,23 @@ Review and decisions: [`SARA_MERGE_REVIEW.md`](SARA_MERGE_REVIEW.md); history pl
   any commit reachable from `main`) and published with fast-forward pushes. **Open:** replacing
   the public `jubair/Sara` branch, closing PR #1, GitHub cache removal and local cleanup
   (`SURVEY_HISTORY_REMEDIATION.md` §3), each with separate approval.
+
+## Team integration and institutional-email verification (2026-12-10)
+
+Integration branch `integration/2026-12-10` from `main` `a32860f` (backup ref
+`backup/main-before-integration-2026-12-10`).
+
+- **Merged (merge commits, authorship kept):** Jubair-Adib `5052767` (brand redesign, DU demo
+  data refinements, SMTP TLS fallback, ID-proof upload) and Anisha `f1b4e11` (homepage discovery
+  hierarchy). Conflict in `apps/web/src/app/page.tsx` resolved by combining both designs.
+- **Integration fixes:** restored the demo-data banner; synthetic places get no phone numbers (the
+  generated ones were valid Bangladeshi mobile numbers) and demo students keep initial-only
+  names; redesign colours moved to tokens and contrast fixed; unbacked home statistics removed;
+  staff sign-in redirects reflected in E2E; footer prefetch fix (`UI_REVIEW.md` I1–I8).
+- **Student verification (ADR 0023):** confirmed email at an accepted institutional domain
+  (DU: `du.ac.bd` and subdomains), automatic and server-side; document review, ID-proof upload,
+  request API and admin queue removed; migration 0021 recalculates statuses and keeps the legacy
+  table (nothing deleted).
+- **Open:** dropping the legacy verification table/columns and deleting any ID-proof files under
+  `.data/verification_proofs/` on machines that ran Jubair's branch need a separate approval; the
+  PWA PNG icons still show the previous brand mark (`icon.svg` was updated).
