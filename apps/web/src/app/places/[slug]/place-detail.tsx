@@ -345,52 +345,49 @@ function MenuSection({ items, slug }: { items: MenuItem[]; slug: string }) {
             <h3 className="font-sans text-sm font-semibold text-muted-foreground">{group}</h3>
             <ul className="divide-y rounded-(--radius-surface) border bg-card">
               {groupItems.map((item) => (
-                <li
-                  key={item.id}
-                  className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2 p-3 sm:p-4"
-                >
-                  <div className="min-w-0 flex-1">
+                <li key={item.id} className="px-4 py-3.5 sm:px-5">
+                  {/* Price-board row: name, dotted leader, price. */}
+                  <div className="flex items-baseline gap-2">
                     <p
                       className={
-                        item.is_available ? "font-medium" : "font-medium text-muted-foreground"
+                        item.is_available
+                          ? "min-w-0 font-semibold"
+                          : "min-w-0 font-semibold text-muted-foreground"
                       }
                     >
                       {item.name}
                     </p>
-                    {item.description ? (
-                      <p className="text-sm text-muted-foreground">{item.description}</p>
-                    ) : null}
-                    <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
-                      {!item.is_available ? (
-                        <Badge variant="secondary">Not available now</Badge>
-                      ) : null}
-                      {item.is_vegetarian !== null && item.dietary_info_source ? (
-                        <span>
-                          {item.is_vegetarian ? "Vegetarian" : "Not vegetarian"} (per{" "}
-                          {SOURCE_LABELS[item.dietary_info_source].toLowerCase()})
-                        </span>
-                      ) : null}
-                      {item.dietary_notes ? <span>{item.dietary_notes}</span> : null}
-                      {item.nutrition ? (
-                        <NutritionFacts nutrition={item.nutrition} compact />
-                      ) : null}
-                      {item.price_bdt !== null ? <PriceHistory slug={slug} item={item} /> : null}
-                    </div>
-                  </div>
-                  <div className="shrink-0 text-right">
+                    <span className="leader" aria-hidden="true" />
                     {item.price_bdt !== null ? (
-                      <>
-                        <p className="font-display text-xl leading-none font-bold tabular-nums">
-                          {formatBdt(item.price_bdt)}
-                        </p>
-                        <p className="text-xs text-muted-foreground">
-                          {item.price_status === "verified" ? "Checked" : "Reported"}{" "}
-                          {formatDate(item.price_observed_at)}
-                        </p>
-                      </>
+                      <p className="shrink-0 font-display text-xl leading-none font-bold tabular-nums">
+                        {formatBdt(item.price_bdt)}
+                      </p>
                     ) : (
-                      <p className="text-sm text-muted-foreground">Price unknown</p>
+                      <p className="shrink-0 text-sm text-muted-foreground">Price unknown</p>
                     )}
+                  </div>
+                  {item.description ? (
+                    <p className="mt-0.5 text-sm text-muted-foreground">{item.description}</p>
+                  ) : null}
+                  <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+                    {item.price_bdt !== null ? (
+                      <span>
+                        {item.price_status === "verified" ? "Checked" : "Reported"}{" "}
+                        {formatDate(item.price_observed_at)}
+                      </span>
+                    ) : null}
+                    {!item.is_available ? (
+                      <Badge variant="secondary">Not available now</Badge>
+                    ) : null}
+                    {item.is_vegetarian !== null && item.dietary_info_source ? (
+                      <span>
+                        {item.is_vegetarian ? "Vegetarian" : "Not vegetarian"} (per{" "}
+                        {SOURCE_LABELS[item.dietary_info_source].toLowerCase()})
+                      </span>
+                    ) : null}
+                    {item.dietary_notes ? <span>{item.dietary_notes}</span> : null}
+                    {item.nutrition ? <NutritionFacts nutrition={item.nutrition} compact /> : null}
+                    {item.price_bdt !== null ? <PriceHistory slug={slug} item={item} /> : null}
                   </div>
                 </li>
               ))}
