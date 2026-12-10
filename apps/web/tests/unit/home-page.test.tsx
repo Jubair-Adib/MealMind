@@ -17,5 +17,23 @@ describe("HomePage", () => {
       "href",
       "/places?budget=80",
     );
+    expect(screen.getByRole("heading", { name: "Browse by place" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Canteens/ })).toHaveAttribute(
+      "href",
+      "/places?category=canteen",
+    );
+    expect(
+      screen.getByRole("heading", { name: "More ways to find your next meal" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Compare places/ })).toHaveAttribute(
+      "href",
+      "/compare",
+    );
+    expect(screen.getByRole("link", { name: /Ask MealMind/ })).toHaveAttribute(
+      "href",
+      "/assistant",
+    );
+    expect(screen.getByRole("navigation", { name: "Discover tools" })).toBeInTheDocument();
+    expect(screen.getByRole("navigation", { name: "Plan tools" })).toBeInTheDocument();
   });
 });

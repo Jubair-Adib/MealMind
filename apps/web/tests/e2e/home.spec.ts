@@ -6,7 +6,7 @@ test("home page introduces MealMind and links into discovery", async ({ page }) 
     page.getByRole("heading", { level: 1, name: "Eat well near campus, on a student budget" }),
   ).toBeVisible();
   await page
-    .getByRole("navigation", { name: "Quick searches" })
+    .getByRole("navigation", { name: "Browse by budget" })
     .getByRole("link", { name: "Meals under Tk 80" })
     .click();
   await expect(page).toHaveURL(/\/places\?budget=80$/);
