@@ -1,4 +1,13 @@
-import { Search } from "lucide-react";
+import {
+  HeartPulse,
+  Map,
+  MessageCircleQuestion,
+  Scale,
+  School,
+  Search,
+  UsersRound,
+  Wallet,
+} from "lucide-react";
 import Link from "next/link";
 import { FoodPhoto } from "@/components/media/food-photo";
 import { HomeTeaser } from "@/components/recommendations/home-teaser";
@@ -13,19 +22,60 @@ const BUDGETS = [
   { href: "/combo", label: "Build a meal for Tk 100" },
 ];
 
-const KINDS = [
+const PLACE_TYPES = [
   { href: "/places?category=canteen", label: "Canteens" },
   { href: "/places?category=hall-dining", label: "Hall dining" },
   { href: "/places?category=tong-shop", label: "Tong stalls" },
   { href: "/places?category=street-food", label: "Street food" },
   { href: "/places?category=cafe", label: "Cafés" },
-  { href: "/places?view=map", label: "Map view" },
-  { href: "/compare", label: "Compare places" },
-  { href: "/healthy", label: "Healthy food" },
-  { href: "/crowd", label: "Crowd now" },
-  { href: "/campus", label: "Campus picks" },
-  { href: "/budget", label: "Budget planner" },
-  { href: "/assistant", label: "Ask MealMind" },
+];
+
+const DISCOVERY_TOOLS = [
+  {
+    href: "/places?view=map",
+    label: "Map view",
+    description: "See places around campus",
+    icon: Map,
+  },
+  {
+    href: "/compare",
+    label: "Compare places",
+    description: "Check prices, ratings and distance side by side",
+    icon: Scale,
+  },
+  {
+    href: "/healthy",
+    label: "Healthy food",
+    description: "Browse menu nutrition information",
+    icon: HeartPulse,
+  },
+  {
+    href: "/crowd",
+    label: "Crowd now",
+    description: "See recent crowd and wait-time reports",
+    icon: UsersRound,
+  },
+];
+
+const PLANNING_TOOLS = [
+  {
+    href: "/campus",
+    label: "Campus picks",
+    description: "Explore picks by hall and department",
+    icon: School,
+  },
+  {
+    href: "/budget",
+    label: "Budget planner",
+    description: "Plan spending across your meals",
+    icon: Wallet,
+  },
+  {
+    href: "/assistant",
+    label: "Ask MealMind",
+    description: "Find options by describing what you need",
+    icon: MessageCircleQuestion,
+  },
 ];
 
 /** Dishes students search for; each tile runs a real dish search. */
@@ -105,7 +155,7 @@ export default function HomePage() {
                 Search
               </button>
             </form>
-            <nav aria-label="Quick searches" className="space-y-3">
+            <nav aria-label="Browse by budget and place" className="space-y-4">
               <ul className="flex flex-wrap gap-2">
                 {BUDGETS.map((b) => (
                   <li key={b.href}>
@@ -118,18 +168,21 @@ export default function HomePage() {
                   </li>
                 ))}
               </ul>
-              <ul className="flex flex-wrap gap-x-4 gap-y-1 text-[0.95rem]">
-                {KINDS.map((k) => (
-                  <li key={k.href}>
-                    <Link
-                      href={k.href}
-                      className="font-medium text-teal underline decoration-teal/30 underline-offset-4 hover:decoration-teal"
-                    >
-                      {k.label}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
+              <div>
+                <h2 className="text-sm font-semibold text-muted-foreground">Browse by place</h2>
+                <ul className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-[0.95rem]">
+                  {PLACE_TYPES.map((placeType) => (
+                    <li key={placeType.href}>
+                      <Link
+                        href={placeType.href}
+                        className="font-medium text-teal underline decoration-teal/30 underline-offset-4 hover:decoration-teal"
+                      >
+                        {placeType.label}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
             </nav>
           </div>
           <FoodPhoto
@@ -174,6 +227,45 @@ export default function HomePage() {
             </li>
           ))}
         </ul>
+      </section>
+
+      <section aria-labelledby="tools-title" className="mx-auto w-full max-w-6xl px-4 pt-10">
+        <div className="flex flex-wrap items-end justify-between gap-2">
+          <h2 id="tools-title" className="text-2xl font-bold">
+            More ways to find your next meal
+          </h2>
+          <p className="text-sm text-muted-foreground">
+            Compare options, check what fits, or make a plan.
+          </p>
+        </div>
+        <div className="mt-4 grid gap-8 md:grid-cols-2">
+          {[
+            { title: "Discover", tools: DISCOVERY_TOOLS },
+            { title: "Plan", tools: PLANNING_TOOLS },
+          ].map(({ title, tools }) => (
+            <div key={title}>
+              <h3 className="text-lg font-bold">{title}</h3>
+              <nav aria-label={`${title} tools`}>
+                <ul className="mt-2 divide-y border-y bg-card">
+                  {tools.map(({ href, label, description, icon: Icon }) => (
+                    <li key={href}>
+                      <Link
+                        href={href}
+                        className="flex min-h-17 items-center gap-3 px-3 py-3 transition-colors hover:bg-muted/60 focus-visible:bg-muted/60 focus-visible:outline-none"
+                      >
+                        <Icon className="size-5 shrink-0 text-teal" aria-hidden="true" />
+                        <span className="min-w-0">
+                          <span className="block font-semibold text-foreground">{label}</span>
+                          <span className="block text-sm text-muted-foreground">{description}</span>
+                        </span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </nav>
+            </div>
+          ))}
+        </div>
       </section>
 
       <div className="mx-auto grid w-full max-w-6xl gap-10 px-4 py-10 lg:grid-cols-12">
