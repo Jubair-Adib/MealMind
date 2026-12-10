@@ -37,6 +37,35 @@ The dark palette (`.dark`) mirrors these roles (background `#071E19`, card `#0F2
 six fixed tints (canteen teal, hall-dining indigo, restaurant red, café brown, tong-shop
 turmeric, street-food green), each pairing ≥ 4.5:1 for its icon.
 
+### Canteen slip refinements (2026-12-10 UI overhaul)
+
+Design idea: the tong-stall price board and the canteen slip. The bold element stays the
+taka price; everything around it is quiet.
+
+| Token / utility | Value | Use |
+| --- | --- | --- |
+| `--canvas` / `--background` | `#F4F8F5` | Cool green-tinted paper (not cream); also the `html` background |
+| `--radius-control` | `0.625rem` | Buttons, inputs, selects (`rounded-(--radius-control)`) |
+| `--radius-surface` | `0.875rem` | Panels, lists, cards, photos (`rounded-(--radius-surface)`) |
+| `--container` | `72rem` | Header, footer and every wide page (`max-w-(--container)`) |
+| `.text-page-title` | Baloo Da 2 800, clamp(2rem → 2.75rem), −0.02em | The one page title (via `PageHeader`) |
+| `.text-section-title` | Baloo Da 2 700, clamp(1.35rem → 1.65rem) | Section headings |
+| `.surface` | card, 1 px border, surface radius, no shadow | Lists use row dividers inside one surface, not stacks of cards |
+| `.leader` | dotted rule between a name and a price | Price-board rows (menus, today's slip) |
+| `.receipt` | card with a torn bottom edge and a soft lift | Today's slip on the home page only |
+| `.tabular` | tabular figures | Prices and counts in columns |
+
+- **Controls:** every native `select`, checkbox and radio is styled in the base layer;
+  `lib/ui-classes.ts` (`controlClass`, `compactControlClass`) gives all text fields and selects
+  one height (44 px), radius, border, hover and focus ring.
+- **Buttons:** `sm` 36 px, `default` 40 px, `lg` 48 px; primary has an inset bottom edge.
+- **Layout:** `PageHeader` (title, description, actions) and `PageShell` (`narrow` 28 rem,
+  `wide`/`full` = container) on every page; the account area is a settings layout (section
+  list beside the page from `lg`); sign-in and registration share `AuthFrame`.
+- **Avoided on purpose:** all-caps eyebrow labels, arrow suffixes, identical shadowed card
+  grids, gradient decoration, decorative motion. Motion is limited to state changes and
+  respects `prefers-reduced-motion`.
+
 ### Chart colours
 
 These are used only in data charts; the first user is the canteen-demand chart.

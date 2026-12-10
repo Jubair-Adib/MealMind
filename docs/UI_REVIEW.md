@@ -197,3 +197,25 @@ Anisha's homepage hierarchy.
 | I6 | Synthetic-data banner removed from the root layout | Restored |
 | I7 | Footer link to `/account/verification` was prefetched while signed out, so sign-in with `?next=` returned to `/login` | `prefetch={false}` on the footer link |
 | I8 | Student email page | One explanation card and the email-confirmation card; no upload, form or approval step |
+
+## UI overhaul review (2026-12-10, branch `design/mealmind-ui-overhaul`)
+
+Browser audit harness: every route for anonymous, new student, student, admin and canteen
+manager (40 page/role combinations), screenshots at 390 and 1280 px, horizontal overflow
+measured at 360/390/768/1024/1280/1440/1920 px, console errors and failed requests recorded.
+Screenshots in `.tmp/screenshots/ui/{baseline,pass1,pass2,pass3,final}/` (not committed).
+
+| # | Finding (baseline) | Resolution |
+| --- | --- | --- |
+| U1 | Every admin page overflowed by 8 px at 360 px | Admin header wordmark hidden below 420 px; link and logo do not shrink |
+| U2 | Learned-ranking dashboard overflowed by 136–176 px on phones | Root cause: `sr-only` labels in table headers escaped non-positioned scroll wrappers; wrappers are now `relative` (10 tables) |
+| U3 | Phone home: hero wider than the screen, search button and tickets clipped | Single-column grid track `minmax(0,1fr)` and `min-w-0` on the search field |
+| U4 | Page titles 2xl–4xl, widths 3xl–6xl, inconsistent spacing | `PageHeader`/`PageShell` everywhere; one title scale; wide pages share the header container |
+| U5 | Six different select/input styles; button `lg` smaller than `default` | Base control styles + `controlClass`; button size ladder fixed |
+| U6 | Sign-in/registration: duplicate logo, gradient ending above the footer | `AuthFrame`: form plus a photo panel listing what an account does; fills the space |
+| U7 | Rating dimensions squeezed into two narrow columns | One divided column with score and count |
+| U8 | No 404 page | Designed `not-found` with Explore and home actions |
+| U9 | Area below short pages was white | Page colour on `html` |
+| U10 | Account tabs cut off on phones without a hint | Fade hint on phones; section list beside the page from `lg` |
+| U11 | Generic patterns: all-caps "BEST COMBO", stacked shadowed cards, card-per-signal lists | Sentence case; single surfaces with dividers; definition list for "How MealMind decides" |
+| U12 | Console: `401` from the signed-out session check; `404` from `GET …/reviews/me` before a first review | By design in the API (anonymous probe, "no review yet"); browsers log them; not changed to keep API contracts |
