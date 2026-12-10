@@ -122,7 +122,7 @@ export default function HomePage() {
     <div className="flex flex-1 flex-col">
       <section
         aria-labelledby="home-title"
-        className="relative overflow-hidden border-b bg-gradient-to-br from-[#e5f3ee] via-card to-[#fff1e3] dark:from-[#0a2b24] dark:via-card dark:to-[#24160b]"
+        className="relative overflow-hidden border-b bg-gradient-to-br from-hero-from via-card to-hero-to"
       >
         <div className="mx-auto grid w-full max-w-6xl gap-10 px-4 py-10 sm:py-14 lg:grid-cols-12 lg:items-center lg:gap-12">
           <div className="space-y-6 lg:col-span-6">
@@ -137,7 +137,7 @@ export default function HomePage() {
             </h1>
             <p className="max-w-lg text-base leading-relaxed text-muted-foreground sm:text-lg">
               Discover canteens, hall dining rooms, tong stalls, and eateries around TSC, Curzon
-              Hall, Nilkhet, Palashi, and Shahbagh with verified taka prices and walking estimates.
+              Hall, Nilkhet, Palashi, and Shahbagh with dated taka prices and walking estimates.
             </p>
             <form
               action="/places"
@@ -163,10 +163,7 @@ export default function HomePage() {
               </div>
               <button
                 type="submit"
-                className={buttonVariants({
-                  className:
-                    "h-11 rounded-lg bg-[#ea6c00] px-6 text-base text-white hover:bg-[#d46000]",
-                })}
+                className={buttonVariants({ className: "h-11 rounded-lg px-6 text-base" })}
               >
                 Search
               </button>
@@ -196,22 +193,6 @@ export default function HomePage() {
                 sizes="(min-width: 1024px) 560px, 100vw"
                 className="aspect-[4/3] rounded-xl"
               />
-              <div className="mt-2 grid grid-cols-3 gap-2 rounded-xl bg-muted/60 p-2.5 text-center text-xs sm:text-sm">
-                <div>
-                  <p className="font-display text-lg font-bold text-foreground sm:text-xl">80+</p>
-                  <p className="text-muted-foreground">DU-area spots</p>
-                </div>
-                <div className="border-x border-border">
-                  <p className="font-display text-lg font-bold text-[#c45d00] sm:text-xl">
-                    ৳10 – ৳220
-                  </p>
-                  <p className="text-muted-foreground">Student pricing</p>
-                </div>
-                <div>
-                  <p className="font-display text-lg font-bold text-teal sm:text-xl">12 Hubs</p>
-                  <p className="text-muted-foreground">Campus &amp; halls</p>
-                </div>
-              </div>
             </div>
           </div>
         </div>
@@ -230,7 +211,7 @@ export default function HomePage() {
                 href={href}
                 className="inline-flex items-center gap-1.5 rounded-full border bg-card px-3 py-1.5 text-xs font-semibold text-foreground shadow-2xs transition-colors hover:border-teal/50 hover:bg-muted/60 hover:text-teal sm:text-sm"
               >
-                <Icon className="size-3.5 text-[#ea6c00]" aria-hidden="true" />
+                <Icon className="size-3.5 text-brand-accent" aria-hidden="true" />
                 {label}
               </Link>
             ))}

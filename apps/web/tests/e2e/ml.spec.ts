@@ -75,7 +75,7 @@ test("admins see the synthetic-data research dashboard; students cannot", async 
   const context = await browser.newContext();
   const admin = await context.newPage();
   await signInViaUi(admin, "dev-admin@mealmind.test", seedPassword);
-  await expect(admin).toHaveURL(/\/(account|profile\/setup)$/);
+  await expect(admin).toHaveURL(/\/admin$/);
   await admin.goto("/admin");
   await admin.getByRole("link", { name: /Learned ranking/ }).click();
   await expect(admin).toHaveURL(/\/admin\/ml$/);

@@ -111,7 +111,7 @@ test("reports reach the moderation queue and hiding removes the review", async (
 
   const moderator = await browser.newPage();
   await signInViaUi(moderator, "dev-moderator@mealmind.test", password);
-  await expect(moderator).toHaveURL(/\/(account|profile\/setup)$/);
+  await expect(moderator).toHaveURL(/\/admin$/);
   await moderator.goto("/admin/moderation");
   const card = moderator.getByRole("listitem").filter({ hasText: comment });
   await expect(card).toContainText("Offensive or abusive");

@@ -40,4 +40,3 @@ def downgrade() -> None:
     op.drop_column("student_verification_requests", "proof_content_type")
     op.drop_column("student_verification_requests", "proof_original_name")
     op.drop_column("student_verification_requests", "proof_file_key")
-

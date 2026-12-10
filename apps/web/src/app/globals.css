@@ -176,6 +176,10 @@
   --color-leaf: var(--leaf);
   --color-canvas: var(--canvas);
   --color-ink: var(--ink);
+  --color-brand: var(--brand);
+  --color-brand-accent: var(--brand-accent);
+  --color-hero-from: var(--hero-from);
+  --color-hero-to: var(--hero-to);
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
@@ -243,6 +247,11 @@
   --destructive: #c8283a;
   --border: #d0e2db;
   --input: #759187;
+  /* Brand surfaces: the header/footer green stays dark in both themes. */
+  --brand: #0d3b31;
+  --brand-accent: #ea6c00; /* logo and decorative icons only, never text on white */
+  --hero-from: #e5f3ee;
+  --hero-to: #fff1e3;
   --ring: #0f6d56;
   --rating: #c45d00;
   --ticket: #f5820d;
@@ -288,7 +297,11 @@
   --accent-foreground: #ffd6b0;
   --destructive: #ff7b86;
   --border: #214a40;
-  --input: #3b695e;
+  --input: #4d7b70; /* 3.1:1 on card (was #3b695e, 2.4:1) */
+  --brand: #0d3b31;
+  --brand-accent: #ff9b3d;
+  --hero-from: #0a2b24;
+  --hero-to: #24160b;
   --ring: #38b897;
   --rating: #ff9f43;
   --ticket: #ff9429;

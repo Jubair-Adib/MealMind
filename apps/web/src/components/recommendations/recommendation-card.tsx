@@ -279,7 +279,7 @@ export function RecommendationCard({
 
   return (
     <article
-      className="rounded-2xl border-2 border-[#0d3b31]/30 bg-card p-5 shadow-sm sm:p-6"
+      className="rounded-2xl border-2 border-brand/30 bg-card p-5 shadow-sm sm:p-6"
       aria-labelledby={`title-${place.slug}`}
       data-testid="recommendation"
     >

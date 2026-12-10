@@ -47,7 +47,7 @@ export function SiteHeader() {
                   l.href !== "/places" && "max-sm:hidden",
                   l.href === "/combo" && "max-lg:hidden",
                   active
-                    ? "bg-[#0d3b31] text-white shadow-2xs"
+                    ? "bg-brand text-white shadow-2xs"
                     : "text-muted-foreground hover:bg-muted hover:text-foreground",
                 )}
               >
@@ -93,7 +93,7 @@ export function SiteHeader() {
 
 function AdminHeader() {
   return (
-    <header className="pt-safe sticky top-0 z-[1000] border-b border-white/15 bg-[#0d3b31] text-white shadow-xs">
+    <header className="pt-safe sticky top-0 z-[1000] border-b border-white/15 bg-brand text-white shadow-xs">
       <div className="mx-auto flex h-(--header-h) w-full max-w-7xl items-center gap-3 px-4">
         <Link
           href="/admin"
@@ -102,7 +102,7 @@ function AdminHeader() {
         >
           <LogoMark className="size-8 ring-1 ring-white/20" />
           <Wordmark inverted className="text-lg" />
-          <span className="rounded-full bg-[#ea6c00] px-2 py-0.5 text-[0.7rem] font-semibold text-white">
+          <span className="rounded-full bg-ticket px-2 py-0.5 text-[0.7rem] font-semibold text-ticket-foreground">
             Admin
           </span>
         </Link>

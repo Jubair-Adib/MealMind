@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Suspense } from "react";
 import { AuthProvider } from "@/components/auth/auth-provider";
 import { LocationProvider } from "@/components/location/location-provider";
+import { DemoBanner } from "@/components/layout/demo-banner";
 import { MobileNav } from "@/components/layout/mobile-nav";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { HeaderFallback, SiteHeader } from "@/components/layout/site-header";
@@ -39,6 +40,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         </a>
         <ToastProvider>
           <AuthProvider>
+            <DemoBanner />
             <Suspense fallback={<HeaderFallback />}>
               <SiteHeader />
             </Suspense>

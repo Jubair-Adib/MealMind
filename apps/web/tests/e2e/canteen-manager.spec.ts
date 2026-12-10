@@ -6,7 +6,7 @@ test("a canteen manager sees only their canteen's dashboard", async ({ page }) =
   test.skip(!seedPassword, "Run via `make e2e` (needs the synthetic seed canteen manager)");
 
   await signInViaUi(page, "dev-manager@mealmind.test", seedPassword!);
-  await expect(page).toHaveURL(/\/(account|profile\/setup)$/);
+  await expect(page).toHaveURL(/\/admin\/canteen-demand$/);
 
   // "Manage" leads managers straight to their canteen dashboard.
   await page.goto("/");

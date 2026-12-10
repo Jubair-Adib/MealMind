@@ -11,24 +11,31 @@ the source of truth:
 
 ### Colour (light)
 
+Palette refreshed on 2026-12-10 (Jubair's brand redesign: deep campus green and a warm orange
+ticket). Contrast measured against the token values in `globals.css`.
+
 | Token | HEX | Use | Contrast |
 | --- | --- | --- | --- |
-| `--ink` / `--foreground` / `--primary` | `#22264B` | Text, primary buttons, outlines, admin header | 14.5:1 on white |
-| `--card` | `#FFFFFF` | Surfaces (header, lists, panels) | — |
-| `--canvas` / `--background` | `#F3F4F8` | Page background | ink 13.2:1 |
-| `--muted-foreground` | `#565C78` | Secondary text | 6.6:1 white, 6.0:1 canvas |
-| `--ticket` | `#F2B21B` | Price tickets, match tag, active phone-nav item | ink on ticket 7.7:1 |
-| `--teal` / `--ring` | `#0E7385` | Links, focus ring, active underline, selection | 5.5:1 white |
-| `--leaf` | `#2E7D4F` | Positive evidence (items within budget, success) | 5.1:1 |
-| `--destructive` | `#C8283A` | Errors, destructive actions, logo stripe only | 5.5:1 |
-| `--accent` / `--accent-foreground` | `#E3F1F3` / `#0A4F5B` | Notices, active admin nav | 8.0:1 |
-| `--border` | `#DCDFE8` | Dividers, decorative only | — |
-| `--input` | `#858BA5` | Input and outline-button boundaries | 3.4:1 (non-text ≥ 3:1) |
-| `--rating` | `#B47F00` | Star icons (number always shown alongside) | 3.5:1 |
+| `--ink` / `--foreground` / `--primary` | `#0D3B31` | Text, primary buttons, outlines | 12.5:1 on white |
+| `--card` | `#FFFFFF` | Surfaces (lists, panels) | — |
+| `--canvas` / `--background` | `#F4F9F7` | Page background | ink 11.7:1 |
+| `--muted-foreground` | `#446058` | Secondary text | 6.9:1 white, 6.5:1 canvas |
+| `--ticket` | `#F5820D` | Price tickets, match tag, active phone-nav item, admin badge | ink on ticket 4.8:1 |
+| `--teal` / `--ring` | `#0F6D56` | Links, focus ring, active underline, selection | 6.3:1 white |
+| `--leaf` | `#1F7A4D` | Positive evidence (items within budget, success) | 5.3:1 |
+| `--destructive` | `#C8283A` | Errors, destructive actions only | 5.5:1 |
+| `--accent` / `--accent-foreground` | `#FFF1E5` / `#9A3E00` | Notices, active admin nav | 6.2:1 |
+| `--border` | `#D0E2DB` | Dividers, decorative only | — |
+| `--input` | `#759187` | Input and outline-button boundaries | 3.4:1 (non-text ≥ 3:1) |
+| `--rating` | `#C45D00` | Star icons (number always shown alongside) | 4.3:1 |
+| `--brand` | `#0D3B31` (both themes) | Header and footer surface (white text) | 12.5:1 |
+| `--brand-accent` | `#EA6C00` / dark `#FF9B3D` | Logo letters and decorative icons only, never body text | — |
+| `--hero-from` / `--hero-to` | `#E5F3EE` / `#FFF1E3` (dark `#0A2B24` / `#24160B`) | Hero and sign-in background gradient | — |
 
-A dark palette (`.dark`) mirrors these roles: ink `#15172B` background, turmeric becomes the
-primary. Category marks use six fixed tints (canteen teal, hall-dining indigo, restaurant red,
-café brown, tong-shop turmeric, street-food green), each pairing ≥ 4.5:1 for its icon.
+The dark palette (`.dark`) mirrors these roles (background `#071E19`, card `#0F2D26`, orange
+`#FF9429` as primary and ticket); its `--input` is `#4D7B70` (3.1:1 on card). Category marks keep
+six fixed tints (canteen teal, hall-dining indigo, restaurant red, café brown, tong-shop
+turmeric, street-food green), each pairing ≥ 4.5:1 for its icon.
 
 ### Chart colours
 

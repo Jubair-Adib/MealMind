@@ -26,7 +26,7 @@ test("admin approves a DU verification request; students cannot access review", 
   const adminContext = await browser.newContext();
   const admin = await adminContext.newPage();
   await signInViaUi(admin, "dev-admin@mealmind.test", seedPassword);
-  await expect(admin).toHaveURL(/\/(account|profile\/setup)$/);
+  await expect(admin).toHaveURL(/\/admin$/);
   await admin.goto("/admin/verifications");
   const card = admin.locator('[data-slot="card"]', { hasText: email });
   await expect(card).toBeVisible();

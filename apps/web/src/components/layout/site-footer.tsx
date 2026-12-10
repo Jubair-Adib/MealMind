@@ -8,7 +8,7 @@ export function SiteFooter() {
   const pathname = usePathname() ?? "/";
   if (pathname.startsWith("/admin")) return null;
   return (
-    <footer className="mt-16 border-t border-white/10 bg-[#0d3b31] pb-24 text-white sm:pb-0">
+    <footer className="mt-16 border-t border-white/10 bg-brand pb-24 text-white sm:pb-0">
       <div className="mx-auto grid w-full max-w-6xl gap-8 px-4 py-12 text-sm sm:grid-cols-[1.5fr_1fr_1fr]">
         <div className="space-y-3">
           <BrandLockup inverted />

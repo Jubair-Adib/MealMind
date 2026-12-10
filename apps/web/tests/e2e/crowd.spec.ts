@@ -11,7 +11,7 @@ test("canteen staff update the live crowd and students see it on the monitor", a
   await expect(crowd.getByRole("link", { name: "Sign in" })).toBeVisible();
 
   await signInViaUi(page, "dev-manager@mealmind.test", seedPassword!);
-  await expect(page).toHaveURL(/\/(account|profile\/setup)$/);
+  await expect(page).toHaveURL(/\/admin\/canteen-demand$/);
   await page.goto("/places/dev-synthetic-canteen-alpha");
   await crowd.getByRole("button", { name: "Update crowd (staff)" }).click();
   await crowd.getByLabel(/^Low/).check();

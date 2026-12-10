@@ -367,10 +367,6 @@ MALE_NAMES = (
     "Rifat", "Sabbir", "Ashik", "Mehedi", "Tamim", "Shohag", "Anik", "Riyad", "Zahid", "Arnab",
     "Sourav", "Pritom", "Joy", "Rashed", "Faisal", "Nahid", "Sajid", "Ehsan", "Rony",
 )  # fmt: skip
-LAST_NAMES = (
-    "Ahmed", "Jahan", "Hasan", "Afrin", "Islam", "Akter", "Rahman", "Hossain", "Karim",
-    "Chowdhury", "Sultana", "Kabir", "Alam", "Sarker", "Talukder", "Uddin",
-)  # fmt: skip
 HUB_ADDRESSES: dict[str, tuple[str, ...]] = {
     "tsc": ("Hakim Chattar Side, TSC, Dhaka University", "TSC Corner Walkway, Dhaka University"),
     "nilkhet": ("Fuller Road & Nilkhet Crossing, Dhaka", "Nilkhet Book Market Lane, Dhaka"),
@@ -513,12 +509,9 @@ def _places(world: DemoWorld, ref: Reference, targets: Targets) -> None:
             environment = clamp(rng.gauss(e0 + 0.2 * (price_level - 1), 0.12))
             popularity = clamp(rng.betavariate(2, 3) + 0.25 * quality, 0.05, 1)
             status = "temporarily_closed" if rng.random() < 0.04 else "active"
-            prefix = detail_rng.choice(("710", "810", "910", "610", "510"))
-            phone = (
-                f"+880 1{prefix}-{detail_rng.randint(100000, 999999)}"
-                if category != "street-food" or detail_rng.random() < 0.35
-                else None
-            )
+            # Fictional businesses get no phone number: any number in a valid Bangladeshi
+            # mobile format could belong to a real person (docs/SYNTHETIC_DATA.md).
+            phone = None
             world.places.append(
                 GPlace(
                     ref=f"DEMO-P{n:03d}",
@@ -671,7 +664,8 @@ def _students(world: DemoWorld, ref: Reference, targets: Targets) -> None:
     for n in range(1, targets.students + 1):
         female = rng.random() < 0.45
         first = rng.choice(FEMALE_NAMES if female else MALE_NAMES)
-        display = f"{first} {rng.choice(LAST_NAMES)}"
+        # First name + initial, never a full name, so no demo student matches a real person.
+        display = f"{first} {chr(ord('A') + rng.randrange(26))}."
         residency = rng.choices(mix.residency, mix.residency_shares)[0]
         hall = rng.choice(women if female else men) if (women and men) else None
         home = (

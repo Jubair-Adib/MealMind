@@ -42,8 +42,8 @@ export function Wordmark({
         className,
       )}
     >
-      <span className={inverted ? "text-white" : "text-[#0d3b31] dark:text-[#ecfdf5]"}>Meal</span>
-      <span className="relative text-[#ea6c00] dark:text-[#ff9b3d]">
+      <span className={inverted ? "text-white" : "text-ink"}>Meal</span>
+      <span className="relative text-brand-accent">
         M
         <span className="relative inline-block">
           i
@@ -81,7 +81,7 @@ export function BrandLockup({
       <p
         className={cn(
           "mt-1 text-xs font-semibold tracking-wide",
-          inverted ? "text-white/80" : "text-[#0d3b31]/80 dark:text-[#c9e6dc]",
+          inverted ? "text-white/80" : "text-ink/80",
         )}
       >
         Smart Food Choices. Smarter Canteens.

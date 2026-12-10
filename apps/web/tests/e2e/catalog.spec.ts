@@ -14,7 +14,7 @@ async function signInAsAdmin(page: Page) {
   const password = process.env.E2E_SEED_PASSWORD;
   test.skip(!password, "Run via `make e2e` (needs the synthetic seed admin)");
   await signInViaUi(page, "dev-admin@mealmind.test", password);
-  await expect(page).toHaveURL(/\/(account|profile\/setup)$/);
+  await expect(page).toHaveURL(/\/admin$/);
 }
 
 test("students browse, filter by budget, search dishes and read menus without signing in", async ({
