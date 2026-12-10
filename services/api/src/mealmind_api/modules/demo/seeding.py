@@ -385,10 +385,12 @@ def _insert(
             description=p.description,
             category_id=categories[p.category],
             campus_area_id=areas[p.area_slug],
+            address_text=p.address,
             location=point(p.latitude, p.longitude),
             location_method=LocationMethod.SYNTHETIC,
             location_observed_at=as_of - timedelta(days=200),
             opening_hours_note=p.opening_hours,
+            contact_phone=p.contact_phone,
             status=PlaceStatus(p.status),
             verification_status=RecordVerificationStatus.VERIFIED
             if verified_at

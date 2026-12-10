@@ -572,12 +572,12 @@ function ResultList({
           included while results are limited by distance. Clear the location to see every place.
         </p>
       ) : null}
-      <ul className="divide-y overflow-hidden rounded-md border bg-card">
+      <ul className="space-y-3">
         {data.items.map((place) => (
           <li key={place.id}>
             <Link
               href={`/places/${place.slug}`}
-              className="group grid grid-cols-[2.75rem_minmax(0,1fr)_auto] gap-x-3 p-4 transition-colors outline-none hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:ring-inset sm:gap-x-4"
+              className="group grid grid-cols-[2.75rem_minmax(0,1fr)_auto] gap-x-3 rounded-xl border bg-card p-4 shadow-xs transition-all outline-none hover:-translate-y-0.5 hover:border-teal/40 hover:shadow-sm focus-visible:ring-3 focus-visible:ring-ring/40 sm:gap-x-4"
             >
               <CategoryMark slug={place.category.slug} className="row-span-3" />
               <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
@@ -678,6 +678,7 @@ function mapPlaces(items: PlaceListItem[]): MapPlace[] {
             latitude: p.latitude,
             longitude: p.longitude,
             isSynthetic: p.is_synthetic,
+            syntheticDataset: p.synthetic_dataset ?? null,
           },
         ]
       : [],
@@ -695,6 +696,7 @@ function MapNotes({
 }) {
   const missing = map.places_without_location;
   const synthetic = map.items.some((p) => p.is_synthetic);
+  const hasDevFixture = map.items.some((p) => p.synthetic_dataset === "dev_fixture");
   const shown = map.items.length;
   return (
     <div className="space-y-2">
@@ -735,7 +737,11 @@ function MapNotes({
         {missing > 0
           ? ` ${missing} ${missing === 1 ? "place has" : "places have"} no surveyed location and ${missing === 1 ? "is" : "are"} not on the map.`
           : ""}
-        {synthetic ? " Grey dashed markers are synthetic development data, not real places." : ""}
+        {synthetic
+          ? hasDevFixture
+            ? " Grey dashed markers are synthetic development data, not real places."
+            : " Grey dashed markers represent listed demonstration places."
+          : ""}
       </p>
     </div>
   );

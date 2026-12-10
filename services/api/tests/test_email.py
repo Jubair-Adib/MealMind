@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import smtplib
+import ssl
 from pathlib import Path
 from typing import Any, ClassVar
 
@@ -128,3 +129,31 @@ def test_incomplete_smtp_settings_are_rejected(overrides: dict[str, Any], proble
 def test_smtp_is_allowed_in_production() -> None:
     settings = smtp_settings(environment="production", auth_secret_key="s" * 40)
     assert settings.email_backend == "smtp"
+
+
+def test_smtp_ssl_context_falls_back_when_default_store_is_empty(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    class FakeContext:
+        def __init__(self) -> None:
+            self.loaded: list[str | None] = []
+            self.verify_mode = ssl.CERT_REQUIRED
+            self.check_hostname = True
+
+        def cert_store_stats(self) -> dict[str, int]:
+            return {"x509_ca": 0}
+
+        def load_verify_locations(self, cafile: str | None = None) -> None:
+            self.loaded.append(cafile)
+
+    fake = FakeContext()
+    ca_file = tmp_path / "cert.pem"
+    ca_file.write_text("dummy", encoding="utf-8")
+    monkeypatch.setattr(ssl, "create_default_context", lambda: fake)
+    monkeypatch.setattr(mail, "_SYSTEM_CA_BUNDLES", (str(tmp_path / "missing.pem"), str(ca_file)))
+
+    ctx: Any = mail._smtp_ssl_context()
+    assert ctx is fake
+    assert fake.loaded == [str(ca_file)]
+    assert ctx.verify_mode == ssl.CERT_REQUIRED
+    assert ctx.check_hostname is True

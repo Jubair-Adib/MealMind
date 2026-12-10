@@ -8,16 +8,23 @@ separate concern and never implies DU-student status. No DU email domain is requ
 
 from __future__ import annotations
 
+import base64
+import binascii
+import os
+import re
 import uuid
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from pathlib import Path
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from mealmind_api.core.errors import ConflictError, ForbiddenError, NotFoundError
+from mealmind_api.core.config import REPO_ROOT
+from mealmind_api.core.errors import AppError, ConflictError, ForbiddenError, NotFoundError
 from mealmind_api.db.enums import (
     DuVerificationStatus,
+    UserRole,
     VerificationEvidenceType,
     VerificationRequestStatus,
 )
@@ -26,6 +33,61 @@ from mealmind_api.modules.identity.models import User
 from mealmind_api.modules.organization.models import AcademicUnit, StudentProfile
 from mealmind_api.modules.organization.service import profile_is_complete
 from mealmind_api.modules.verification.models import StudentVerificationRequest
+
+MAX_PROOF_BYTES = 1_500_000
+_SAFE_NAME_RE = re.compile(r"[^A-Za-z0-9._-]+")
+
+
+class ProofValidationError(AppError):
+    status_code = 422
+    code = "validation_error"
+
+
+def _proof_root() -> Path:
+    root = (REPO_ROOT / ".data" / "verification_proofs").resolve()
+    root.mkdir(parents=True, exist_ok=True, mode=0o700)
+    return root
+
+
+def _sniff_proof(data: bytes) -> tuple[str, str]:
+    if data.startswith(b"\x89PNG\r\n\x1a\n"):
+        return "image/png", ".png"
+    if data.startswith(b"\xff\xd8\xff"):
+        return "image/jpeg", ".jpg"
+    if len(data) >= 12 and data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+        return "image/webp", ".webp"
+    if data.startswith(b"%PDF-"):
+        return "application/pdf", ".pdf"
+    raise ProofValidationError(
+        "Unsupported ID proof format. Upload a PNG, JPG, WebP image or a PDF document."
+    )
+
+
+def _decode_proof(raw_b64: str, filename: str | None) -> tuple[bytes, str, str, str]:
+    payload = raw_b64.strip()
+    if payload.startswith("data:") and "," in payload:
+        payload = payload.split(",", 1)[1]
+    try:
+        raw = base64.b64decode(payload, validate=True)
+    except (binascii.Error, ValueError) as exc:
+        raise ProofValidationError("Uploaded ID proof could not be decoded.") from exc
+    if not 1 <= len(raw) <= MAX_PROOF_BYTES:
+        raise ProofValidationError("ID proof file must be between 1 byte and 1.5 MB.")
+    content_type, ext = _sniff_proof(raw)
+    base_name = Path(filename or f"id-proof{ext}").name
+    clean_name = _SAFE_NAME_RE.sub("_", base_name).strip("._") or f"id-proof{ext}"
+    if len(clean_name) > 200:
+        clean_name = clean_name[:200]
+    return raw, content_type, ext, clean_name
+
+
+def _remove_proof_file(file_key: str | None) -> None:
+    if not file_key:
+        return
+    root = _proof_root()
+    target = (root / file_key).resolve()
+    if target.is_relative_to(root) and target.is_file():
+        target.unlink(missing_ok=True)
 
 
 def _profile(db: Session, user_id: uuid.UUID) -> StudentProfile:
@@ -51,6 +113,8 @@ def submit_request(
     *,
     evidence_type: VerificationEvidenceType,
     evidence_description: str,
+    proof_data_base64: str | None = None,
+    proof_filename: str | None = None,
 ) -> StudentVerificationRequest:
     profile = _profile(db, user.id)
     if user.is_synthetic:
@@ -66,15 +130,39 @@ def submit_request(
         raise ConflictError("You are already a verified DU student.", code="already_verified")
     if profile.du_verification_status == DuVerificationStatus.PENDING:
         raise ConflictError("You already have a pending request.", code="request_pending")
+
+    request_id = uuid.uuid4()
+    file_key: str | None = None
+    clean_name: str | None = None
+    content_type: str | None = None
+    size_bytes: int | None = None
+    if proof_data_base64 is not None:
+        raw, content_type, ext, clean_name = _decode_proof(proof_data_base64, proof_filename)
+        file_key = f"{request_id}{ext}"
+        target = (_proof_root() / file_key).resolve()
+        fd = os.open(target, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(fd, "wb") as fh:
+            fh.write(raw)
+        size_bytes = len(raw)
+
     request = StudentVerificationRequest(
+        id=request_id,
         user_id=user.id,
         institution_id=user.institution_id,
         evidence_type=evidence_type,
         evidence_description=evidence_description.strip(),
+        proof_file_key=file_key,
+        proof_original_name=clean_name,
+        proof_content_type=content_type,
+        proof_size_bytes=size_bytes,
     )
     db.add(request)
     profile.du_verification_status = DuVerificationStatus.PENDING
-    db.flush()
+    try:
+        db.flush()
+    except Exception:
+        _remove_proof_file(file_key)
+        raise
     # Evidence text is NOT copied into the audit log (it may contain personal details).
     record_audit(
         db,
@@ -82,9 +170,34 @@ def submit_request(
         actor_id=user.id,
         target_type="verification_request",
         target_id=request.id,
-        details={"evidence_type": evidence_type.value},
+        details={"evidence_type": evidence_type.value, "has_proof": file_key is not None},
     )
     return request
+
+
+def get_proof_file(db: Session, viewer: User, request_id: uuid.UUID) -> tuple[bytes, str, str]:
+    """Return (bytes, content_type, filename) for the applicant or same-institution staff."""
+    request = db.get(StudentVerificationRequest, request_id)
+    if request is None:
+        raise NotFoundError("Verification request not found.")
+    is_owner = request.user_id == viewer.id
+    is_staff = (
+        viewer.role in (UserRole.ADMIN, UserRole.MODERATOR)
+        and viewer.institution_id == request.institution_id
+    )
+    if not (is_owner or is_staff):
+        raise ForbiddenError("You do not have permission to view this ID proof.")
+    if not request.proof_file_key or not request.proof_content_type:
+        raise NotFoundError("No ID proof was attached to this request.")
+    root = _proof_root()
+    target = (root / request.proof_file_key).resolve()
+    if not target.is_relative_to(root) or not target.is_file():
+        raise NotFoundError("ID proof file is unavailable.")
+    return (
+        target.read_bytes(),
+        request.proof_content_type,
+        request.proof_original_name or request.proof_file_key,
+    )
 
 
 def withdraw_request(db: Session, user: User, request_id: uuid.UUID) -> StudentVerificationRequest:
@@ -94,8 +207,14 @@ def withdraw_request(db: Session, user: User, request_id: uuid.UUID) -> StudentV
     if request.status != VerificationRequestStatus.PENDING:
         raise ConflictError("Only pending requests can be withdrawn.", code="not_pending")
     request.status = VerificationRequestStatus.WITHDRAWN
+    old_key = request.proof_file_key
+    request.proof_file_key = None
+    request.proof_original_name = None
+    request.proof_content_type = None
+    request.proof_size_bytes = None
     profile = _profile(db, user.id)
     profile.du_verification_status = DuVerificationStatus.UNVERIFIED
+    _remove_proof_file(old_key)
     record_audit(
         db,
         "verification.withdrawn",

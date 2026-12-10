@@ -1,7 +1,8 @@
 "use client";
 
+import { FileText, Upload, X } from "lucide-react";
 import Link from "next/link";
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useState, type ChangeEvent, type FormEvent } from "react";
 import { EmailVerificationCard } from "@/app/account/account-view";
 import { DuStatusBadge } from "@/components/auth/status-badges";
 import { FormError, SelectField, SubmitButton, TextareaField } from "@/components/forms/fields";
@@ -14,9 +15,26 @@ import { ApiError } from "@/services/api-client";
 import {
   getMyVerification,
   submitVerification,
+  verificationProofUrl,
   withdrawVerification,
 } from "@/services/verification";
 import type { EvidenceType, MyVerificationStatus } from "@/types/api";
+
+const MAX_PROOF_BYTES = 1_500_000;
+const ALLOWED_PROOF_TYPES = new Set(["image/png", "image/jpeg", "image/webp", "application/pdf"]);
+
+function readAsBase64(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const result = typeof reader.result === "string" ? reader.result : "";
+      const idx = result.indexOf(",");
+      resolve(idx >= 0 ? result.slice(idx + 1) : result);
+    };
+    reader.onerror = () => reject(new Error("Could not read file."));
+    reader.readAsDataURL(file);
+  });
+}
 
 export const EVIDENCE_LABELS: Record<EvidenceType, string> = {
   student_id_card: "DU student ID card",
@@ -31,9 +49,42 @@ function DuVerificationCard() {
   const [data, setData] = useState<MyVerificationStatus | null>(null);
   const [evidenceType, setEvidenceType] = useState<EvidenceType | "">("");
   const [description, setDescription] = useState("");
+  const [proofFile, setProofFile] = useState<{
+    file: File;
+    previewUrl: string | null;
+  } | null>(null);
   const [errors, setErrors] = useState<Record<string, string | undefined>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+
+  useEffect(() => {
+    return () => {
+      if (proofFile?.previewUrl) URL.revokeObjectURL(proofFile.previewUrl);
+    };
+  }, [proofFile]);
+
+  function onFileChange(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    if (!ALLOWED_PROOF_TYPES.has(file.type)) {
+      setErrors((prev) => ({
+        ...prev,
+        proofFile: "Upload a PNG, JPG, WebP image or a PDF document.",
+      }));
+      return;
+    }
+    if (file.size > MAX_PROOF_BYTES) {
+      setErrors((prev) => ({
+        ...prev,
+        proofFile: "ID proof must be 1.5 MB or smaller.",
+      }));
+      return;
+    }
+    setErrors((prev) => ({ ...prev, proofFile: undefined }));
+    const previewUrl = file.type.startsWith("image/") ? URL.createObjectURL(file) : null;
+    setProofFile({ file, previewUrl });
+  }
 
   const load = useCallback(() => {
     getMyVerification()
@@ -56,8 +107,12 @@ function DuVerificationCard() {
     if (next.evidenceType || next.description) return;
     setPending(true);
     try {
-      setData(await submitVerification(evidenceType as EvidenceType, description.trim()));
+      const proof = proofFile
+        ? { dataBase64: await readAsBase64(proofFile.file), filename: proofFile.file.name }
+        : null;
+      setData(await submitVerification(evidenceType as EvidenceType, description.trim(), proof));
       setDescription("");
+      setProofFile(null);
       await refresh();
     } catch (e) {
       setFormError(e instanceof ApiError ? e.message : "Something went wrong. Please try again.");
@@ -139,8 +194,68 @@ function DuVerificationCard() {
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               error={errors.description}
-              hint="For example: “I can show my ID card at the MealMind help desk in TSC.” Do not type your student ID number or upload photos."
+              hint="For example: “Attached my DU ID card photo, or I can show it at the MealMind desk in TSC.”"
             />
+            <div className="space-y-2">
+              <label htmlFor="id-proof-file" className="block text-sm font-medium">
+                ID proof document (PNG, JPG, WebP, or PDF, up to 1.5 MB)
+              </label>
+              <label
+                htmlFor="id-proof-file"
+                className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-input bg-muted/30 px-4 py-5 text-center transition-colors hover:border-ring hover:bg-muted/50"
+              >
+                <Upload className="size-5 text-teal" aria-hidden="true" />
+                <span className="text-sm font-medium">
+                  {proofFile ? "Replace selected ID proof" : "Click to upload your DU ID proof"}
+                </span>
+                <span className="text-xs text-muted-foreground">
+                  Stored privately and visible only to you and verification administrators.
+                </span>
+                <input
+                  id="id-proof-file"
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp,application/pdf"
+                  className="sr-only"
+                  onChange={onFileChange}
+                />
+              </label>
+              {errors.proofFile ? (
+                <p role="alert" className="text-xs text-destructive">
+                  {errors.proofFile}
+                </p>
+              ) : null}
+              {proofFile ? (
+                <div className="flex items-center gap-3 rounded-lg border bg-card p-3">
+                  {proofFile.previewUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={proofFile.previewUrl}
+                      alt="Selected ID proof preview"
+                      className="size-16 rounded border object-cover"
+                    />
+                  ) : (
+                    <div className="flex size-16 items-center justify-center rounded border bg-muted">
+                      <FileText className="size-6 text-muted-foreground" aria-hidden="true" />
+                    </div>
+                  )}
+                  <div className="min-w-0 flex-1 text-sm">
+                    <p className="truncate font-medium">{proofFile.file.name}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {(proofFile.file.size / 1024).toFixed(0)} KB
+                    </p>
+                  </div>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label="Remove ID proof"
+                    onClick={() => setProofFile(null)}
+                  >
+                    <X className="size-4" />
+                  </Button>
+                </div>
+              ) : null}
+            </div>
             <SubmitButton pending={pending} pendingLabel="Submitting…">
               Request verification
             </SubmitButton>
@@ -179,6 +294,19 @@ function DuVerificationCard() {
                   <p className="text-muted-foreground">
                     Submitted {formatDateTime(r.submitted_at)}
                   </p>
+                  {r.has_proof ? (
+                    <p className="flex flex-wrap items-center gap-2 text-xs">
+                      <Badge variant="secondary">ID proof attached</Badge>
+                      <a
+                        href={verificationProofUrl(r.id)}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="font-medium text-teal underline underline-offset-4"
+                      >
+                        {r.proof_original_name ?? "View uploaded ID proof"}
+                      </a>
+                    </p>
+                  ) : null}
                   {r.decision_note ? <p>Administrator note: {r.decision_note}</p> : null}
                 </li>
               ))}

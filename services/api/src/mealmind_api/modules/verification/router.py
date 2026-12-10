@@ -5,7 +5,7 @@ from __future__ import annotations
 import uuid
 from datetime import datetime
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, Query, Response
 from pydantic import BaseModel, ConfigDict, Field
 
 from mealmind_api.db.enums import (
@@ -36,11 +36,14 @@ class VerificationSubmitRequest(StrictModel):
     evidence_description: str = Field(
         min_length=10,
         max_length=1000,
-        description=(
-            "Describe the document you will show an administrator. Do not include your "
-            "student ID number or other sensitive numbers."
-        ),
+        description=("Describe the ID proof you uploaded or will show an administrator."),
     )
+    proof_data_base64: str | None = Field(
+        default=None,
+        max_length=2_200_000,
+        description="Optional base64-encoded PNG, JPG, WebP, or PDF ID proof (max 1.5 MB raw).",
+    )
+    proof_filename: str | None = Field(default=None, max_length=255)
 
 
 class DecisionRequest(StrictModel):
@@ -61,6 +64,10 @@ class VerificationRequestOut(BaseModel):
     submitted_at: datetime
     reviewed_at: datetime | None
     decision_note: str | None
+    has_proof: bool = False
+    proof_original_name: str | None = None
+    proof_content_type: str | None = None
+    proof_size_bytes: int | None = None
 
 
 class MyVerificationStatus(BaseModel):
@@ -115,9 +122,30 @@ def submit(body: VerificationSubmitRequest, db: DbDep, ctx: CurrentAuth) -> MyVe
         ctx.user,
         evidence_type=body.evidence_type,
         evidence_description=body.evidence_description,
+        proof_data_base64=body.proof_data_base64,
+        proof_filename=body.proof_filename,
     )
     db.commit()
     return _status(db, ctx)
+
+
+@router.get(
+    "/du/{request_id}/proof",
+    responses=ERRORS,
+    summary="Download or preview the attached ID proof (applicant or staff)",
+)
+def download_proof(request_id: uuid.UUID, db: DbDep, ctx: CurrentAuth) -> Response:
+    data, content_type, filename = service.get_proof_file(db, ctx.user, request_id)
+    disposition = "inline" if content_type.startswith("image/") else "attachment"
+    return Response(
+        content=data,
+        media_type=content_type,
+        headers={
+            "Content-Disposition": f'{disposition}; filename="{filename}"',
+            "X-Content-Type-Options": "nosniff",
+            "Cache-Control": "no-store",
+        },
+    )
 
 
 @router.post(

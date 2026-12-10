@@ -1,5 +1,19 @@
-import { Search } from "lucide-react";
+import {
+  Activity,
+  Bot,
+  Calculator,
+  Compass,
+  HeartPulse,
+  MapPin,
+  Scale,
+  Search,
+  ShieldCheck,
+  Sparkles,
+  Users,
+  Utensils,
+} from "lucide-react";
 import Link from "next/link";
+import { BrandLockup } from "@/components/brand/logo";
 import { FoodPhoto } from "@/components/media/food-photo";
 import { HomeTeaser } from "@/components/recommendations/home-teaser";
 import { ApiStatus } from "@/components/system/api-status";
@@ -14,18 +28,18 @@ const BUDGETS = [
 ];
 
 const KINDS = [
-  { href: "/places?category=canteen", label: "Canteens" },
-  { href: "/places?category=hall-dining", label: "Hall dining" },
-  { href: "/places?category=tong-shop", label: "Tong stalls" },
-  { href: "/places?category=street-food", label: "Street food" },
-  { href: "/places?category=cafe", label: "Cafés" },
-  { href: "/places?view=map", label: "Map view" },
-  { href: "/compare", label: "Compare places" },
-  { href: "/healthy", label: "Healthy food" },
-  { href: "/crowd", label: "Crowd now" },
-  { href: "/campus", label: "Campus picks" },
-  { href: "/budget", label: "Budget planner" },
-  { href: "/assistant", label: "Ask MealMind" },
+  { href: "/places?category=canteen", label: "Canteens", icon: Utensils },
+  { href: "/places?category=hall-dining", label: "Hall dining", icon: Utensils },
+  { href: "/places?category=tong-shop", label: "Tong stalls", icon: Compass },
+  { href: "/places?category=street-food", label: "Street food", icon: Sparkles },
+  { href: "/places?category=cafe", label: "Cafés", icon: Compass },
+  { href: "/places?view=map", label: "Map view", icon: MapPin },
+  { href: "/compare", label: "Compare places", icon: Scale },
+  { href: "/healthy", label: "Healthy food", icon: HeartPulse },
+  { href: "/crowd", label: "Crowd now", icon: Users },
+  { href: "/campus", label: "Campus picks", icon: ShieldCheck },
+  { href: "/budget", label: "Budget planner", icon: Calculator },
+  { href: "/assistant", label: "Ask MealMind", icon: Bot },
 ];
 
 /** Dishes students search for; each tile runs a real dish search. */
@@ -35,9 +49,9 @@ const DISHES: { q: string; label: string; image: FoodImageKey }[] = [
   { q: "khichuri", label: "Khichuri", image: "khichuri" },
   { q: "tehari", label: "Tehari", image: "tehari" },
   { q: "kacchi", label: "Kacchi biryani", image: "kacchi-biryani" },
-  { q: "singara", label: "Singara and cha", image: "tea-singara" },
+  { q: "singara", label: "Singara & cha", image: "tea-singara" },
   { q: "paratha", label: "Paratha", image: "paratha" },
-  { q: "fish curry", label: "Rice and fish", image: "fish-curry-rice" },
+  { q: "fish curry", label: "Rice & fish", image: "fish-curry-rice" },
 ];
 
 const SIGNALS = [
@@ -47,40 +61,49 @@ const SIGNALS = [
   },
   {
     title: "Walking time is an estimate",
-    text: "From your hall or area, using straight-line distance unless a real walking route is available.",
+    text: "Calculated from your hall or campus landmark using straight-line distance unless a walking route is available.",
   },
   {
     title: "Every rating shows its count",
-    text: "Taste, quality, hygiene, environment and value from students, with how many rated. Few ratings are pulled toward typical.",
+    text: "Taste, food quality, hygiene, environment, and value from students with sample counts clearly displayed.",
   },
   {
     title: "Defaults from 51 DU students",
-    text: "Without your own settings, price, distance, quality, hygiene, environment and reviews are weighted the way surveyed students rated them.",
+    text: "When you haven't set custom sliders, MealMind weights price, distance, and quality from our campus survey.",
   },
   {
     title: "Hygiene is student impressions",
-    text: "Plus our team's checklist visits. It is never an official food-safety inspection.",
+    text: "Combined with checklist observations — never presented as an official food-safety certificate.",
   },
 ];
 
 export default function HomePage() {
   return (
     <div className="flex flex-1 flex-col">
-      <section aria-labelledby="home-title" className="border-b bg-card">
-        <div className="mx-auto grid w-full max-w-6xl gap-8 px-4 py-8 sm:py-12 lg:grid-cols-12 lg:items-center lg:gap-12">
+      <section
+        aria-labelledby="home-title"
+        className="relative overflow-hidden border-b bg-gradient-to-br from-[#e5f3ee] via-card to-[#fff1e3] dark:from-[#0a2b24] dark:via-card dark:to-[#24160b]"
+      >
+        <div className="mx-auto grid w-full max-w-6xl gap-10 px-4 py-10 sm:py-14 lg:grid-cols-12 lg:items-center lg:gap-12">
           <div className="space-y-6 lg:col-span-6">
+            <div className="inline-flex items-center gap-2 rounded-full border border-primary/15 bg-card/90 px-3.5 py-1.5 shadow-2xs">
+              <BrandLockup className="[&_p]:mt-0 [&_p]:text-[0.72rem] [&>span]:text-base sm:[&>span]:text-lg" />
+            </div>
             <h1
               id="home-title"
-              className="max-w-xl text-[2.35rem] leading-[1.05] font-bold sm:text-6xl"
+              className="max-w-xl text-[2.3rem] leading-[1.06] font-extrabold tracking-tight sm:text-5xl lg:text-[3.4rem]"
             >
               Eat well near campus, on a student budget
             </h1>
-            <p className="max-w-lg text-lg text-muted-foreground">
-              Canteens, hall dining, tong stalls and street food around TSC, Nilkhet, Palashi and
-              Shahbagh. Prices in taka, honest walking estimates, and what other DU students
-              thought.
+            <p className="max-w-lg text-base leading-relaxed text-muted-foreground sm:text-lg">
+              Discover canteens, hall dining rooms, tong stalls, and eateries around TSC, Curzon
+              Hall, Nilkhet, Palashi, and Shahbagh with verified taka prices and walking estimates.
             </p>
-            <form action="/places" role="search" className="flex max-w-xl gap-2">
+            <form
+              action="/places"
+              role="search"
+              className="flex max-w-xl items-center gap-2 rounded-xl border bg-card p-1.5 shadow-sm focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/25"
+            >
               <label htmlFor="home-q" className="sr-only">
                 Search places or dishes
               </label>
@@ -94,13 +117,16 @@ export default function HomePage() {
                   name="q"
                   type="search"
                   maxLength={100}
-                  placeholder="Khichuri, fuchka, a canteen…"
-                  className="h-13 w-full rounded-md border-2 border-ink bg-card pr-3 pl-11 text-base outline-none placeholder:text-muted-foreground focus-visible:ring-4 focus-visible:ring-ring/40"
+                  placeholder="Khichuri, malai cha, beef tehari, a canteen…"
+                  className="h-11 w-full rounded-lg bg-transparent pr-3 pl-11 text-base outline-none placeholder:text-muted-foreground"
                 />
               </div>
               <button
                 type="submit"
-                className={buttonVariants({ className: "h-13 px-6 text-base" })}
+                className={buttonVariants({
+                  className:
+                    "h-11 rounded-lg bg-[#ea6c00] px-6 text-base text-white hover:bg-[#d46000]",
+                })}
               >
                 Search
               </button>
@@ -111,116 +137,159 @@ export default function HomePage() {
                   <li key={b.href}>
                     <Link
                       href={b.href}
-                      className="ticket text-[0.95rem] transition-transform duration-150 hover:-translate-y-0.5 focus-visible:outline-offset-4"
+                      className="ticket text-[0.92rem] shadow-2xs transition-transform duration-150 hover:-translate-y-0.5 focus-visible:outline-offset-4"
                     >
                       {b.label}
                     </Link>
                   </li>
                 ))}
               </ul>
-              <ul className="flex flex-wrap gap-x-4 gap-y-1 text-[0.95rem]">
-                {KINDS.map((k) => (
-                  <li key={k.href}>
-                    <Link
-                      href={k.href}
-                      className="font-medium text-teal underline decoration-teal/30 underline-offset-4 hover:decoration-teal"
-                    >
-                      {k.label}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
             </nav>
           </div>
-          <FoodPhoto
-            image="curzon-hall"
-            large
-            priority
-            credit
-            sizes="(min-width: 1024px) 560px, 100vw"
-            className="aspect-[4/3] lg:col-span-6"
-          />
+          <div className="lg:col-span-6">
+            <div className="relative overflow-hidden rounded-2xl border bg-card p-2 shadow-lg">
+              <FoodPhoto
+                image="curzon-hall"
+                large
+                priority
+                credit
+                sizes="(min-width: 1024px) 560px, 100vw"
+                className="aspect-[4/3] rounded-xl"
+              />
+              <div className="mt-2 grid grid-cols-3 gap-2 rounded-xl bg-muted/60 p-2.5 text-center text-xs sm:text-sm">
+                <div>
+                  <p className="font-display text-lg font-bold text-foreground sm:text-xl">80+</p>
+                  <p className="text-muted-foreground">DU-area spots</p>
+                </div>
+                <div className="border-x border-border">
+                  <p className="font-display text-lg font-bold text-[#c45d00] sm:text-xl">
+                    ৳10 – ৳220
+                  </p>
+                  <p className="text-muted-foreground">Student pricing</p>
+                </div>
+                <div>
+                  <p className="font-display text-lg font-bold text-teal sm:text-xl">12 Hubs</p>
+                  <p className="text-muted-foreground">Campus &amp; halls</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="border-t bg-card/80 backdrop-blur-xs">
+          <nav
+            aria-label="Browse categories and tools"
+            className="mx-auto flex w-full max-w-6xl flex-wrap gap-2 px-4 py-3.5"
+          >
+            {KINDS.map(({ href, label, icon: Icon }) => (
+              <Link
+                key={href}
+                href={href}
+                className="inline-flex items-center gap-1.5 rounded-full border bg-card px-3 py-1.5 text-xs font-semibold text-foreground shadow-2xs transition-colors hover:border-teal/50 hover:bg-muted/60 hover:text-teal sm:text-sm"
+              >
+                <Icon className="size-3.5 text-[#ea6c00]" aria-hidden="true" />
+                {label}
+              </Link>
+            ))}
+          </nav>
         </div>
       </section>
 
-      <section aria-labelledby="dishes-title" className="mx-auto w-full max-w-6xl px-4 pt-10">
+      <section aria-labelledby="dishes-title" className="mx-auto w-full max-w-6xl px-4 pt-12">
         <div className="flex items-end justify-between gap-4">
-          <h2 id="dishes-title" className="text-2xl font-bold">
-            What are you hungry for?
-          </h2>
-          <p className="hidden text-sm text-muted-foreground sm:block">
-            Searches dish names on every menu
-          </p>
+          <div>
+            <h2 id="dishes-title" className="text-2xl font-bold tracking-tight sm:text-3xl">
+              What are you hungry for?
+            </h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Jump straight to popular Dhaka University dishes and tea-stall favourites
+            </p>
+          </div>
+          <Link
+            href="/places"
+            className="hidden text-sm font-semibold text-teal underline-offset-4 hover:underline sm:inline-block"
+          >
+            Browse all menus
+          </Link>
         </div>
         <ul
-          className="rail -mx-4 mt-4 flex scroll-px-4 gap-3 overflow-x-auto px-4 pb-2 lg:mx-0 lg:scroll-px-0 lg:px-0"
+          className="rail -mx-4 mt-5 flex scroll-px-4 gap-4 overflow-x-auto px-4 pb-2 lg:mx-0 lg:grid lg:grid-cols-4 lg:overflow-visible lg:px-0"
           aria-label="Dish searches"
         >
           {DISHES.map((d) => (
-            <li key={d.q} className="w-40 shrink-0 sm:w-44">
+            <li key={d.q} className="w-44 shrink-0 lg:w-auto">
               <Link
                 href={`/places?q=${encodeURIComponent(d.q)}`}
-                className="group block rounded-md focus-visible:outline-offset-4"
+                className="group block overflow-hidden rounded-xl border bg-card p-2 shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-teal/40 hover:shadow-md focus-visible:outline-offset-4"
               >
                 <FoodPhoto
                   image={d.image}
-                  sizes="176px"
-                  className="aspect-[4/5] transition-[filter] duration-200 group-hover:brightness-95"
+                  sizes="(min-width: 1024px) 260px, 176px"
+                  className="aspect-[4/3] rounded-lg transition-transform duration-300 group-hover:scale-[1.03]"
                 />
-                <span className="mt-2 block font-display text-lg leading-tight font-bold group-hover:text-teal">
-                  {d.label}
-                </span>
+                <div className="flex items-center justify-between px-1.5 pt-2.5 pb-1">
+                  <span className="font-display text-lg leading-tight font-bold group-hover:text-teal">
+                    {d.label}
+                  </span>
+                  <span className="text-xs font-medium text-muted-foreground">Explore</span>
+                </div>
               </Link>
             </li>
           ))}
         </ul>
       </section>
 
-      <div className="mx-auto grid w-full max-w-6xl gap-10 px-4 py-10 lg:grid-cols-12">
-        <div className="lg:col-span-7">
+      <div className="mx-auto grid w-full max-w-6xl gap-10 px-4 py-12 lg:grid-cols-12">
+        <div className="rounded-2xl border bg-card p-5 shadow-xs sm:p-6 lg:col-span-7">
           <HomeTeaser />
-          <div className="mt-6 flex flex-wrap gap-2">
-            <Link href="/places" className={buttonVariants({ className: "h-11 px-5" })}>
+          <div className="mt-6 flex flex-wrap gap-2.5">
+            <Link href="/places" className={buttonVariants({ className: "h-11 px-6" })}>
               Explore places
             </Link>
             <Link
               href="/register"
-              className={buttonVariants({ variant: "outline", className: "h-11 px-5" })}
+              className={buttonVariants({ variant: "outline", className: "h-11 px-6" })}
             >
               Create a student account
             </Link>
           </div>
         </div>
-        <section aria-labelledby="how-title" className="lg:col-span-5">
-          <h2 id="how-title" className="text-2xl font-bold">
+        <section aria-labelledby="how-title" className="space-y-4 lg:col-span-5">
+          <h2 id="how-title" className="text-2xl font-bold tracking-tight">
             How MealMind decides
           </h2>
-          <dl className="mt-4 divide-y border-y">
+          <dl className="space-y-3">
             {SIGNALS.map((s) => (
-              <div key={s.title} className="py-3.5">
-                <dt className="font-semibold">{s.title}</dt>
-                <dd className="mt-0.5 text-sm text-muted-foreground">{s.text}</dd>
+              <div key={s.title} className="rounded-xl border bg-card p-4 shadow-2xs">
+                <dt className="font-semibold text-foreground">{s.title}</dt>
+                <dd className="mt-1 text-sm leading-relaxed text-muted-foreground">{s.text}</dd>
               </div>
             ))}
           </dl>
-          <Link
-            href="/about/data"
-            className="mt-3 inline-block text-sm font-medium text-teal underline underline-offset-4"
-          >
-            Read how data and ratings work
-          </Link>
-          <Link
-            href="/about/survey"
-            className="mt-3 ml-4 inline-block text-sm font-medium text-teal underline underline-offset-4"
-          >
-            Survey results
-          </Link>
+          <div className="flex flex-wrap gap-4 pt-1">
+            <Link
+              href="/about/data"
+              className="text-sm font-semibold text-teal underline underline-offset-4"
+            >
+              Read how data and ratings work
+            </Link>
+            <Link
+              href="/about/survey"
+              className="text-sm font-semibold text-teal underline underline-offset-4"
+            >
+              Survey results
+            </Link>
+          </div>
         </section>
       </div>
 
-      <section aria-labelledby="system-status" className="mx-auto w-full max-w-6xl px-4 pb-4">
-        <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1 border-t pt-4">
-          <h2 id="system-status" className="font-sans text-sm font-semibold text-muted-foreground">
+      <section aria-labelledby="system-status" className="mx-auto w-full max-w-6xl px-4 pb-6">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border bg-card px-4 py-3 shadow-2xs">
+          <h2
+            id="system-status"
+            className="inline-flex items-center gap-1.5 font-sans text-sm font-semibold text-muted-foreground"
+          >
+            <Activity className="size-4 text-teal" aria-hidden="true" />
             System status
           </h2>
           <ApiStatus />

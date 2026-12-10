@@ -465,12 +465,9 @@ export function RecommendationsView() {
                     scores use typical values. Treat the order as a rough guide.
                   </p>
                 ) : null}
-                <ol
-                  className="divide-y overflow-hidden rounded-md border [&>li:first-child]:mb-4 [&>li:first-child]:border-0"
-                  aria-label="Ranked recommendations"
-                >
+                <ol className="space-y-3" aria-label="Ranked recommendations">
                   {current.data.items.map((item, i) => (
-                    <li key={item.place.slug} className={i === 0 ? "-m-px bg-canvas" : undefined}>
+                    <li key={item.place.slug}>
                       <RecommendationCard
                         item={item}
                         runId={current.data.run_id}

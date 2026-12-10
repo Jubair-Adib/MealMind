@@ -87,7 +87,63 @@ export function AdminPlaces() {
           <p className="text-sm text-muted-foreground" role="status">
             {page.total} places
           </p>
-          <ul className="divide-y rounded-lg border">
+          <div className="hidden overflow-x-auto rounded-lg border bg-card md:block">
+            <table className="w-full min-w-[680px] text-sm">
+              <caption className="sr-only">Food places catalogue</caption>
+              <thead className="bg-muted/50 text-left text-xs text-muted-foreground">
+                <tr>
+                  <th className="p-3 font-medium">Place</th>
+                  <th className="p-3 font-medium">Category &amp; area</th>
+                  <th className="p-3 font-medium">Status</th>
+                  <th className="p-3 font-medium">Items</th>
+                  <th className="p-3 font-medium">Updated</th>
+                  <th className="p-3 text-right font-medium">Manage</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y">
+                {page.items.map((p) => (
+                  <tr key={p.id} className="hover:bg-muted/30">
+                    <td className="p-3">
+                      <Link
+                        href={`/admin/places/${p.id}`}
+                        className="font-medium text-foreground underline-offset-4 hover:underline"
+                      >
+                        {p.name}
+                      </Link>
+                      <p className="text-xs text-muted-foreground">
+                        {SOURCE_LABELS[p.data_source]}
+                        {p.external_ref ? ` · ${p.external_ref}` : ""}
+                      </p>
+                    </td>
+                    <td className="p-3 text-muted-foreground">
+                      <span className="text-foreground">{p.category.name}</span>
+                      {p.area ? <span className="block text-xs">{p.area.name}</span> : null}
+                    </td>
+                    <td className="p-3">
+                      <div className="flex flex-wrap gap-1.5">
+                        <VisibilityBadge visibility={p.visibility} />
+                        <PlaceStatusBadge status={p.status} />
+                        {p.is_synthetic ? <DevDataBadge dataset={p.synthetic_dataset} /> : null}
+                      </div>
+                    </td>
+                    <td className="p-3 tabular-nums">{p.menu_item_count}</td>
+                    <td className="p-3 text-xs text-muted-foreground">
+                      {formatDate(p.updated_at)}
+                    </td>
+                    <td className="p-3 text-right">
+                      <Link
+                        href={`/admin/places/${p.id}`}
+                        className={buttonVariants({ variant: "outline", size: "sm" })}
+                      >
+                        Edit
+                      </Link>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <ul className="divide-y rounded-lg border bg-card md:hidden">
             {page.items.map((p) => (
               <li key={p.id}>
                 <Link
@@ -100,12 +156,10 @@ export function AdminPlaces() {
                     <PlaceStatusBadge status={p.status} />
                     {p.is_synthetic ? <DevDataBadge dataset={p.synthetic_dataset} /> : null}
                   </div>
-                  <p className="text-sm text-muted-foreground">
+                  <p className="mt-0.5 text-sm text-muted-foreground">
                     {p.category.name}
-                    {p.area ? ` · ${p.area.name}` : ""} · {p.menu_item_count} items ·{" "}
-                    {SOURCE_LABELS[p.data_source]} · {p.verification_status} · updated{" "}
+                    {p.area ? ` · ${p.area.name}` : ""} · {p.menu_item_count} items · updated{" "}
                     {formatDate(p.updated_at)}
-                    {p.external_ref ? ` · ref ${p.external_ref}` : ""}
                   </p>
                 </Link>
               </li>

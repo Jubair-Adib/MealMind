@@ -31,7 +31,15 @@ export function LoginForm() {
     setPending(true);
     try {
       const me = await signIn(email.trim(), password);
-      const fallback = me.profile && !me.profile.is_complete ? "/profile/setup" : "/account";
+      const role = me.user.role;
+      const fallback =
+        role === "admin" || role === "moderator"
+          ? "/admin"
+          : role === "canteen_manager"
+            ? "/admin/canteen-demand"
+            : me.profile && !me.profile.is_complete
+              ? "/profile/setup"
+              : "/account";
       router.replace(safeNextPath(params.get("next"), fallback));
     } catch (error) {
       setPassword("");

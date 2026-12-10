@@ -11,6 +11,7 @@ from sqlalchemy import (
     ForeignKey,
     ForeignKeyConstraint,
     Index,
+    Integer,
     String,
     Text,
     func,
@@ -87,3 +88,11 @@ class StudentVerificationRequest(TimestampMixin, Base):
     )
     reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     decision_note: Mapped[str | None] = mapped_column(String(1000))
+    proof_file_key: Mapped[str | None] = mapped_column(String(255))
+    proof_original_name: Mapped[str | None] = mapped_column(String(255))
+    proof_content_type: Mapped[str | None] = mapped_column(String(64))
+    proof_size_bytes: Mapped[int | None] = mapped_column(Integer)
+
+    @property
+    def has_proof(self) -> bool:
+        return self.proof_file_key is not None

@@ -5,6 +5,7 @@ import type * as Leaflet from "leaflet";
 import { useEffect, useRef, useState } from "react";
 import type { Origin } from "@/lib/location";
 import { SERVICE_AREA_CENTER, tileConfig } from "@/lib/map-config";
+import type { SyntheticDataset } from "@/types/api";
 
 export interface MapPlace {
   id: string;
@@ -12,6 +13,7 @@ export interface MapPlace {
   latitude: number;
   longitude: number;
   isSynthetic: boolean;
+  syntheticDataset?: SyntheticDataset | null;
 }
 
 interface PlaceMapProps {
@@ -107,7 +109,9 @@ export function PlaceMap({
         weight: selected ? 4 : 2,
         fillOpacity: 0.85,
       });
-      marker.bindTooltip(tooltip(place.isSynthetic ? `${place.name} (DEV data)` : place.name));
+      const labelText =
+        place.syntheticDataset === "dev_fixture" ? `${place.name} (DEV data)` : place.name;
+      marker.bindTooltip(tooltip(labelText));
       marker.on("click", () => onSelect?.(place.id));
       marker.addTo(layer);
       markersRef.current.set(place.id, marker);

@@ -1,4 +1,5 @@
 import { apiFetch } from "@/services/api-client";
+import { publicConfig } from "@/lib/config";
 import type {
   EvidenceType,
   MyVerificationStatus,
@@ -10,11 +11,22 @@ import type {
 
 export const getMyVerification = () => apiFetch<MyVerificationStatus>("/verification/du");
 
-export const submitVerification = (evidenceType: EvidenceType, evidenceDescription: string) =>
+export const submitVerification = (
+  evidenceType: EvidenceType,
+  evidenceDescription: string,
+  proof?: { dataBase64: string; filename: string } | null,
+) =>
   apiFetch<MyVerificationStatus>("/verification/du", {
     method: "POST",
-    json: { evidence_type: evidenceType, evidence_description: evidenceDescription },
+    json: {
+      evidence_type: evidenceType,
+      evidence_description: evidenceDescription,
+      ...(proof ? { proof_data_base64: proof.dataBase64, proof_filename: proof.filename } : {}),
+    },
   });
+
+export const verificationProofUrl = (id: string) =>
+  `${publicConfig.apiBasePath}/verification/du/${encodeURIComponent(id)}/proof`;
 
 export const withdrawVerification = (id: string) =>
   apiFetch<MyVerificationStatus>(`/verification/du/${encodeURIComponent(id)}/withdraw`, {

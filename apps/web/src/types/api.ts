@@ -122,6 +122,10 @@ export interface VerificationRequest {
   submitted_at: string;
   reviewed_at: string | null;
   decision_note: string | null;
+  has_proof?: boolean;
+  proof_original_name?: string | null;
+  proof_content_type?: string | null;
+  proof_size_bytes?: number | null;
 }
 
 export interface MyVerificationStatus {

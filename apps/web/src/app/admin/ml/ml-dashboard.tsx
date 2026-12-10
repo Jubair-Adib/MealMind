@@ -593,8 +593,21 @@ function ModelDetailView({
             <tbody>
               {(evaluation.trials ?? []).map((t, i) => (
                 <tr key={i} className="border-t">
-                  <td className="p-2">{labels[String(t.family)] ?? String(t.family)}</td>
-                  <td className="p-2 font-mono text-xs">{JSON.stringify(t.params)}</td>
+                  <td className="p-2 font-medium">
+                    {labels[String(t.family)] ?? String(t.family)}
+                  </td>
+                  <td className="p-2">
+                    <div className="flex flex-wrap gap-1.5">
+                      {Object.entries(t.params ?? {}).map(([k, v]) => (
+                        <span
+                          key={k}
+                          className="inline-flex items-center rounded border bg-muted/50 px-1.5 py-0.5 text-xs text-foreground tabular-nums"
+                        >
+                          {k.replace(/_/g, " ")}: {String(v)}
+                        </span>
+                      ))}
+                    </div>
+                  </td>
                   <td className="p-2 tabular-nums">{fmt(Number(t["validation_ndcg@10"]))}</td>
                 </tr>
               ))}
