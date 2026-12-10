@@ -19,8 +19,10 @@ const SECTIONS = [
           ratings behind it, and a dimension nobody rated is shown as “—”, never as good.
         </p>
         <p>
-          A <strong>Verified DU student</strong> badge appears only when a MealMind administrator
-          has checked the reviewer&apos;s student evidence. Other reviewers are ordinary students.
+          A <strong>Verified DU email</strong> badge appears only when the reviewer has confirmed
+          that they own a University of Dhaka email address (du.ac.bd). It shows the address belongs
+          to DU, not that the person is currently enrolled. No ID card or document is ever
+          collected. Other reviewers have confirmed some other email address.
         </p>
       </>
     ),

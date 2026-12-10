@@ -17,15 +17,12 @@ from mealmind_api.db.enums import (
     DuVerificationStatus,
     SyntheticDataset,
     UserRole,
-    VerificationEvidenceType,
-    VerificationRequestStatus,
 )
 from mealmind_api.modules.audit.models import AuditLog
 from mealmind_api.modules.catalog.models import PlaceRatingSummary
 from mealmind_api.modules.engagement.models import ModerationAction, Review
+from mealmind_api.modules.identity import student_email
 from mealmind_api.modules.identity.models import User
-from mealmind_api.modules.organization.models import StudentProfile
-from mealmind_api.modules.verification.models import StudentVerificationRequest
 
 from .conftest import Api, UserFactory
 
@@ -70,28 +67,13 @@ def student(new_api: Callable[[], Api], make_user: UserFactory, db: Session) -> 
         synthetic: bool = False,
         role: UserRole = UserRole.STUDENT,
     ) -> tuple[Api, User]:
-        user = make_user(role, synthetic=synthetic, complete_profile=True)
-        if email_verified:
+        # A verified DU student is one who confirmed an address at an accepted domain (ADR 0023).
+        email = f"student-{uuid.uuid4().hex[:10]}@cse.du.ac.bd" if du_verified else None
+        user = make_user(role, synthetic=synthetic, complete_profile=True, email=email)
+        if email_verified or du_verified:
             user.email_verified_at = datetime.now(UTC)
         if du_verified:
-            reviewer = make_user(UserRole.ADMIN)
-            request = StudentVerificationRequest(
-                user_id=user.id,
-                institution_id=user.institution_id,
-                evidence_type=VerificationEvidenceType.IN_PERSON,
-                evidence_description="Student card shown in person.",
-                status=VerificationRequestStatus.APPROVED,
-                reviewed_by_id=reviewer.id,
-                reviewed_at=datetime.now(UTC),
-                decision_note="Checked.",
-            )
-            db.add(request)
-            db.flush()
-            profile = db.get(StudentProfile, user.id)
-            assert profile is not None
-            profile.du_verification_status = DuVerificationStatus.VERIFIED
-            profile.du_verified_at = datetime.now(UTC)
-            profile.du_verification_request_id = request.id
+            assert student_email.refresh_student_status(db, user) is not synthetic
         db.commit()
         client = new_api()
         client.login(user.email)
@@ -453,7 +435,7 @@ def test_other_institutions_are_invisible_to_moderators(
         text(
             "INSERT INTO institutions (slug, name, short_name, country_code, timezone, "
             "verification_policy) VALUES ('other-u', 'Other University', 'OU', 'BD', "
-            "'Asia/Dhaka', 'admin_document_review')"
+            "'Asia/Dhaka', 'institutional_email')"
         )
     )
     other_id = db.execute(text("SELECT id FROM institutions WHERE slug = 'other-u'")).scalar_one()

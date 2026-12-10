@@ -10,7 +10,7 @@ experience, account, admin, interaction and accessibility. Visual rules are in
 | --- | --- | --- |
 | Student | `/`, `/places`, `/places/[slug]`, `/recommendations`, `/about/data`, `/about/credits` | Top bar (Explore, For you, search, account); phone bottom bar (Home, Explore, For you, Reviews, Account) |
 | Account | `/account`, `/account/preferences`, `/account/saved` *(new)*, `/account/reviews`, `/account/verification`, `/profile/setup` | Account tabs under the header |
-| Staff | `/admin`, `/admin/places[/…]`, `/admin/imports`, `/admin/moderation`, `/admin/verifications`, `/admin/ml` | Separate dark staff header, side navigation (phone: scrolling tabs); the student footer and bottom bar are hidden |
+| Staff | `/admin`, `/admin/places[/…]`, `/admin/imports`, `/admin/moderation`, `/admin/ml` | Separate dark staff header, side navigation (phone: scrolling tabs); the student footer and bottom bar are hidden |
 | System | `/offline.html` | Served by the service worker when offline |
 
 ## 2. Student experience
@@ -54,12 +54,12 @@ experience, account, admin, interaction and accessibility. Visual rules are in
   - Profile and security: email confirmation, password, signed-in devices.
   - Preferences and recommendation settings.
   - **Saved places** (new favourites API).
-  - My reviews and DU verification.
+  - My reviews and student email status.
 
 ## 3. Admin experience
 
 - **Overview:** live counts from existing paged endpoints (reviews awaiting moderation, pending
-  DU verification, published and draft places, the ranker serving recommendations). Urgent
+  published and draft places, the ranker serving recommendations). Urgent
   counts above zero are red. Moderators see only their sections.
 - **Workflows:** places and menus, imports, moderation and verification keep their Phase 3–7
   confirmation rules (mandatory reasons, preview before import, CSRF, audit). They now sit

@@ -14,6 +14,7 @@ from mealmind_api.core.config import Settings
 from mealmind_api.core.errors import AppError, ConflictError, UnauthorizedError
 from mealmind_api.db.enums import AccountStatus, UserRole
 from mealmind_api.modules.audit.service import record_audit
+from mealmind_api.modules.identity import student_email
 from mealmind_api.modules.identity.email import EmailMessage, send_email
 from mealmind_api.modules.identity.models import EmailVerificationToken, User, UserSession
 from mealmind_api.modules.identity.security import (
@@ -276,7 +277,8 @@ def send_email_verification(db: Session, settings: Settings, user: User) -> None
             body=(
                 "Confirm this email address for your MealMind account by opening:\n\n"
                 f"{link}\n\nThe link expires in {settings.email_verification_ttl_hours} hours. "
-                "This confirms email ownership only; it is not DU-student verification."
+                "If this is your University of Dhaka email address, confirming it also marks "
+                "your account as a verified DU email. No ID card or document is needed."
             ),
             kind="email_verification",
         ),
@@ -303,4 +305,6 @@ def confirm_email_verification(db: Session, token: str) -> User:
     if user.email_verified_at is None:
         user.email_verified_at = now
     record_audit(db, "auth.email_verified", actor_id=user.id, target_type="user", target_id=user.id)
+    # A confirmed address at an accepted institutional domain verifies the student (ADR 0023).
+    student_email.refresh_student_status(db, user, now)
     return user

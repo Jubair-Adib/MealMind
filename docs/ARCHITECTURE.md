@@ -92,9 +92,10 @@ src/mealmind_api/
   modules/
     identity/           users, sessions, tokens, consents, rate limits; security.py (Argon2id,
                         tokens, CSRF), service.py, deps.py (auth/RBAC/CSRF/cookies), router.py
-                        (/auth), admin_router.py (/admin/users), email.py, rate_limit.py
+                        (/auth), admin_router.py (/admin/users), email.py, rate_limit.py,
+                        student_email.py (student status from institutional email, ADR 0023)
     organization/       academic units, halls, student profiles; /profile, /reference
-    verification/       DU-student verification requests; /verification, /admin/verification-requests
+    verification/       legacy table model only (document review retired, ADR 0023)
     audit/              audit_logs + record_audit()
     catalog/            areas, categories, places, menus, append-only prices, field observations;
                         public discovery (/places, /areas, …) + admin CRUD (/admin/places, …)

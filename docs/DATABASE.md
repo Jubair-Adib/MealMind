@@ -57,6 +57,8 @@ recommendation tables exist with constraints but have **no API yet**.
 | `0017` | `20261205_0017_meal_budget_plans.py` | `meal_budget_plans`: one plan per account (total Tk, days, breakfast/lunch/snacks/dinner shares) |
 | `0018` | `20261208_0018_survey_cohort_defaults.py` | Preference-profile server defaults follow the DU student survey (51 respondents): weights .173/.189/.177/.185/.143/.133, budget flexibility 25 %; existing rows unchanged (`docs/SURVEY.md`, ADR 0022) |
 | `0019` | `20261208_0019_survey_departments.py` | Departments named in the survey but missing from `0009`: Pharmacy (Faculty of Pharmacy) and Disaster Science and Climate Resilience; `public_record`, names only |
+| `0020` | `20261210_0020_verification_id_proof.py` | ID-proof attachment columns on `student_verification_requests` (Jubair's branch). Legacy since `0021`: never written or read |
+| `0021` | `20261210_0021_student_email_verification.py` | Student verification by institutional email (ADR 0023): `institutions.student_email_domains` (DU = `du.ac.bd`) and policy `institutional_email`; `student_profiles.du_verified_email`; statuses only `unverified`/`verified`, recalculated for existing profiles and review badges; the request table and `du_verification_request_id` stay as unused legacy data (nothing deleted) |
 
 All revisions have working downgrades (`0019 → 0001`). The `0005` downgrade deliberately
 fails if real places/menus still reference the reference rows it inserted (FK `RESTRICT`); `make test-db` runs a full
@@ -247,7 +249,7 @@ erDiagram
 | `academic_units` | Departments and institutes (with provenance and synthetic flag) | read-only |
 | `residential_halls` | Halls with optional WGS84 location | read-only |
 | `student_profiles` | One-to-one profile; DU-verification state that can only be `verified` with a reviewed request | yes |
-| `student_verification_requests` | DU-student verification workflow (evidence description, admin decision, no self-review, one pending per user) | yes |
+| `student_verification_requests` | **Legacy** (ADR 0023): the retired document-review workflow, kept so no row is deleted; no API reads or writes it | yes |
 | `audit_logs` | Append-only security/moderation events (actor, action, outcome, target, request id, non-sensitive details) | written |
 | `campus_areas` | Named areas (kind: landmark, commercial area, department, residential hall) for manual location selection; optional centroid; links to department/hall records | yes (public list, admin CRUD, import) |
 | `place_categories`, `meal_categories` | Reference taxonomies (seeded by `0005`) | read-only |
@@ -268,7 +270,9 @@ erDiagram
 
 - **`institutions`**: `id` (identity, DU = 1), `slug` (unique, slug format), `name`,
   `short_name` (unique), `country_code` (`^[A-Z]{2}$`), `timezone`, `is_active`,
-  `verification_policy` (`admin_document_review`), `verification_note`, timestamps.
+  `verification_policy` (`institutional_email`), `verification_note`, `student_email_domains`
+  (lowercase domains whose addresses and subdomains verify a student; DU: `du.ac.bd`; CHECK on
+  format and at most 20), timestamps.
 - **`synthetic_dataset_runs`**: `id` (uuid), `dataset` (`dev_fixture`|`demo`),
   `generator_version`, `seed` (bigint), `parameters` (jsonb), `counts` (jsonb),
   `content_sha256` (64 chars), `created_at`.
@@ -445,7 +449,8 @@ Constraints and indexes:
 | `admission_session` | VARCHAR(7) | yes |  |  |
 | `du_verification_status` | enum: `unverified`, `pending`, `verified`, `rejected` | no | unverified |  |
 | `du_verified_at` | TIMESTAMP WITH TIME ZONE | yes |  |  |
-| `du_verification_request_id` | UUID | yes |  | FK → `student_verification_requests.id` (RESTRICT) |
+| `du_verified_email` | VARCHAR(254) | yes |  | The confirmed institutional address that granted `verified` (ADR 0023) |
+| `du_verification_request_id` | UUID | yes |  | Legacy FK → `student_verification_requests.id` (RESTRICT); unused |
 | `updated_at` | TIMESTAMP WITH TIME ZONE | no | now() |  |
 | `created_at` | TIMESTAMP WITH TIME ZONE | no | now() |  |
 
@@ -454,7 +459,7 @@ Constraints and indexes:
 - CHECK `ck_student_profiles_admission_session_format`: `admission_session IS NULL OR admission_session ~ '^[0-9]{4}-[0-9]{2}$'`
 - CHECK `ck_student_profiles_display_name_min`: `char_length(btrim(display_name)) >= 2`
 - CHECK `ck_student_profiles_du_verification_status`: `du_verification_status must be one of the enum values listed above`
-- CHECK `ck_student_profiles_du_verified_requires_evidence`: `(du_verification_status = 'verified') = (du_verified_at IS NOT NULL AND du_verification_request_id IS NOT NULL)`
+- CHECK `ck_student_profiles_du_verified_requires_email`: `(du_verification_status = 'verified') = (du_verified_at IS NOT NULL AND du_verified_email IS NOT NULL)`; `du_verification_status` is `unverified` or `verified`
 - CHECK `ck_student_profiles_residency`: `residency must be one of the enum values listed above`
 - INDEX `ix_student_profiles_academic_unit_id` (`academic_unit_id`)
 - INDEX `ix_student_profiles_residential_hall_id` (`residential_hall_id`)

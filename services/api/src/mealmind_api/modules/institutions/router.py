@@ -16,6 +16,9 @@ class InstitutionOut(BaseModel):
     name: str
     short_name: str
     timezone: str
+    student_email_domains: list[str] = Field(
+        description="Email domains (and their subdomains) that verify a student (ADR 0023)."
+    )
 
 
 class DeploymentOut(BaseModel):
@@ -38,6 +41,7 @@ def deployment(db: DbDep, settings: SettingsDep) -> DeploymentOut:
             name=institution.name,
             short_name=institution.short_name,
             timezone=institution.timezone,
+            student_email_domains=list(institution.student_email_domains),
         ),
         demo_mode=settings.demo_mode,
         synthetic_datasets_visible=list(settings.visible_synthetic_datasets),

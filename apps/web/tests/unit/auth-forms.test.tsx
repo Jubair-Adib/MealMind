@@ -32,6 +32,7 @@ const me: Me = {
     admission_session: null,
     du_verification_status: "unverified",
     du_verified_at: null,
+    student_email_domain_accepted: false,
     is_complete: true,
   },
 };

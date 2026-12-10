@@ -75,9 +75,7 @@ is honoured only from `TRUSTED_PROXY_IPS` (the local Next.js server), using the 
 
 | Capability | student | moderator | admin |
 | --- | :-: | :-: | :-: |
-| Own account, sessions, profile, DU request | ✓ | ✓ | ✓ |
-| View DU verification queue (`GET /admin/verification-requests`) | 403 | ✓ | ✓ |
-| Approve / reject DU requests | 403 | 403 | ✓ (never own request) |
+| Own account, sessions, profile | ✓ | ✓ | ✓ |
 | List users, change role/status (`/admin/users`) | 403 | 403 | ✓ (never self) |
 
 Anonymous requests to protected endpoints get `401 not_authenticated`; insufficient role gets
@@ -85,7 +83,7 @@ Anonymous requests to protected endpoints get `401 not_authenticated`; insuffici
 `proxy.ts` and `<RequireAuth>` only improve UX (redirects) and are not security boundaries.
 Role/status changes revoke the target's sessions and are audit-logged with a reason.
 
-## Account (email) verification — separate from DU-student status
+## Account (email) verification
 
 - On registration (and on request) a 256-bit single-use token is created (stored hashed, 24 h
   expiry, bound to the current email address) and a link `PUBLIC_WEB_URL/verify-email?token=…`
@@ -105,34 +103,38 @@ Role/status changes revoke the target's sessions and are audit-logged with a rea
   password. Keep it only in the untracked `.env`.
 - The confirm page requires a button press (link scanners cannot consume the token) and removes
   the token from the address bar; the page sets `Referrer-Policy: no-referrer`.
-- Confirming an email sets `users.email_verified_at` only. **It never changes DU-student status,
-  and no email domain (e.g. a DU domain) is required or treated specially.**
+- Confirming an email sets `users.email_verified_at`. If the address is at an accepted student
+  domain, it also verifies the student (next section).
 
-## DU-student verification workflow
+## Student verification by institutional email (ADR 0023)
 
-```text
-unverified ──submit──► pending ──admin approve──► verified
-     ▲                    │  └──admin reject───► rejected ──submit──► pending
-     └────withdraw────────┘
-```
-
-- Preconditions: complete profile (department, residency, hall if resident/attached, admission
-  session); not already pending/verified; not a synthetic dev account.
-- The student chooses an evidence type (DU ID card, registration card, admission letter,
-  in-person, other document) and describes how an administrator can check it. **No documents
-  are uploaded and no student ID numbers are stored** (data minimisation); the UI says so.
-- Only an **admin** can decide, never on their own request, and must record a decision note
-  describing what was checked. Moderators can view the queue.
-- Database guarantees: `student_profiles.du_verification_status = 'verified'` **iff** it has
-  `du_verified_at` and a `du_verification_request_id`; approved/rejected requests require a
-  reviewer, timestamp and note; reviewer ≠ applicant; at most one pending request per user.
-- Every submission/decision/withdrawal is audit-logged (without the evidence text).
+- **Rule:** an account is a verified DU email (`student_profiles.du_verification_status =
+  'verified'`) when its email address is confirmed and its domain is one of the institution's
+  `student_email_domains` or a subdomain of one. University of Dhaka: `du.ac.bd`, so
+  `cse.du.ac.bd` qualifies and `evildu.ac.bd` does not.
+- **Automatic:** set by `identity/student_email.refresh_student_status` when the email is
+  confirmed. There is no request, document, ID card or administrator approval.
+- **Meaning:** the address belongs to DU; it is not proof of current enrolment.
+- **Cannot be self-assigned:** profile and admin update schemas reject unknown fields; only the
+  server sets the status. Synthetic accounts are never verified.
+- **Bound to the address:** `du_verified_email` records the confirmed address. A different
+  current email means unverified everywhere (`student_email.current_status`), and
+  `refresh_student_status` withdraws the stored status. Database CHECK: verified **iff**
+  `du_verified_at` and `du_verified_email` are set; statuses are only `unverified`/`verified`.
+- **Open registration:** any valid email can register; only accepted domains get the badge.
+  `GET /auth/me` returns `profile.student_email_domain_accepted`; `GET /deployment` returns
+  `institution.student_email_domains`.
+- **Abuse limits:** confirmation links are single-use, hashed, address-bound and expire after
+  24 h; resends are limited per user (`EMAIL_VERIFICATION_REQUESTS_PER_USER`, default 5 per
+  window); registration is rate-limited per IP.
+- **Legacy:** the retired document workflow's table (`student_verification_requests`, including
+  the ID-proof columns of migration 0020) is kept unused; nothing reads or writes it.
 
 ## Audit log
 
 `audit_logs` records `auth.register`, `auth.login` (success/failure/denied), `auth.logout`,
 `auth.logout_all`, `auth.session_revoked`, `auth.password_change`, `auth.email_verification_sent`,
-`auth.email_verified`, `profile.updated`, `verification.submitted|withdrawn|approved|rejected`,
+`auth.email_verified`, `profile.updated`, `verification.student_email_verified|student_email_withdrawn`,
 and `admin.user_updated` — with actor, target, outcome and request id. Details never contain
 passwords, tokens, raw IPs or evidence text (verified by `test_secret_leakage.py`).
 

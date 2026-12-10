@@ -23,9 +23,9 @@ takes about 30 seconds. Stars are an accessible radio group (arrow keys, 44 px t
   in the current mode.
 - **One review per account per place.** `PUT …/reviews/me` creates it or replaces it; withdrawing
   keeps the row so the author can re-publish by editing.
-- **DU verification is not required.** The badge "Verified DU student" appears only when the
-  author's profile was verified by an administrator (snapshot taken at each submission), and
-  never for synthetic accounts (database CHECK `synthetic_never_verified`).
+- **DU verification is not required.** The badge "Verified DU email" appears only when the author
+  had confirmed a University of Dhaka email address (ADR 0023; snapshot taken at each
+  submission), and never for synthetic accounts (database CHECK `synthetic_never_verified`).
 - Synthetic accounts may review only synthetic places; real places never get synthetic ratings.
 - Hidden or held reviews cannot be edited or withdrawn by their author.
 

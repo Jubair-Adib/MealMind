@@ -9,7 +9,7 @@ export default function VerifyEmailPage() {
   return (
     <PageShell
       title="Confirm your email"
-      description="This confirms that you own the email address. It does not verify DU-student status."
+      description="This confirms that you own the email address. If it is a University of Dhaka address (du.ac.bd), your account is also verified as a DU email."
     >
       <Suspense fallback={<p className="text-sm text-muted-foreground">Loading…</p>}>
         <VerifyEmailForm />

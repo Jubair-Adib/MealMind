@@ -90,7 +90,7 @@ def test_server_errors_are_generic(api: Api) -> None:
 
 def test_openapi_exposes_no_sensitive_fields(api: Api) -> None:
     schemas = api.client.get("/api/v1/openapi.json").json()["components"]["schemas"]
-    for name in ("UserOut", "MeResponse", "SessionOut", "AdminUserOut", "ReviewQueueItem"):
+    for name in ("UserOut", "MeResponse", "SessionOut", "AdminUserOut", "ProfileOut"):
         props = set(schemas[name].get("properties", {}))
         assert not props & FORBIDDEN_KEYS, name
 

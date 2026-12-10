@@ -25,10 +25,11 @@ from mealmind_api.db.types import TimestampMixin, institution_fk, str_enum, uuid
 
 
 class StudentVerificationRequest(TimestampMixin, Base):
-    """A student's claim of DU enrolment plus the evidence an administrator checks.
+    """LEGACY: document-based DU verification requests, retired by ADR 0023.
 
-    Evidence is described in text and checked by an administrator (e.g. shown in person);
-    documents are not uploaded or stored in Phase 2 (data minimisation).
+    Students are now verified by confirming an institutional email address. The table (and the
+    ID-proof columns of migration 0020) is kept so no historical row is deleted without an
+    explicitly approved migration; no API, service or page reads or writes it.
     """
 
     __tablename__ = "student_verification_requests"
@@ -92,7 +93,3 @@ class StudentVerificationRequest(TimestampMixin, Base):
     proof_original_name: Mapped[str | None] = mapped_column(String(255))
     proof_content_type: Mapped[str | None] = mapped_column(String(64))
     proof_size_bytes: Mapped[int | None] = mapped_column(Integer)
-
-    @property
-    def has_proof(self) -> bool:
-        return self.proof_file_key is not None

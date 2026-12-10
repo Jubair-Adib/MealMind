@@ -218,7 +218,7 @@ def test_activation_is_institution_scoped(admin: Api, api: Api, db: Session) -> 
         country_code="BD",
         timezone="Asia/Dhaka",
         is_active=False,
-        verification_policy=InstitutionVerificationPolicy.ADMIN_DOCUMENT_REVIEW,
+        verification_policy=InstitutionVerificationPolicy.INSTITUTIONAL_EMAIL,
     )
     db.add(other)
     db.flush()

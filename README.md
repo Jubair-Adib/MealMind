@@ -3,7 +3,7 @@
 Student-focused food discovery and recommendation platform for University of Dhaka (DU)
 students — Internet Programming Lab, **Team 404 Not Found**.
 
-> **Status: Phase 8 complete** — student accounts and DU verification (Phase 2), food-place
+> **Status: Phase 8 complete** — student accounts and DU email verification (Phase 2, ADR 0023), food-place
 > discovery with budget filters and dated BDT prices, admin catalogue management and CSV
 > imports (Phase 3), maps and walking estimates (Phase 4), student reviews with moderation, an
 > institutions layer and a synthetic demonstration dataset (Phase 5), **explainable
@@ -105,7 +105,6 @@ make web           # Next.js dev server
 | Admin: places & menus / imports | http://127.0.0.1:3000/admin/places · http://127.0.0.1:3000/admin/imports |
 | Register / sign in | http://127.0.0.1:3000/register · http://127.0.0.1:3000/login |
 | Account settings / verification | http://127.0.0.1:3000/account · http://127.0.0.1:3000/account/verification |
-| Admin DU-verification review | http://127.0.0.1:3000/admin/verifications (moderator/admin) |
 | API health (readiness, DB + PostGIS) | http://127.0.0.1:8000/api/v1/health |
 | API liveness | http://127.0.0.1:8000/api/v1/health/live |
 | Swagger UI | http://127.0.0.1:8000/api/docs |
@@ -162,19 +161,19 @@ make e2e           # migrates + seeds the TEST database, builds .next-e2e, start
 Start the stack with `make db-up && make migrate && make seed`, then `make api` and `make web`
 in two terminals, and open http://127.0.0.1:3000.
 
-1. **Register** at `/register` with any email address (no DU domain needed). You are signed in
-   and sent to `/profile/setup`. Try a short password or mismatched confirmation to see errors.
+1. **Register** at `/register`. Use an address ending in `du.ac.bd` (e.g.
+   `you@cse.du.ac.bd`) to become a verified DU email; any other address works too, without the
+   badge. You are signed in and sent to `/profile/setup`. Try a short password or mismatched
+   confirmation to see errors.
 2. **Profile**: choose a `[DEV] Synthetic Department`, residency, hall and session (`2023-24`).
    You land on `/account/verification`.
 3. **Confirm email**: development emails are files in `.tmp/mail/` (newest last). Open the
-   `verify-email?token=…` link from the latest file and press *Confirm my email*. The DU status
-   stays *Not verified* — the two verifications are independent.
-4. **Request DU verification**: choose an evidence type and describe how it can be checked.
-   Status becomes *pending*; you can withdraw it.
-5. **Approve as admin**: in a private window sign in as `dev-admin@mealmind.test` (password =
-   `SEED_ACCOUNT_PASSWORD` in `.env`), open `/admin/verifications`, enter a decision note and
-   *Approve*. The student now shows *Verified DU student*. `dev-moderator@mealmind.test` can view
-   the queue but not decide; `dev-student@mealmind.test` gets *permission denied*.
+   `verify-email?token=…` link from the latest file and press *Confirm my email*.
+4. **Student email status** (`/account/verification`): a `du.ac.bd` address now shows
+   *Verified DU email* automatically; any other address shows *DU email not verified* with an
+   explanation. There is no ID card, document, request or admin approval (ADR 0023).
+5. **Staff**: `dev-admin@mealmind.test` (password = `SEED_ACCOUNT_PASSWORD` in `.env`) lands on
+   `/admin`; there is no verification queue to review.
 6. **Sessions**: sign in from two browsers; on `/account` revoke one device, change your password
    (other sessions end), or *Sign out of all devices*.
 7. **Security checks**: in DevTools → Application → Cookies, `mm_session` is HttpOnly/Lax and

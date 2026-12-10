@@ -44,12 +44,6 @@ Base path `/api/v1`. Live, authoritative schema: `GET /api/v1/openapi.json` (Swa
 | PUT | `/profile` | user | ✓ | `{display_name, academic_unit_id, residential_hall_id, residency, admission_session}` |
 | GET | `/reference/academic-units` | — | | Departments/institutes (`is_synthetic`, `data_source`) |
 | GET | `/reference/residential-halls` | — | | Halls (`is_synthetic`, `data_source`) |
-| GET | `/verification/du` | user | | My DU status + request history |
-| POST | `/verification/du` | user | ✓ | `{evidence_type, evidence_description}` → `201` |
-| POST | `/verification/du/{id}/withdraw` | user (owner) | ✓ | Withdraw my pending request |
-| GET | `/admin/verification-requests` | moderator, admin | | Queue, `?status=pending|approved|rejected|withdrawn` + pagination |
-| POST | `/admin/verification-requests/{id}/approve` | admin | ✓ | `{decision_note}` (3–1000 chars) |
-| POST | `/admin/verification-requests/{id}/reject` | admin | ✓ | `{decision_note}` |
 | GET | `/admin/users` | admin | | `?q=<email prefix>` + pagination |
 | PATCH | `/admin/users/{id}` | admin | ✓ | `{role?, status?, reason}`; revokes target's sessions; not on self; moving a user away from `canteen_manager` removes all their canteen assignments |
 
@@ -65,6 +59,13 @@ Key response shapes (see OpenAPI for full schemas):
               "du_verification_status": "unverified", "du_verified_at": null, "is_complete": true}
 }
 ```
+
+Student verification has no endpoints of its own (ADR 0023): confirming the email
+(`POST /auth/email-verification/confirm`) also verifies a student whose address is at an
+accepted domain. `GET /auth/me` → `profile.du_verification_status` (`unverified`|`verified`),
+`profile.du_verified_at`, `profile.student_email_domain_accepted`; `GET /deployment` →
+`institution.student_email_domains`. The former `/verification/du*` and
+`/admin/verification-requests*` endpoints were removed (404).
 
 ## Implemented endpoints (Phase 3 — catalogue, discovery, imports)
 

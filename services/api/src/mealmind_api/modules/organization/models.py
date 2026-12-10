@@ -122,11 +122,11 @@ class StudentProfile(TimestampMixin, Base):
             "admission_session IS NULL OR admission_session ~ '^[0-9]{4}-[0-9]{2}$'",
             name="admission_session_format",
         ),
-        # VERIFIED if and only if it is backed by a reviewed request and a timestamp.
+        # VERIFIED if and only if a confirmed institutional email address is recorded (ADR 0023).
         CheckConstraint(
             "(du_verification_status = 'verified') = "
-            "(du_verified_at IS NOT NULL AND du_verification_request_id IS NOT NULL)",
-            name="du_verified_requires_evidence",
+            "(du_verified_at IS NOT NULL AND du_verified_email IS NOT NULL)",
+            name="du_verified_requires_email",
         ),
         # A profile, its account, department and hall all belong to the same institution.
         ForeignKeyConstraint(
@@ -167,6 +167,9 @@ class StudentProfile(TimestampMixin, Base):
         server_default=DuVerificationStatus.UNVERIFIED.value,
     )
     du_verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # The confirmed address that granted VERIFIED; a different current email means unverified.
+    du_verified_email: Mapped[str | None] = mapped_column(String(254))
+    # Legacy (document review, retired by ADR 0023): never written or read any more.
     du_verification_request_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("student_verification_requests.id", ondelete="RESTRICT")
     )

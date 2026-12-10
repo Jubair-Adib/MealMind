@@ -35,6 +35,7 @@ from mealmind_api.modules.engagement.models import (
     UserPreferenceProfile,
 )
 from mealmind_api.modules.identity.models import User, UserSession
+from mealmind_api.modules.institutions.models import Institution
 from mealmind_api.modules.organization.models import StudentProfile
 from mealmind_api.modules.recommendations.models import (
     RecommendationInteraction,
@@ -174,19 +175,46 @@ def test_session_constraints(db: Session, make_user: UserFactory) -> None:
     )
 
 
-def test_du_verified_requires_reviewed_request(db: Session, make_user: UserFactory) -> None:
+def test_du_verified_requires_a_confirmed_institutional_email(
+    db: Session, make_user: UserFactory
+) -> None:
     user = make_user(complete_profile=True)
     profile = db.get(StudentProfile, user.id)
     assert profile is not None
-    with db.begin_nested():
-        profile.du_verification_status = DuVerificationStatus.VERIFIED
-        with pytest.raises(IntegrityError):
-            db.flush()
-    db.refresh(profile)
-    assert profile.du_verification_status == DuVerificationStatus.UNVERIFIED
+    for verified_at, email in ((None, None), (datetime.now(UTC), None), (None, "a@du.ac.bd")):
+        with db.begin_nested():
+            profile.du_verification_status = DuVerificationStatus.VERIFIED
+            profile.du_verified_at = verified_at
+            profile.du_verified_email = email
+            with pytest.raises(IntegrityError):
+                db.flush()
+        db.refresh(profile)
+        assert profile.du_verification_status == DuVerificationStatus.UNVERIFIED
+    # Retired statuses ('pending', 'rejected') are rejected by the database.
+    with pytest.raises(IntegrityError), db.begin_nested():
+        db.execute(
+            text(
+                "UPDATE student_profiles SET du_verification_status = 'pending' WHERE user_id = :u"
+            ),
+            {"u": user.id},
+        )
 
 
-def test_verification_request_constraints(db: Session, make_user: UserFactory) -> None:
+def test_institution_email_domain_list_format(db: Session) -> None:
+    du = db.get(Institution, 1)
+    assert du is not None and du.student_email_domains == ["du.ac.bd"]
+    too_many = [f"d{i}.bd" for i in range(21)]
+    for bad in (["DU.AC.BD"], ["du"], ["-du.ac.bd"], ["du.ac.bd/"], too_many):
+        with db.begin_nested():
+            du.student_email_domains = bad
+            with pytest.raises(IntegrityError):
+                db.flush()
+        db.refresh(du)
+
+
+def test_legacy_verification_request_constraints(  # table kept, unused (ADR 0023)
+    db: Session, make_user: UserFactory
+) -> None:
     user, admin = make_user(), make_user()
     ok = {
         "user_id": user.id,

@@ -323,7 +323,7 @@ def test_institution_isolation(admin: Api, api: Api, db: Session, t: str) -> Non
         text(
             "INSERT INTO institutions (slug, name, short_name, country_code, timezone, "
             "verification_policy) VALUES ('other-u', 'Other University', 'OU', 'BD', "
-            "'Asia/Dhaka', 'admin_document_review')"
+            "'Asia/Dhaka', 'institutional_email')"
         )
     )
     other = db.execute(text("SELECT id FROM institutions WHERE slug = 'other-u'")).scalar_one()

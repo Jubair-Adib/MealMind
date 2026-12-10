@@ -8,11 +8,11 @@ import {
   uniqueEmail,
 } from "./helpers";
 
-test("student registers, sets up a profile, confirms email and requests DU verification", async ({
+test("a DU student is verified by confirming their DU email, with no document", async ({
   page,
   context,
 }, info) => {
-  const email = uniqueEmail("flow", info.project.name);
+  const email = uniqueEmail("flow", info.project.name, "cse.du.ac.bd");
   await registerViaUi(page, email);
 
   // Session cookie is HttpOnly + SameSite; nothing is kept in web storage.
@@ -27,10 +27,14 @@ test("student registers, sets up a profile, confirms email and requests DU verif
   expect(storage).toEqual([0, 0]);
 
   await completeProfileViaUi(page);
-  await expect(page.getByText("Not verified as DU student")).toBeVisible();
-  await expect(page.getByText("Email not confirmed").first()).toBeVisible();
+  await expect(page.getByText("DU email not verified")).toBeVisible();
+  await expect(page.getByTestId("student-email-explanation")).toContainText(
+    "Confirm it with the link",
+  );
+  // There is no document, upload or request form anywhere on the page.
+  await expect(page.locator('input[type="file"]')).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /Request verification/ })).toHaveCount(0);
 
-  // Email confirmation (dev outbox) is independent of DU-student verification.
   const link = await latestVerificationLink(email);
   await page.goto(new URL(link).pathname + new URL(link).search);
   await expect(page).toHaveURL(/\/verify-email$/); // token removed from the address bar
@@ -39,14 +43,23 @@ test("student registers, sets up a profile, confirms email and requests DU verif
 
   await page.goto("/account/verification");
   await expect(page.getByText("Email confirmed").first()).toBeVisible();
-  await expect(page.getByText("Not verified as DU student")).toBeVisible();
-  await page.getByLabel("Evidence you will present").selectOption("student_id_card");
-  await page
-    .getByLabel("How and when can an administrator check it?")
-    .fill("I can show my DU ID card at the help desk on weekdays.");
-  await page.getByRole("button", { name: "Request verification" }).click();
-  await expect(page.getByText("DU verification pending")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Withdraw request" })).toBeVisible();
+  await expect(page.getByText("Verified DU email")).toBeVisible();
+});
+
+test("other email addresses work but never get the DU badge", async ({ page }, info) => {
+  const email = uniqueEmail("other", info.project.name);
+  await registerViaUi(page, email);
+  await completeProfileViaUi(page);
+  const link = await latestVerificationLink(email);
+  await page.goto(new URL(link).pathname + new URL(link).search);
+  await page.getByRole("button", { name: "Confirm my email" }).click();
+  await expect(page.getByText("Your email address is confirmed.")).toBeVisible();
+  await page.goto("/account/verification");
+  await expect(page.getByText("Email confirmed").first()).toBeVisible();
+  await expect(page.getByText("DU email not verified")).toBeVisible();
+  await expect(page.getByTestId("student-email-explanation")).toContainText(
+    "not a University of Dhaka address",
+  );
 });
 
 test("protected pages redirect to sign in and return afterwards", async ({ page }, info) => {

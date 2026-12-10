@@ -1,8 +1,14 @@
-"""Role-based access control, profiles and the DU-student verification workflow."""
+"""Role-based access control, profiles and student verification by institutional email."""
 
 from __future__ import annotations
 
+import json
+import re
+import uuid
 from collections.abc import Callable
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+from typing import Any
 
 import pytest
 from sqlalchemy import select
@@ -10,10 +16,12 @@ from sqlalchemy.orm import Session
 
 from mealmind_api.db.enums import UserRole
 from mealmind_api.modules.audit.models import AuditLog
-from mealmind_api.modules.identity.models import User
+from mealmind_api.modules.identity import student_email
+from mealmind_api.modules.identity.models import EmailVerificationToken, User
+from mealmind_api.modules.identity.security import hash_token
 from mealmind_api.modules.organization.models import StudentProfile
 
-from .conftest import Api, Reference, UserFactory
+from .conftest import PASSWORD, Api, Reference, UserFactory
 
 pytestmark = pytest.mark.db
 
@@ -53,178 +61,156 @@ def test_role_matrix(
     as_role: Callable[..., Api],
 ) -> None:
     client = new_api() if role is None else as_role(role)
-    assert client.get("/admin/verification-requests").status_code == queue
+    assert client.get("/moderation/reviews").status_code == queue
     assert client.get("/admin/users").status_code == users
     forbidden = client.get("/admin/users").json()
     if users == 403:
         assert forbidden["error"]["code"] == "forbidden"
 
 
-def test_only_admins_decide_verification(
-    as_role: Callable[..., Api], make_user: UserFactory, db: Session
+# ---- Student verification by institutional email (ADR 0023) ---------------------------------
+
+
+def _register(api: Api, email: str) -> None:
+    r = api.post(
+        "/auth/register",
+        json={"email": email, "password": PASSWORD, "display_name": "Email Student"},
+    )
+    assert r.status_code == 201, r.text
+
+
+def _latest_token(mail_dir: Path) -> str:
+    message = json.loads(sorted(mail_dir.glob("*.json"))[-1].read_text())
+    match = re.search(r"token=([A-Za-z0-9_\-]+)", message["body"])
+    assert match
+    return match.group(1)
+
+
+def _profile(api: Api) -> dict[str, Any]:
+    profile: dict[str, Any] = api.get("/auth/me").json()["profile"]
+    return profile
+
+
+def test_document_verification_endpoints_are_gone(as_role: Callable[..., Api]) -> None:
+    student = as_role(UserRole.STUDENT)
+    admin = as_role(UserRole.ADMIN)
+    assert student.get("/verification/du").status_code == 404
+    assert student.post("/verification/du", json=EVIDENCE).status_code == 404
+    assert admin.get("/admin/verification-requests").status_code == 404
+
+
+def test_accepted_domain_confirmation_verifies_without_any_document(
+    api: Api, mail_dir: Path, db: Session
 ) -> None:
-    student = make_user(complete_profile=True)
-    student_api = as_role(UserRole.STUDENT)
-    student_api.login(student.email)
-    request_id = student_api.post("/verification/du", json=EVIDENCE).json()["requests"][0]["id"]
+    _register(api, "Rahim.Student@CSE.du.ac.bd")
+    before = _profile(api)
+    assert before["du_verification_status"] == "unverified"
+    assert before["student_email_domain_accepted"] is True
+    message = json.loads(sorted(mail_dir.glob("*.json"))[-1].read_text())
+    assert "No ID card or document is needed" in message["body"]
 
-    moderator = as_role(UserRole.MODERATOR)
-    queue = moderator.get("/admin/verification-requests").json()
-    assert any(item["id"] == request_id for item in queue["items"])
-    denied = moderator.post(
-        f"/admin/verification-requests/{request_id}/approve", json={"decision_note": "Looks fine"}
-    )
-    assert denied.status_code == 403
-
-    admin = as_role(UserRole.ADMIN)
-    approved = admin.post(
-        f"/admin/verification-requests/{request_id}/approve",
-        json={"decision_note": "DU ID card checked in person"},
-    )
-    assert approved.status_code == 200 and approved.json()["status"] == "approved"
-
-    profile = db.get(StudentProfile, student.id)
-    assert profile is not None
-    db.refresh(profile)
-    assert profile.du_verification_status.value == "verified"
-    assert profile.du_verified_at is not None
-    assert str(profile.du_verification_request_id) == request_id
-    # DU verification does not mark the email as verified (separate concerns).
-    user = db.get(User, student.id)
-    assert user is not None and user.email_verified_at is None
-    status = student_api.get("/verification/du").json()
-    assert status["du_verification_status"] == "verified"
-    assert student_api.post("/verification/du", json=EVIDENCE).status_code == 409
-
-    actions = db.execute(select(AuditLog.action).where(AuditLog.target_id == request_id)).scalars()
-    assert {"verification.submitted", "verification.approved"} <= set(actions)
+    token = _latest_token(mail_dir)
+    confirmed = api.post("/auth/email-verification/confirm", json={"token": token})
+    assert confirmed.status_code == 200, confirmed.text
+    after = _profile(api)
+    assert after["du_verification_status"] == "verified" and after["du_verified_at"]
+    user = db.execute(select(User).where(User.email == "rahim.student@cse.du.ac.bd")).scalar_one()
+    profile = db.get(StudentProfile, user.id)
+    assert profile is not None and profile.du_verified_email == "rahim.student@cse.du.ac.bd"
+    actions = db.execute(select(AuditLog.action).where(AuditLog.actor_user_id == user.id)).scalars()
+    assert "verification.student_email_verified" in set(actions)
+    # The same token cannot be used twice, and resending is not needed any more.
+    again = api.post("/auth/email-verification/confirm", json={"token": _latest_token(mail_dir)})
+    assert again.status_code == 400
+    assert api.post("/auth/email-verification/request").json()["status"] == "already_verified"
 
 
-def test_reject_then_resubmit(as_role: Callable[..., Api], make_user: UserFactory) -> None:
-    student = make_user(complete_profile=True)
-    student_api = as_role(UserRole.STUDENT)
-    student_api.login(student.email)
-    rid = student_api.post("/verification/du", json=EVIDENCE).json()["requests"][0]["id"]
-    admin = as_role(UserRole.ADMIN)
-    short = admin.post(f"/admin/verification-requests/{rid}/reject", json={"decision_note": "x"})
-    assert short.status_code == 422  # a reason is mandatory
-    r = admin.post(
-        f"/admin/verification-requests/{rid}/reject", json={"decision_note": "Card not presented"}
-    )
-    assert r.status_code == 200
-    assert student_api.get("/verification/du").json()["du_verification_status"] == "rejected"
-    again = admin.post(
-        f"/admin/verification-requests/{rid}/approve", json={"decision_note": "changed mind"}
-    )
-    assert again.status_code == 409
-    assert student_api.post("/verification/du", json=EVIDENCE).status_code == 201
-
-
-def test_submission_rules(as_role: Callable[..., Api], make_user: UserFactory) -> None:
-    incomplete = as_role(UserRole.STUDENT)
-    r = incomplete.post("/verification/du", json=EVIDENCE)
-    assert r.status_code == 409 and r.json()["error"]["code"] == "profile_incomplete"
-
-    student = make_user(complete_profile=True)
-    api = as_role(UserRole.STUDENT)
-    api.login(student.email)
-    short = api.post(
-        "/verification/du",
-        json={"evidence_type": "student_id_card", "evidence_description": "short"},
-    )
-    assert short.status_code == 422
-    first = api.post("/verification/du", json=EVIDENCE)
-    assert first.status_code == 201
-    assert first.json()["du_verification_status"] == "pending"
-    dup = api.post("/verification/du", json=EVIDENCE)
-    assert dup.status_code == 409 and dup.json()["error"]["code"] == "request_pending"
-    rid = first.json()["requests"][0]["id"]
-    withdrawn = api.post(f"/verification/du/{rid}/withdraw")
-    assert withdrawn.status_code == 200
-    assert withdrawn.json()["du_verification_status"] == "unverified"
-
-
-def test_admin_cannot_verify_self_and_synthetic_accounts_cannot_be_verified(
-    as_role: Callable[..., Api], make_user: UserFactory, db: Session
+@pytest.mark.parametrize(
+    "email",
+    ["someone@gmail.com", "fake@evildu.ac.bd", "trick@du.ac.bd.example.com", "x@du.ac.bdx"],
+)
+def test_other_domains_can_register_but_never_become_verified(
+    api: Api, mail_dir: Path, email: str
 ) -> None:
-    admin_user = make_user(UserRole.ADMIN, complete_profile=True)
-    admin = as_role(UserRole.ADMIN)
-    admin.login(admin_user.email)
-    rid = admin.post("/verification/du", json=EVIDENCE).json()["requests"][0]["id"]
+    _register(api, email)
+    assert _profile(api)["student_email_domain_accepted"] is False
     assert (
-        admin.post(
-            f"/admin/verification-requests/{rid}/approve", json={"decision_note": "self"}
+        api.post(
+            "/auth/email-verification/confirm", json={"token": _latest_token(mail_dir)}
         ).status_code
-        == 403
+        == 200
     )
-
-    synthetic = make_user(complete_profile=True, synthetic=True)
-    syn_api = as_role(UserRole.STUDENT)
-    syn_api.login(synthetic.email)
-    blocked = syn_api.post("/verification/du", json=EVIDENCE)
-    assert blocked.status_code == 409 and blocked.json()["error"]["code"] == "synthetic_account"
+    profile = _profile(api)
+    assert profile["du_verification_status"] == "unverified" and profile["du_verified_at"] is None
 
 
-def test_other_users_requests_are_not_visible_or_withdrawable(
+def test_wrong_or_expired_token_leaves_the_student_unverified(
+    api: Api, mail_dir: Path, db: Session
+) -> None:
+    _register(api, "late.student@du.ac.bd")
+    assert api.post("/auth/email-verification/confirm", json={"token": "x" * 43}).status_code == 400
+    token = _latest_token(mail_dir)
+    record = db.execute(
+        select(EmailVerificationToken).where(EmailVerificationToken.token_hash == hash_token(token))
+    ).scalar_one()
+    record.created_at = datetime.now(UTC) - timedelta(days=3)
+    record.expires_at = datetime.now(UTC) - timedelta(seconds=1)
+    db.commit()
+    assert api.post("/auth/email-verification/confirm", json={"token": token}).status_code == 400
+    assert _profile(api)["du_verification_status"] == "unverified"
+
+
+def test_duplicate_registration_and_resend_limit(
+    api: Api, new_api: Callable[[], Api], mail_dir: Path
+) -> None:
+    _register(api, "twice@du.ac.bd")
+    other = new_api()
+    dup = other.post(
+        "/auth/register",
+        json={"email": "TWICE@du.ac.bd", "password": PASSWORD, "display_name": "Copy Cat"},
+    )
+    assert dup.status_code == 409 and dup.json()["error"]["code"] == "email_taken"
+    statuses = [api.post("/auth/email-verification/request").status_code for _ in range(6)]
+    assert statuses[0] == 202 and 429 in statuses  # 5 requests per user and window
+
+
+def test_changed_email_withdraws_the_status(api: Api, mail_dir: Path, db: Session) -> None:
+    _register(api, "mover@du.ac.bd")
+    api.post("/auth/email-verification/confirm", json={"token": _latest_token(mail_dir)})
+    user = db.execute(select(User).where(User.email == "mover@du.ac.bd")).scalar_one()
+    assert _profile(api)["du_verification_status"] == "verified"
+    # Any future email change: the status was granted for the old address only.
+    user.email = "mover@gmail.com"
+    db.commit()
+    assert _profile(api)["du_verification_status"] == "unverified"  # bound to the address
+    assert student_email.refresh_student_status(db, user) is False
+    db.commit()
+    profile = db.get(StudentProfile, user.id)
+    assert profile is not None and profile.du_verified_email is None
+
+
+def test_synthetic_accounts_are_never_verified(db: Session, make_user: UserFactory) -> None:
+    user = make_user(synthetic=True, email=f"bot-{uuid.uuid4().hex[:6]}@du.ac.bd")
+    user.email_verified_at = datetime.now(UTC)
+    assert student_email.refresh_student_status(db, user) is False
+
+
+def test_nobody_can_set_the_status_directly(
     as_role: Callable[..., Api], make_user: UserFactory
 ) -> None:
-    owner = make_user(complete_profile=True)
-    owner_api = as_role(UserRole.STUDENT)
-    owner_api.login(owner.email)
-    rid = owner_api.post("/verification/du", json=EVIDENCE).json()["requests"][0]["id"]
-    intruder = as_role(UserRole.STUDENT)
-    assert intruder.get("/verification/du").json()["requests"] == []
-    assert intruder.post(f"/verification/du/{rid}/withdraw").status_code == 404
-    assert intruder.get(f"/verification/du/{rid}/proof").status_code == 403
-
-
-def test_id_proof_upload_authorization_and_withdraw_cleanup(
-    as_role: Callable[..., Api], make_user: UserFactory
-) -> None:
-    import base64
-
-    png_bytes = b"\x89PNG\r\n\x1a\n" + b"\x00" * 32
-    student = make_user(complete_profile=True)
-    api = as_role(UserRole.STUDENT)
-    api.login(student.email)
-
-    bad = api.post(
-        "/verification/du",
-        json={
-            **EVIDENCE,
-            "proof_data_base64": base64.b64encode(b"not-an-image").decode(),
-            "proof_filename": "fake.png",
-        },
+    student = as_role(UserRole.STUDENT)
+    target = make_user()
+    admin = as_role(UserRole.ADMIN)
+    bad = admin.patch(
+        f"/admin/users/{target.id}",
+        json={"du_verification_status": "verified", "reason": "trying"},
     )
     assert bad.status_code == 422
-
-    ok = api.post(
-        "/verification/du",
-        json={
-            **EVIDENCE,
-            "proof_data_base64": base64.b64encode(png_bytes).decode(),
-            "proof_filename": "du-id.png",
-        },
+    sneaky = student.put(
+        "/profile", json={"display_name": "Sneaky", "du_verification_status": "verified"}
     )
-    assert ok.status_code == 201, ok.text
-    req = ok.json()["requests"][0]
-    assert req["has_proof"] is True
-    assert req["proof_original_name"] == "du-id.png"
-    assert req["proof_content_type"] == "image/png"
-    rid = req["id"]
-
-    assert api.get(f"/verification/du/{rid}/proof").content == png_bytes
-    admin_api = as_role(UserRole.ADMIN)
-    assert admin_api.get(f"/verification/du/{rid}/proof").content == png_bytes
-
-    intruder = as_role(UserRole.STUDENT)
-    assert intruder.get(f"/verification/du/{rid}/proof").status_code == 403
-
-    assert api.post(f"/verification/du/{rid}/withdraw").status_code == 200
-    assert api.get(f"/verification/du/{rid}/proof").status_code == 404
-
-
-# ---- Profiles ----------------------------------------------------------------------------
+    assert sneaky.status_code == 422
+    assert _profile(student)["du_verification_status"] == "unverified"
 
 
 def test_profile_update(as_role: Callable[..., Api], reference: Reference) -> None:

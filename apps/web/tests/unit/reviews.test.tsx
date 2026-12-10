@@ -48,7 +48,7 @@ function review(author: Partial<Review["author"]> = {}): Review {
 describe("author badges never overstate verification", () => {
   it("labels real verified, demo and dev reviewers distinctly", () => {
     expect(authorBadge(review({ is_verified_du_student: true, du_status: "verified" }))).toEqual({
-      label: "Verified DU student",
+      label: "Verified DU email",
       tone: "verified",
     });
     expect(authorBadge(review())).toBeNull();
@@ -63,7 +63,7 @@ describe("author badges never overstate verification", () => {
     ).toBe("DEV test account");
     render(<AuthorBadge review={demo} />);
     expect(screen.getByText("Demo reviewer · simulated verified")).toBeInTheDocument();
-    expect(screen.queryByText("Verified DU student")).toBeNull();
+    expect(screen.queryByText("Verified DU email")).toBeNull();
   });
 });
 
@@ -108,7 +108,9 @@ describe("RatingSummary", () => {
   it("shows means with counts and never fills unknown hygiene", () => {
     render(<RatingSummary summary={summary} />);
     expect(screen.getByTestId("overall-mean")).toHaveTextContent("3.8");
-    expect(screen.getByText(/4 student reviews · 1 by verified DU students/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/4 student reviews · 1 by reviewers with a verified DU email/),
+    ).toBeInTheDocument();
     const hygiene = screen.getByText("Hygiene (student impression)").closest("div");
     expect(hygiene).toHaveTextContent("—");
     expect(hygiene).toHaveTextContent("(no ratings yet)");

@@ -8,7 +8,9 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from mealmind_api.core.errors import AppError, NotFoundError
-from mealmind_api.db.enums import Residency
+from mealmind_api.db.enums import DuVerificationStatus, Residency
+from mealmind_api.modules.identity import student_email
+from mealmind_api.modules.identity.models import User
 from mealmind_api.modules.identity.schemas import ProfileOut, ReferenceOut
 from mealmind_api.modules.institutions.service import dataset_visible
 from mealmind_api.modules.organization.models import AcademicUnit, ResidentialHall, StudentProfile
@@ -28,6 +30,9 @@ def profile_is_complete(profile: StudentProfile) -> bool:
 
 
 def to_profile_out(db: Session, profile: StudentProfile) -> ProfileOut:
+    user = db.get(User, profile.user_id)
+    if user is None:  # profiles are deleted with their account (ON DELETE CASCADE)
+        raise NotFoundError("Account not found.")
     unit = db.get(AcademicUnit, profile.academic_unit_id) if profile.academic_unit_id else None
     hall = (
         db.get(ResidentialHall, profile.residential_hall_id)
@@ -40,8 +45,15 @@ def to_profile_out(db: Session, profile: StudentProfile) -> ProfileOut:
         residential_hall=ReferenceOut.model_validate(hall) if hall else None,
         residency=profile.residency,
         admission_session=profile.admission_session,
-        du_verification_status=profile.du_verification_status,
-        du_verified_at=profile.du_verified_at,
+        du_verification_status=student_email.current_status(profile, user),
+        du_verified_at=(
+            profile.du_verified_at
+            if student_email.current_status(profile, user) == DuVerificationStatus.VERIFIED
+            else None
+        ),
+        student_email_domain_accepted=student_email.domain_is_accepted(
+            user.email, student_email.accepted_domains(db, user.institution_id)
+        ),
         is_complete=profile_is_complete(profile),
     )
 

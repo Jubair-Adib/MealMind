@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  BadgeCheck,
   ChefHat,
   FileSpreadsheet,
   FlaskConical,
@@ -17,7 +16,6 @@ import { useAuth } from "@/hooks/use-auth";
 import { listAdminPlaces } from "@/services/admin-catalog";
 import { getModelInfo } from "@/services/recommendations";
 import { listModerationQueue } from "@/services/reviews";
-import { listReviewQueue } from "@/services/verification";
 
 interface Tile {
   key: string;
@@ -43,9 +41,6 @@ export function AdminOverview() {
     listModerationQueue("open")
       .then((p) => set("reports", p.total))
       .catch(() => set("reports", null));
-    listReviewQueue("pending")
-      .then((p) => set("verifications", p.total))
-      .catch(() => set("verifications", null));
     if (isAdmin) {
       listAdminPlaces("", "published")
         .then((p) => set("published", p.total))
@@ -70,16 +65,6 @@ export function AdminOverview() {
       href: "/admin/moderation",
       action: "Open the moderation queue",
       icon: ShieldAlert,
-      adminOnly: false,
-      urgent: true,
-    },
-    {
-      key: "verifications",
-      value: values.verifications ?? null,
-      label: "DU verification requests pending",
-      href: "/admin/verifications",
-      action: "Review verification requests",
-      icon: BadgeCheck,
       adminOnly: false,
       urgent: true,
     },

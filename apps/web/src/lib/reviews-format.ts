@@ -37,8 +37,7 @@ export function countLabel(n: number, one: string, many = `${one}s`): string {
 export function authorBadge(
   review: Review,
 ): { label: string; tone: "verified" | "demo" | "dev" } | null {
-  if (review.author.is_verified_du_student)
-    return { label: "Verified DU student", tone: "verified" };
+  if (review.author.is_verified_du_student) return { label: "Verified DU email", tone: "verified" };
   if (review.author.synthetic_dataset === "demo") {
     return review.author.simulated_verified
       ? { label: "Demo reviewer · simulated verified", tone: "demo" }

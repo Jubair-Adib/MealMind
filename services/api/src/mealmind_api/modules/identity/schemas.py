@@ -64,8 +64,13 @@ class ProfileOut(BaseModel):
     residential_hall: ReferenceOut | None
     residency: Residency | None
     admission_session: str | None
-    du_verification_status: DuVerificationStatus
+    du_verification_status: DuVerificationStatus = Field(
+        description="verified = confirmed email address at an accepted student domain (ADR 0023)"
+    )
     du_verified_at: datetime | None
+    student_email_domain_accepted: bool = Field(
+        description="Whether the account's current email is at an accepted student domain."
+    )
     is_complete: bool
 
 

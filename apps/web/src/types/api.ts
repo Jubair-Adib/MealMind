@@ -44,7 +44,8 @@ export interface Page<T> {
 
 export type UserRole = "student" | "moderator" | "admin" | "canteen_manager";
 export type AccountStatus = "active" | "suspended" | "deactivated";
-export type DuVerificationStatus = "unverified" | "pending" | "verified" | "rejected";
+/** verified = confirmed ownership of an accepted DU email address (ADR 0023). */
+export type DuVerificationStatus = "unverified" | "verified";
 export type Residency = "resident" | "attached" | "non_resident";
 
 export interface User {
@@ -72,6 +73,8 @@ export interface Profile {
   admission_session: string | null;
   du_verification_status: DuVerificationStatus;
   du_verified_at: string | null;
+  /** Whether the account's current email is at an accepted student domain. */
+  student_email_domain_accepted: boolean;
   is_complete: boolean;
 }
 
@@ -106,40 +109,6 @@ export interface AcademicUnit extends ReferenceItem {
 
 export interface ResidentialHall extends ReferenceItem {
   data_source: string;
-}
-
-// ---- DU-student verification ------------------------------------------------------------
-
-export type EvidenceType =
-  "student_id_card" | "registration_card" | "admission_letter" | "in_person" | "other_document";
-export type VerificationRequestStatus = "pending" | "approved" | "rejected" | "withdrawn";
-
-export interface VerificationRequest {
-  id: string;
-  evidence_type: EvidenceType;
-  evidence_description: string;
-  status: VerificationRequestStatus;
-  submitted_at: string;
-  reviewed_at: string | null;
-  decision_note: string | null;
-  has_proof?: boolean;
-  proof_original_name?: string | null;
-  proof_content_type?: string | null;
-  proof_size_bytes?: number | null;
-}
-
-export interface MyVerificationStatus {
-  du_verification_status: DuVerificationStatus;
-  du_verified_at: string | null;
-  requests: VerificationRequest[];
-}
-
-export interface ReviewQueueItem extends VerificationRequest {
-  user_id: string;
-  applicant_email: string;
-  applicant_display_name: string | null;
-  applicant_academic_unit: string | null;
-  applicant_is_synthetic: boolean;
 }
 
 // ---- Catalogue (Phase 3) ----------------------------------------------------------------
@@ -461,7 +430,14 @@ export interface ImportBatch {
 // ---- Deployment, reviews and moderation (Phase 5) ----------------------------------------
 
 export interface Deployment {
-  institution: { slug: string; name: string; short_name: string; timezone: string };
+  institution: {
+    slug: string;
+    name: string;
+    short_name: string;
+    timezone: string;
+    /** Email domains (and their subdomains) that verify a student. */
+    student_email_domains: string[];
+  };
   demo_mode: boolean;
   synthetic_datasets_visible: SyntheticDataset[];
 }

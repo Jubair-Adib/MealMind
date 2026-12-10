@@ -155,7 +155,7 @@ Where each component is normalized to [0,1], higher is better, nonnegative weigh
 
 Represent users, student verification states, sessions, places, place coordinates, menu items/prices and verification timestamps, structured ratings/reviews, moderation reports, explicit preferences, recommendation interactions with consent, and administrator audit events. Use migrations for all schema changes. Geographic data uses PostGIS with documented SRID (WGS84/EPSG:4326 at ingestion); distance calculations must use meters correctly. Store times in UTC and display in Asia/Dhaka. Store currency as integer BDT minor-free amounts (whole taka) unless a requirement demands fractional amounts.
 
-Never label an unverified account a verified DU student. Dev demo accounts and synthetic records must be visibly marked and kept separate from collected real data (see the dataset table above). Avoid attaching real student identities to publicly released survey exports.
+**Student verification is by institutional email only (ADR 0023):** an account is verified when it has confirmed an email address at one of its institution's `student_email_domains` (DU: `du.ac.bd` and its subdomains); it is set automatically by the server and bound to that address. Never ask for or store ID cards or identity documents, never add a manual approval step, and describe the badge as a verified DU email, not proof of enrolment. Never label an unverified account a verified DU student. Dev demo accounts and synthetic records must be visibly marked and kept separate from collected real data (see the dataset table above). Avoid attaching real student identities to publicly released survey exports.
 
 ## Trust, safety, and privacy
 

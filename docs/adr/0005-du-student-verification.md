@@ -1,6 +1,7 @@
 # ADR 0005 — DU-student verification is an admin-reviewed evidence workflow
 
-- Status: Accepted (Phase 2, 2026-12-01).
+- Status: Superseded by ADR 0023 (2026-12-10): students are verified by confirming an
+  institutional email address; the evidence workflow below was removed.
 
 ## Context
 

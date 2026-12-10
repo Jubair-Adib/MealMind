@@ -58,8 +58,8 @@ export function EmailVerificationCard() {
       <CardHeader>
         <CardTitle>Email confirmation</CardTitle>
         <CardDescription>
-          Confirms you own <span className="font-medium">{me.user.email}</span>. This is separate
-          from DU-student verification.
+          Confirms you own <span className="font-medium">{me.user.email}</span>. For a University of
+          Dhaka address, confirming it also verifies your account as a DU email.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">
@@ -289,7 +289,7 @@ export function AccountView() {
               href="/account/verification"
               className={buttonVariants({ variant: "outline", className: "h-10" })}
             >
-              Verification status
+              Student email status
             </Link>
             <Link
               href="/account/reviews"

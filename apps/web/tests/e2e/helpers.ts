@@ -4,9 +4,9 @@ import { expect, type Page } from "@playwright/test";
 
 export const PASSWORD = "e2e-password-long-enough";
 
-export function uniqueEmail(prefix: string, projectName: string): string {
+export function uniqueEmail(prefix: string, projectName: string, domain = "example.com"): string {
   const id = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
-  return `${prefix}-${projectName}-${id}@example.com`;
+  return `${prefix}-${projectName}-${id}@${domain}`;
 }
 
 export async function registerViaUi(page: Page, email: string, name = "E2E Student") {

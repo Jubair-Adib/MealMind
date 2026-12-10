@@ -16,8 +16,9 @@ export default function RegisterPage() {
           <CardHeader>
             <CardTitle className="text-2xl">Create your account</CardTitle>
             <CardDescription>
-              Student accounts start unverified. You can request DU-student verification with your
-              ID proof after setting up your profile.
+              Use your University of Dhaka email (an address ending in du.ac.bd). Once you confirm
+              it from the link we send, your account is a verified DU email automatically. No ID
+              card or document is needed. Other email addresses work too, without that badge.
             </CardDescription>
           </CardHeader>
           <CardContent>

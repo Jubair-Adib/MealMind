@@ -35,6 +35,7 @@ from mealmind_api.modules.audit.service import record_audit
 from mealmind_api.modules.catalog.models import FoodPlace, PlaceRatingSummary
 from mealmind_api.modules.engagement import schemas as s
 from mealmind_api.modules.engagement.models import Review
+from mealmind_api.modules.identity import student_email
 from mealmind_api.modules.identity.models import User
 from mealmind_api.modules.identity.rate_limit import consume
 from mealmind_api.modules.organization.models import StudentProfile
@@ -330,9 +331,8 @@ def upsert_review(
     _check_rate(db, settings, user)
     _check_content(db, user, place, data)
     profile = _profile(db, user)
-    du_status = profile.du_verification_status if profile else DuVerificationStatus.UNVERIFIED
-    if user.is_synthetic and du_status == DuVerificationStatus.VERIFIED:  # defence in depth
-        du_status = DuVerificationStatus.UNVERIFIED
+    # Verified only while bound to the account's current email; never for synthetic accounts.
+    du_status = student_email.current_status(profile, user)
     fields = {name: getattr(data, name) for name in s.RATING_FIELDS}
     fields["comment"] = (data.comment or "").strip() or None
     fields["visited_on"] = data.visited_on

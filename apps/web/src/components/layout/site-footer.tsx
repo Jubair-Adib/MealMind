@@ -37,7 +37,7 @@ export function SiteFooter() {
               href="/account/verification"
               className="underline-offset-4 hover:text-white hover:underline"
             >
-              DU student verification
+              Student email verification
             </Link>
           </div>
         </nav>

@@ -392,7 +392,7 @@ def test_email_verification_flow(api: Api, mail_dir: Path, db: Session) -> None:
 
     confirmed = api.post("/auth/email-verification/confirm", json={"token": token})
     assert confirmed.status_code == 200 and confirmed.json()["email_verified_at"]
-    # Email verification never implies DU-student verification.
+    # A confirmed address outside the accepted student domains never verifies a student.
     assert api.get("/auth/me").json()["profile"]["du_verification_status"] == "unverified"
     again = api.post("/auth/email-verification/confirm", json={"token": token})
     assert again.status_code == 400 and again.json()["error"]["code"] == "invalid_token"

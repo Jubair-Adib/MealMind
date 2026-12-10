@@ -42,15 +42,20 @@ class Residency(enum.StrEnum):
 
 
 class DuVerificationStatus(enum.StrEnum):
-    """DU-student status. Only an approved verification request can produce VERIFIED."""
+    """Student status from institutional email (ADR 0023).
+
+    VERIFIED: the account confirmed ownership of an email address at one of its institution's
+    student email domains. It shows the address belongs to the institution; it is not proof of
+    current enrolment. Set only by the server (``identity.student_email``).
+    """
 
     UNVERIFIED = "unverified"
-    PENDING = "pending"
     VERIFIED = "verified"
-    REJECTED = "rejected"
 
 
 class VerificationEvidenceType(enum.StrEnum):
+    """Legacy (document review, retired by ADR 0023): kept only for the unused table."""
+
     STUDENT_ID_CARD = "student_id_card"
     REGISTRATION_CARD = "registration_card"
     ADMISSION_LETTER = "admission_letter"
@@ -162,7 +167,8 @@ class SyntheticDataset(enum.StrEnum):
 class InstitutionVerificationPolicy(enum.StrEnum):
     """How an institution confirms that an account belongs to one of its students."""
 
-    ADMIN_DOCUMENT_REVIEW = "admin_document_review"  # DU today: admin checks evidence
+    # Confirmed ownership of an email address at one of the institution's student domains.
+    INSTITUTIONAL_EMAIL = "institutional_email"
 
 
 class ReportReason(enum.StrEnum):

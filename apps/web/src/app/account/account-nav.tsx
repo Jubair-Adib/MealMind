@@ -9,7 +9,7 @@ const ITEMS = [
   { href: "/account/preferences", label: "Preferences" },
   { href: "/account/saved", label: "Saved places" },
   { href: "/account/reviews", label: "My reviews" },
-  { href: "/account/verification", label: "DU verification" },
+  { href: "/account/verification", label: "Student email" },
 ];
 
 export function AccountNav() {

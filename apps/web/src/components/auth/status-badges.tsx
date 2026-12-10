@@ -1,17 +1,16 @@
 import { Badge } from "@/components/ui/badge";
 import type { DuVerificationStatus } from "@/types/api";
 
+/** Verified = confirmed ownership of an accepted DU email address (not proof of enrolment). */
 const DU_LABELS: Record<DuVerificationStatus, string> = {
-  unverified: "Not verified as DU student",
-  pending: "DU verification pending",
-  verified: "Verified DU student",
-  rejected: "DU verification not approved",
+  unverified: "DU email not verified",
+  verified: "Verified DU email",
 };
 
 export function DuStatusBadge({ status }: { status: DuVerificationStatus }) {
-  const variant =
-    status === "verified" ? "default" : status === "rejected" ? "destructive" : "secondary";
-  return <Badge variant={variant}>{DU_LABELS[status]}</Badge>;
+  return (
+    <Badge variant={status === "verified" ? "default" : "secondary"}>{DU_LABELS[status]}</Badge>
+  );
 }
 
 export function EmailStatusBadge({ verifiedAt }: { verifiedAt: string | null }) {

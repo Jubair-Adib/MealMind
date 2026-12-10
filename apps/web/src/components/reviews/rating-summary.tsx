@@ -19,7 +19,7 @@ export function RatingSummary({ summary }: { summary: Summary }) {
         <p className="text-sm text-muted-foreground">
           {countLabel(total, "student review")}
           {summary.verified_review_count > 0
-            ? ` · ${summary.verified_review_count} by verified DU students`
+            ? ` · ${summary.verified_review_count} by reviewers with a verified DU email`
             : ""}
         </p>
         <ol className="space-y-1 pt-1" aria-label="Overall rating distribution">
