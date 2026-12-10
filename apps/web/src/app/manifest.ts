@@ -18,8 +18,8 @@ export default function manifest(): MetadataRoute.Manifest {
     display: "standalone",
     display_override: ["standalone", "minimal-ui"],
     orientation: "any",
-    background_color: "#22264b",
-    theme_color: "#ffffff",
+    background_color: "#0d3b31",
+    theme_color: "#f4f9f7",
     categories: ["food", "education", "lifestyle"],
     icons: [
       { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },

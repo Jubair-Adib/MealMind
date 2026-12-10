@@ -175,6 +175,53 @@ def test_other_users_requests_are_not_visible_or_withdrawable(
     intruder = as_role(UserRole.STUDENT)
     assert intruder.get("/verification/du").json()["requests"] == []
     assert intruder.post(f"/verification/du/{rid}/withdraw").status_code == 404
+    assert intruder.get(f"/verification/du/{rid}/proof").status_code == 403
+
+
+def test_id_proof_upload_authorization_and_withdraw_cleanup(
+    as_role: Callable[..., Api], make_user: UserFactory
+) -> None:
+    import base64
+
+    png_bytes = b"\x89PNG\r\n\x1a\n" + b"\x00" * 32
+    student = make_user(complete_profile=True)
+    api = as_role(UserRole.STUDENT)
+    api.login(student.email)
+
+    bad = api.post(
+        "/verification/du",
+        json={
+            **EVIDENCE,
+            "proof_data_base64": base64.b64encode(b"not-an-image").decode(),
+            "proof_filename": "fake.png",
+        },
+    )
+    assert bad.status_code == 422
+
+    ok = api.post(
+        "/verification/du",
+        json={
+            **EVIDENCE,
+            "proof_data_base64": base64.b64encode(png_bytes).decode(),
+            "proof_filename": "du-id.png",
+        },
+    )
+    assert ok.status_code == 201, ok.text
+    req = ok.json()["requests"][0]
+    assert req["has_proof"] is True
+    assert req["proof_original_name"] == "du-id.png"
+    assert req["proof_content_type"] == "image/png"
+    rid = req["id"]
+
+    assert api.get(f"/verification/du/{rid}/proof").content == png_bytes
+    admin_api = as_role(UserRole.ADMIN)
+    assert admin_api.get(f"/verification/du/{rid}/proof").content == png_bytes
+
+    intruder = as_role(UserRole.STUDENT)
+    assert intruder.get(f"/verification/du/{rid}/proof").status_code == 403
+
+    assert api.post(f"/verification/du/{rid}/withdraw").status_code == 200
+    assert api.get(f"/verification/du/{rid}/proof").status_code == 404
 
 
 # ---- Profiles ----------------------------------------------------------------------------

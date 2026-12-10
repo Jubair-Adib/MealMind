@@ -77,9 +77,27 @@ def build_mime(message: EmailMessage, settings: Settings) -> MimeMessage:
     return mime
 
 
+_SYSTEM_CA_BUNDLES = (
+    "/etc/ssl/cert.pem",  # macOS / BSD
+    "/etc/ssl/certs/ca-certificates.crt",  # Debian / Ubuntu
+    "/etc/pki/tls/certs/ca-bundle.crt",  # RHEL / Fedora
+)
+
+
+def _smtp_ssl_context() -> ssl.SSLContext:
+    """Return a verifying TLS context, falling back to the OS CA bundle when Python has none."""
+    context = ssl.create_default_context()
+    if context.cert_store_stats().get("x509_ca", 0) == 0:
+        for candidate in _SYSTEM_CA_BUNDLES:
+            if Path(candidate).is_file():
+                context.load_verify_locations(cafile=candidate)
+                break
+    return context
+
+
 def _send_smtp(message: EmailMessage, settings: Settings) -> None:
     host = settings.smtp_host or ""
-    context = ssl.create_default_context()
+    context = _smtp_ssl_context()
     timeout = settings.smtp_timeout_seconds
     try:
         smtp: smtplib.SMTP

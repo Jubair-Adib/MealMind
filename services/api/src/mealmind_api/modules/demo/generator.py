@@ -116,6 +116,8 @@ class GPlace:
     area_slug: str
     latitude: float
     longitude: float
+    address: str
+    contact_phone: str | None
     opening_hours: str
     description: str
     status: str
@@ -274,12 +276,13 @@ ITEMS: dict[str, tuple[tuple[str, str, int, bool | None], ...]] = {
     "breakfast": (
         ("Paratha", "breakfast", 10, True), ("Ruti", "breakfast", 8, True),
         ("Dal", "breakfast", 15, True), ("Egg fry", "breakfast", 20, False),
-        ("Sobji bhaji", "breakfast", 20, True), ("Khichuri with egg", "breakfast", 50, False),
+        ("Aloo paratha & dal", "breakfast", 40, True),
+        ("Khichuri with egg", "breakfast", 50, False),
         ("Halwa", "breakfast", 15, True), ("Dim-paratha", "breakfast", 30, False),
     ),
     "rice": (
-        ("Bhuna khichuri", "rice-meals", 60, False), ("Chicken biryani", "rice-meals", 120, False),
-        ("Kacchi biryani", "rice-meals", 220, False), ("Tehari", "rice-meals", 90, False),
+        ("Bhuna khichuri", "rice-meals", 60, False), ("Chicken khichuri", "rice-meals", 80, False),
+        ("Beef tehari", "rice-meals", 120, False), ("Mutton kacchi", "rice-meals", 220, False),
         ("Morog polao", "rice-meals", 150, False), ("Rice, dal & bhaji", "rice-meals", 45, True),
         ("Fish curry with rice", "rice-meals", 80, False),
         ("Chicken curry with rice", "rice-meals", 90, False),
@@ -289,14 +292,15 @@ ITEMS: dict[str, tuple[tuple[str, str, int, bool | None], ...]] = {
         ("Vegetable khichuri", "rice-meals", 45, True),
     ),
     "snacks": (
-        ("Singara", "snacks", 8, True), ("Samosa", "snacks", 10, True), ("Puri", "snacks", 8, True),
-        ("Aloo chop", "snacks", 10, True), ("Beguni", "snacks", 8, True),
+        ("Singara", "snacks", 10, True), ("Samosa", "snacks", 15, True),
+        ("Puri", "snacks", 10, True),
+        ("Aloo chop", "snacks", 10, True), ("Beguni", "snacks", 10, True),
         ("Chicken roll", "snacks", 60, False), ("Vegetable roll", "snacks", 30, True),
-        ("Piyaju", "snacks", 5, True), ("Egg chop", "snacks", 25, False),
+        ("Piyaju", "snacks", 10, True), ("Egg chop", "snacks", 25, False),
     ),
     "street": (
-        ("Fuchka", "snacks", 40, True), ("Chotpoti", "snacks", 40, True),
-        ("Jhalmuri", "snacks", 20, True), ("Doi fuchka", "snacks", 60, True),
+        ("Fuchka", "snacks", 50, True), ("Chotpoti", "snacks", 45, True),
+        ("Jhalmuri", "snacks", 30, True), ("Doi fuchka", "snacks", 60, True),
         ("Velpuri", "snacks", 30, True), ("Chicken chaap", "fast-food", 90, False),
         ("Shik kabab", "fast-food", 70, False), ("Corn cup", "snacks", 40, True),
     ),
@@ -307,11 +311,11 @@ ITEMS: dict[str, tuple[tuple[str, str, int, bool | None], ...]] = {
         ("Pasta", "fast-food", 160, False), ("Pizza slice", "fast-food", 150, False),
     ),
     "drinks": (
-        ("Cha", "beverages", 10, True), ("Dudh cha", "beverages", 15, True),
-        ("Lebu cha", "beverages", 10, True), ("Coffee", "beverages", 40, True),
-        ("Cold coffee", "beverages", 90, True), ("Lassi", "beverages", 50, True),
-        ("Fresh lime soda", "beverages", 40, True), ("Mineral water", "beverages", 20, True),
-        ("Borhani", "beverages", 40, True), ("Malta juice", "beverages", 60, True),
+        ("Cha", "beverages", 10, True), ("Dud cha", "beverages", 15, True),
+        ("Malai cha", "beverages", 30, True), ("Lebu cha", "beverages", 10, True),
+        ("Coffee", "beverages", 40, True), ("Cold coffee", "beverages", 90, True),
+        ("Lassi", "beverages", 50, True), ("Fresh lime soda", "beverages", 40, True),
+        ("Mineral water", "beverages", 20, True), ("Borhani", "beverages", 40, True),
     ),
     "sweets": (
         ("Rosogolla", "sweets-desserts", 15, True), ("Mishti doi", "sweets-desserts", 40, True),
@@ -354,15 +358,39 @@ DESCRIPTIONS = {
     "street-food": "Street-food stall, best in the evening.",
 }
 FEMALE_NAMES = (
-    "Nusrat", "Farzana", "Tasnim", "Sadia", "Raisa", "Mehjabin", "Anika", "Lamia", "Sumaiya",
+    "Nusrat", "Farhana", "Tasnim", "Sadia", "Raisa", "Mehjabin", "Anika", "Lamia", "Sumaiya",
     "Tahmina", "Jannatul", "Nabila", "Rumana", "Afsana", "Ishrat", "Maliha", "Sharmin", "Tanzila",
     "Priyanka", "Ritu", "Shreya", "Moumita", "Tanjila", "Fariha", "Labiba", "Nazia", "Orpita",
 )  # fmt: skip
 MALE_NAMES = (
-    "Tanvir", "Rafiq", "Sakib", "Mahmud", "Arif", "Rakib", "Imran", "Fahim", "Shuvo", "Nayeem",
+    "Tanvir", "Rafiul", "Sakib", "Mahmudul", "Arif", "Rakib", "Imran", "Fahim", "Shuvo", "Nayeem",
     "Rifat", "Sabbir", "Ashik", "Mehedi", "Tamim", "Shohag", "Anik", "Riyad", "Zahid", "Arnab",
     "Sourav", "Pritom", "Joy", "Rashed", "Faisal", "Nahid", "Sajid", "Ehsan", "Rony",
 )  # fmt: skip
+LAST_NAMES = (
+    "Ahmed", "Jahan", "Hasan", "Afrin", "Islam", "Akter", "Rahman", "Hossain", "Karim",
+    "Chowdhury", "Sultana", "Kabir", "Alam", "Sarker", "Talukder", "Uddin",
+)  # fmt: skip
+HUB_ADDRESSES: dict[str, tuple[str, ...]] = {
+    "tsc": ("Hakim Chattar Side, TSC, Dhaka University", "TSC Corner Walkway, Dhaka University"),
+    "nilkhet": ("Fuller Road & Nilkhet Crossing, Dhaka", "Nilkhet Book Market Lane, Dhaka"),
+    "palashi": ("Palashi Mor, Near Zahurul Huq Hall, DU", "Palashi Bazar Road, Dhaka"),
+    "shahbagh": ("Shahbagh Mor, Near Public Library, Dhaka", "Shahbagh Footover Side, Dhaka"),
+    "azimpur": ("Azimpur Road, Near Home Economics, Dhaka", "Azimpur Bus Stand Side, Dhaka"),
+    "chankharpul": (
+        "Chankharpul Mor, Near Shahidullah Hall, Dhaka",
+        "Chankharpul Bazar Road, Dhaka",
+    ),
+    "bakshibazar": ("Bakshibazar Mor, Dhaka 1211", "Bakshibazar Lane, Near DU South"),
+    "katabon": ("Katabon Mosque Road, Near DU Campus", "Katabon Crossing, Dhaka 1000"),
+    "doel-chattar": ("Curzon Hall & Doyel Chattar Crossing, DU", "Fazlul Huq Muslim Hall Road, DU"),
+    "arts-faculty": ("Arts Building (Kala Bhaban) West Arcade, DU", "Aparajeyo Bangla Walkway, DU"),
+    "science-library": (
+        "Science Annex Road, Opposite Curzon Hall, DU",
+        "Shahidullah Hall Gate Side, DU",
+    ),
+    "charukola": ("Charukola Gate Side, Shahbagh Road, DU", "Faculty of Fine Arts Walkway, DU"),
+}
 # archetype -> (share before survey calibration, weight centre, budget range Tk before
 # calibration). Since 1.1.0 the shares, budgets, walking limits and residency are drawn from the
 # survey summary's `demo_calibration` block (_survey_mix); the weight centres stay design values.
@@ -381,13 +409,18 @@ ARCHETYPES = {
 }  # fmt: skip
 WEIGHT_KEYS = ("price", "distance", "quality", "hygiene", "environment", "rating")
 POSITIVE = (
-    "Good {item}, fair price for students.", "Tasty {item} and quick service.",
-    "My usual place for {item} between classes.", "Clean enough and the {item} is fresh.",
-    "Worth the walk for the {item}.", "Friendly staff, {item} was hot.",
+    "Best {item} right after morning classes on campus.",
+    "Tasty {item} and quick service between lectures.",
+    "My usual spot around DU for {item}, fair student pricing.",
+    "Clean enough and the {item} is always served fresh.",
+    "Worth the walk from the hall for their {item}.",
+    "Friendly staff, {item} was piping hot.",
 )  # fmt: skip
 MIXED = (
-    "{item} is okay but it gets crowded at lunch.", "Decent {item}, seating is limited.",
-    "Price went up a bit; {item} still fine.", "Average {item}. Fine if you are nearby.",
+    "Crowded during lunch hours, great {item} for the price.",
+    "Decent {item}, though seating fills up fast at noon.",
+    "Price went up a bit recently; {item} is still solid.",
+    "Average {item}. Convenient if you are near the faculty.",
 )  # fmt: skip
 NEGATIVE = (
     "{item} was cold and overpriced.", "Not very clean, would not order {item} again.",
@@ -446,6 +479,7 @@ def to_rating(score: float) -> int:
 
 def _places(world: DemoWorld, ref: Reference, targets: Targets) -> None:
     rng = stage_rng(world.seed, "places")
+    detail_rng = stage_rng(world.seed, "place_details")
     hubs = [a for a in ref.areas if a.slug in HUB_SLUGS]
     if len(hubs) < len(HUB_SLUGS):
         raise ValueError("Reference areas are missing demo hubs; run the 0009 migration.")
@@ -479,6 +513,12 @@ def _places(world: DemoWorld, ref: Reference, targets: Targets) -> None:
             environment = clamp(rng.gauss(e0 + 0.2 * (price_level - 1), 0.12))
             popularity = clamp(rng.betavariate(2, 3) + 0.25 * quality, 0.05, 1)
             status = "temporarily_closed" if rng.random() < 0.04 else "active"
+            prefix = detail_rng.choice(("710", "810", "910", "610", "510"))
+            phone = (
+                f"+880 1{prefix}-{detail_rng.randint(100000, 999999)}"
+                if category != "street-food" or detail_rng.random() < 0.35
+                else None
+            )
             world.places.append(
                 GPlace(
                     ref=f"DEMO-P{n:03d}",
@@ -487,6 +527,8 @@ def _places(world: DemoWorld, ref: Reference, targets: Targets) -> None:
                     area_slug=hub.slug,
                     latitude=lat,
                     longitude=lon,
+                    address=detail_rng.choice(HUB_ADDRESSES[hub.slug]),
+                    contact_phone=phone,
                     opening_hours=rng.choice(HOURS[category]),
                     description=DESCRIPTIONS[category],
                     status=status,
@@ -629,7 +671,7 @@ def _students(world: DemoWorld, ref: Reference, targets: Targets) -> None:
     for n in range(1, targets.students + 1):
         female = rng.random() < 0.45
         first = rng.choice(FEMALE_NAMES if female else MALE_NAMES)
-        display = f"{first} {chr(ord('A') + rng.randrange(26))}."
+        display = f"{first} {rng.choice(LAST_NAMES)}"
         residency = rng.choices(mix.residency, mix.residency_shares)[0]
         hall = rng.choice(women if female else men) if (women and men) else None
         home = (

@@ -219,98 +219,97 @@
 }
 
 /*
- * MealMind design tokens — Phase 8 "Tong Stall" direction (docs/DESIGN_SYSTEM.md).
- * Ink indigo text and actions on white; turmeric only for price tickets / the match tag;
- * painted teal for links, focus and selection; leaf green for positive evidence; rickshaw red
- * for errors and the logo stripe. All text/background pairs meet WCAG 2.2 AA (4.5:1).
+ * MealMind design tokens — Forest & Tangerine ("Smart Food Choices. Smarter Canteens.").
+ * Deep forest green text and surfaces paired with warm tangerine-orange accents and mint-tinted
+ * canvas. All text/background pairs meet WCAG 2.2 AA (4.5:1).
  */
 :root {
-  --ink: #22264b;
-  --canvas: #f3f4f8;
-  --background: #f3f4f8;
-  --foreground: #22264b;
+  --ink: #0d3b31;
+  --canvas: #f4f9f7;
+  --background: #f4f9f7;
+  --foreground: #0d3b31;
   --card: #ffffff;
-  --card-foreground: #22264b;
+  --card-foreground: #0d3b31;
   --popover: #ffffff;
-  --popover-foreground: #22264b;
-  --primary: #22264b;
+  --popover-foreground: #0d3b31;
+  --primary: #0d3b31;
   --primary-foreground: #ffffff;
-  --secondary: #e8eaf2;
-  --secondary-foreground: #22264b;
-  --muted: #eceef4;
-  --muted-foreground: #565c78;
-  --accent: #e3f1f3;
-  --accent-foreground: #0a4f5b;
+  --secondary: #e1efe9;
+  --secondary-foreground: #0d3b31;
+  --muted: #e8f2ee;
+  --muted-foreground: #446058;
+  --accent: #fff1e5;
+  --accent-foreground: #9a3e00;
   --destructive: #c8283a;
-  --border: #dcdfe8;
-  --input: #858ba5;
-  --ring: #0e7385;
-  --rating: #b47f00;
-  --ticket: #f2b21b;
-  --ticket-foreground: #22264b;
-  --teal: #0e7385;
-  --leaf: #2e7d4f;
-  --chart-1: #22264b;
-  --chart-2: #0e7385;
-  --chart-3: #f2b21b;
-  --chart-4: #2e7d4f;
-  --chart-5: #565c78;
-  /* Actual vs. forecast lines (validated pair: CVD and normal-vision separation, contrast). */
-  --chart-actual: #00819f;
-  --chart-forecast: #b47f00;
-  --radius: 0.375rem;
+  --border: #d0e2db;
+  --input: #759187;
+  --ring: #0f6d56;
+  --rating: #c45d00;
+  --ticket: #f5820d;
+  --ticket-foreground: #0d3b31;
+  --teal: #0f6d56;
+  --leaf: #1f7a4d;
+  --chart-1: #0d3b31;
+  --chart-2: #0f6d56;
+  --chart-3: #f5820d;
+  --chart-4: #1f7a4d;
+  --chart-5: #446058;
+  /* Actual vs. forecast lines (CVD-safe contrast against card surface). */
+  --chart-actual: #0f6d56;
+  --chart-forecast: #c45d00;
+  --radius: 0.625rem;
   --sidebar: #ffffff;
-  --sidebar-foreground: #22264b;
-  --sidebar-primary: #22264b;
+  --sidebar-foreground: #0d3b31;
+  --sidebar-primary: #0d3b31;
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #e3f1f3;
-  --sidebar-accent-foreground: #0a4f5b;
-  --sidebar-border: #dcdfe8;
-  --sidebar-ring: #0e7385;
-  --header-h: 3.5rem;
+  --sidebar-accent: #fff1e5;
+  --sidebar-accent-foreground: #9a3e00;
+  --sidebar-border: #d0e2db;
+  --sidebar-ring: #0f6d56;
+  --header-h: 4rem;
 }
 
 .dark {
-  --ink: #eef0fa;
-  --canvas: #15172b;
-  --background: #15172b;
-  --foreground: #eef0fa;
-  --card: #1e2140;
-  --card-foreground: #eef0fa;
-  --popover: #1e2140;
-  --popover-foreground: #eef0fa;
-  --primary: #f2b21b;
-  --primary-foreground: #15172b;
-  --secondary: #2a2e52;
-  --secondary-foreground: #eef0fa;
-  --muted: #262a4a;
-  --muted-foreground: #b4b8d2;
-  --accent: #123b44;
-  --accent-foreground: #c9eef3;
+  --ink: #ecf7f3;
+  --canvas: #071e19;
+  --background: #071e19;
+  --foreground: #ecf7f3;
+  --card: #0f2d26;
+  --card-foreground: #ecf7f3;
+  --popover: #0f2d26;
+  --popover-foreground: #ecf7f3;
+  --primary: #ff9429;
+  --primary-foreground: #071e19;
+  --secondary: #173d34;
+  --secondary-foreground: #ecf7f3;
+  --muted: #13352d;
+  --muted-foreground: #a5c7bc;
+  --accent: #3d2108;
+  --accent-foreground: #ffd6b0;
   --destructive: #ff7b86;
-  --border: #33385f;
-  --input: #444a75;
-  --ring: #46b9c9;
-  --rating: #f2b21b;
-  --ticket: #f2b21b;
-  --ticket-foreground: #15172b;
-  --teal: #46b9c9;
-  --leaf: #6cc58f;
-  --chart-1: #eef0fa;
-  --chart-2: #46b9c9;
-  --chart-3: #f2b21b;
-  --chart-4: #6cc58f;
-  --chart-5: #b4b8d2;
-  --chart-actual: #2eabbd;
-  --chart-forecast: #c98f14;
-  --sidebar: #1e2140;
-  --sidebar-foreground: #eef0fa;
-  --sidebar-primary: #f2b21b;
-  --sidebar-primary-foreground: #15172b;
-  --sidebar-accent: #123b44;
-  --sidebar-accent-foreground: #c9eef3;
-  --sidebar-border: #33385f;
-  --sidebar-ring: #46b9c9;
+  --border: #214a40;
+  --input: #3b695e;
+  --ring: #38b897;
+  --rating: #ff9f43;
+  --ticket: #ff9429;
+  --ticket-foreground: #071e19;
+  --teal: #49c5a5;
+  --leaf: #6cd09a;
+  --chart-1: #ecf7f3;
+  --chart-2: #49c5a5;
+  --chart-3: #ff9429;
+  --chart-4: #6cd09a;
+  --chart-5: #a5c7bc;
+  --chart-actual: #49c5a5;
+  --chart-forecast: #ff9f43;
+  --sidebar: #0f2d26;
+  --sidebar-foreground: #ecf7f3;
+  --sidebar-primary: #ff9429;
+  --sidebar-primary-foreground: #071e19;
+  --sidebar-accent: #3d2108;
+  --sidebar-accent-foreground: #ffd6b0;
+  --sidebar-border: #214a40;
+  --sidebar-ring: #38b897;
 }
 
 @layer base {
