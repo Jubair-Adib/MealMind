@@ -84,7 +84,7 @@ export function RegisterForm() {
         value={form.email}
         onChange={update("email")}
         error={errors.email}
-        hint="Any email address works. We send a link to confirm you own it."
+        hint="Use your du.ac.bd address to get the Verified DU email badge; any other address works too. We send a link to confirm you own it."
         required
       />
       <TextField

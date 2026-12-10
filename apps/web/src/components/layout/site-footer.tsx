@@ -33,8 +33,11 @@ export function SiteFooter() {
             <Link href="/combo" className="underline-offset-4 hover:text-white hover:underline">
               Meal combo builder
             </Link>
+            {/* Protected page: prefetching it while signed out caches the sign-in redirect,
+                which would send students back to /login after they sign in. */}
             <Link
               href="/account/verification"
+              prefetch={false}
               className="underline-offset-4 hover:text-white hover:underline"
             >
               Student email verification
